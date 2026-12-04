@@ -1,8 +1,8 @@
 import { redirect } from "next/navigation";
-import { currentUser } from "@/lib/auth";
+import { sessionUser } from "@/lib/auth";
 
 export default async function AdminLayout({children}){
-  const user=await currentUser();
+  const user=await sessionUser();
   if(!user)redirect("/login");
   if(user.role!=="admin")redirect(user.role==="officer"?"/dashboard/officer":"/dashboard/citizen");
   return children;
