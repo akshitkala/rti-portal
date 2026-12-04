@@ -10,7 +10,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
-    "seed": "node scripts/seed.mjs"
+    "seed": "node scripts/seed.mjs",
+    "migrate:departments": "node scripts/migrate-departments.mjs"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",
