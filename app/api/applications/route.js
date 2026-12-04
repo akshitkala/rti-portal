@@ -7,19 +7,21 @@ try{
   const result=await analyzeRequest(data.subject,data.body);
   ai={summary:"Automatic department classification completed",keywords:[],classification:{department:result.department,confidence:result.confidence,reason:result.reason},manualDepartmentReview:result.manualDepartmentReview};
 }catch{ai=undefined}
+const manualReview=!ai||Boolean(ai.classification.manualDepartmentReview)||ai.classification.department==="Other / Unclassified";
+const assignedDepartment=manualReview?undefined:ai.classification.department;
 const applicant=await import("@/lib/models").then(m=>m.User.findById(user.id).select("name mobile"));
 let app;
 for(let attempt=0;attempt<5;attempt++){
   try{
-    app=await Application.create({reference:reference(),applicantName:applicant?.name||user.name,mobile:data.mobile||applicant?.mobile||"",subject:data.subject,description:data.body,body:data.body,department:ai?.classification?.department==="Other / Unclassified"?undefined:ai?.classification?.department,category:ai?.classification?.department,recommendedDepartment:ai?.classification?.department,aiClassification:ai?.classification?.department,aiConfidence:ai?.classification?.confidence,aiReason:ai?.classification?.reason,manualDepartmentReview:!ai||ai.classification.manualDepartmentReview,ai,citizen:user.id,status:ai?.classification?.department?"assigned":"submitted",timeline:[{status:"submitted",message:"Application submitted",actor:user.id}]});
+    app=await Application.create({reference:reference(),applicantName:applicant?.name||user.name,mobile:data.mobile||applicant?.mobile||"",subject:data.subject,description:data.body,body:data.body,department:assignedDepartment,category:ai?.classification?.department,recommendedDepartment:ai?.classification?.department,aiClassification:ai?.classification?.department,aiConfidence:ai?.classification?.confidence,aiReason:ai?.classification?.reason,manualDepartmentReview:manualReview,ai,citizen:user.id,status:assignedDepartment?"assigned":"submitted",timeline:[{status:"submitted",message:"Application submitted",actor:user.id}]});
     break;
   }catch(error){if(error?.code!==11000||attempt===4)throw error}
 }
-if(app.assignedOfficer===undefined){
+if(!manualReview&&app.department&&app.assignedOfficer===undefined){
   const {User}=await import("@/lib/models");
   const officers=await User.find({role:"officer",department:{$exists:true,$ne:""}}).select("_id department").lean();
   const normalize=(value)=>String(value||"").toLowerCase().replace(/\bdepartment\b/g,"").replace(/[^a-z]/g,"");
-  const officer=officers.find(candidate=>normalize(candidate.department)==normalize(app.department||app.recommendedDepartment));
+  const officer=officers.find(candidate=>normalize(candidate.department)==normalize(app.department));
   if(officer){
     app.assignedOfficer=officer._id;
     app.timeline.push({status:app.status,message:"Application routed to an authorised department officer",actor:user.id});
