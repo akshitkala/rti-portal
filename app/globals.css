@@ -3,6 +3,25 @@
 @tailwind utilities;
 
 @layer base {
+  :root {
+    --background: 160 25% 98%;
+    --foreground: 209 61% 16%;
+    --card: 0 0% 100%;
+    --card-foreground: 209 61% 16%;
+    --primary: 161 94% 24%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 209 61% 16%;
+    --secondary-foreground: 0 0% 100%;
+    --muted: 210 33% 96%;
+    --muted-foreground: 215 16% 47%;
+    --destructive: 0 72% 51%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 214 32% 91%;
+    --input: 214 32% 91%;
+    --ring: 160 84% 39%;
+    --radius: 0.75rem;
+  }
+
   body {
     @apply min-h-screen bg-[#f7faf9] text-slate-800 antialiased;
     background-image:

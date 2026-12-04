@@ -1,5 +1,9 @@
 "use client";
 import { useEffect, useState } from "react";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
 
 export default function AuthoritiesAdminPage() {
   const [authorities, setAuthorities] = useState([]);
@@ -112,78 +116,61 @@ export default function AuthoritiesAdminPage() {
       )}
 
       <section className="mt-7 grid gap-7 lg:grid-cols-2">
-        <form onSubmit={createAuthority} className="card space-y-4 p-6">
-          <h2 className="text-lg font-bold text-navy">New Public Authority</h2>
-          <label className="label">
-            Authority name
-            <input
-              className="field"
-              value={authForm.name}
-              onChange={(e) => setAuthForm({ ...authForm, name: e.target.value })}
-              required
-              minLength={2}
-            />
-          </label>
-          <label className="label">
-            Address
-            <input
-              className="field"
-              value={authForm.address}
-              onChange={(e) => setAuthForm({ ...authForm, address: e.target.value })}
-            />
-          </label>
-          <label className="label">
-            Subject tags (comma-separated)
-            <input
-              className="field"
-              value={authForm.subjectTags}
-              onChange={(e) => setAuthForm({ ...authForm, subjectTags: e.target.value })}
-              placeholder="taxation, customs, gst"
-            />
-          </label>
-          <button className="btn-primary">Create authority</button>
-        </form>
+        <Card>
+          <CardHeader><CardTitle>New Public Authority</CardTitle></CardHeader>
+          <CardContent>
+            <form onSubmit={createAuthority} className="space-y-4">
+              <label className="label">
+                Authority name
+                <Input className="mt-1" value={authForm.name} onChange={(e) => setAuthForm({ ...authForm, name: e.target.value })} required minLength={2} />
+              </label>
+              <label className="label">
+                Address
+                <Input className="mt-1" value={authForm.address} onChange={(e) => setAuthForm({ ...authForm, address: e.target.value })} />
+              </label>
+              <label className="label">
+                Subject tags (comma-separated)
+                <Input className="mt-1" value={authForm.subjectTags} onChange={(e) => setAuthForm({ ...authForm, subjectTags: e.target.value })} placeholder="taxation, customs, gst" />
+              </label>
+              <Button type="submit">Create authority</Button>
+            </form>
+          </CardContent>
+        </Card>
 
-        <form onSubmit={createDepartment} className="card space-y-4 p-6">
-          <h2 className="text-lg font-bold text-navy">New Department</h2>
-          <label className="label">
-            Public Authority
-            <select
-              className="field"
-              value={deptForm.authority}
-              onChange={(e) => setDeptForm({ ...deptForm, authority: e.target.value })}
-              required
-            >
-              <option value="">Select authority</option>
-              {authorities
-                .filter((a) => a.active)
-                .map((a) => (
-                  <option key={a._id} value={a._id}>
-                    {a.name}
-                  </option>
-                ))}
-            </select>
-          </label>
-          <label className="label">
-            Department name
-            <input
-              className="field"
-              value={deptForm.name}
-              onChange={(e) => setDeptForm({ ...deptForm, name: e.target.value })}
-              required
-              minLength={2}
-            />
-          </label>
-          <label className="label">
-            Description
-            <input
-              className="field"
-              value={deptForm.description}
-              onChange={(e) => setDeptForm({ ...deptForm, description: e.target.value })}
-            />
-          </label>
-          <button className="btn-primary">Create department</button>
-        </form>
+        <Card>
+          <CardHeader><CardTitle>New Department</CardTitle></CardHeader>
+          <CardContent>
+            <form onSubmit={createDepartment} className="space-y-4">
+              <label className="label">
+                Public Authority
+                <select
+                  className="field"
+                  value={deptForm.authority}
+                  onChange={(e) => setDeptForm({ ...deptForm, authority: e.target.value })}
+                  required
+                >
+                  <option value="">Select authority</option>
+                  {authorities
+                    .filter((a) => a.active)
+                    .map((a) => (
+                      <option key={a._id} value={a._id}>
+                        {a.name}
+                      </option>
+                    ))}
+                </select>
+              </label>
+              <label className="label">
+                Department name
+                <Input className="mt-1" value={deptForm.name} onChange={(e) => setDeptForm({ ...deptForm, name: e.target.value })} required minLength={2} />
+              </label>
+              <label className="label">
+                Description
+                <Input className="mt-1" value={deptForm.description} onChange={(e) => setDeptForm({ ...deptForm, description: e.target.value })} />
+              </label>
+              <Button type="submit">Create department</Button>
+            </form>
+          </CardContent>
+        </Card>
       </section>
 
       <section className="card mt-7 overflow-hidden">
@@ -254,12 +241,13 @@ function AuthorityRow({ auth, onSave }) {
         <input className="rounded border p-2" value={tags} onChange={(e) => setTags(e.target.value)} />
       </td>
       <td className="p-4">
-        <span className={`status ${auth.active ? "bg-emerald-100 text-emerald-800" : "bg-slate-200 text-slate-700"}`}>
+        <Badge variant={auth.active ? "default" : "secondary"}>
           {auth.active ? "Active" : "Inactive"}
-        </span>
+        </Badge>
       </td>
       <td className="flex gap-2 p-4">
-        <button
+        <Button
+          size="sm"
           onClick={() =>
             onSave(auth._id, {
               name,
@@ -267,16 +255,16 @@ function AuthorityRow({ auth, onSave }) {
               subjectTags: tags.split(",").map((t) => t.trim()).filter(Boolean),
             })
           }
-          className="btn-primary !py-2"
         >
           Save
-        </button>
-        <button
+        </Button>
+        <Button
+          size="sm"
+          variant="secondary"
           onClick={() => onSave(auth._id, { active: !auth.active })}
-          className="btn-secondary !py-2"
         >
           {auth.active ? "Deactivate" : "Reactivate"}
-        </button>
+        </Button>
       </td>
     </tr>
   );
@@ -296,17 +284,17 @@ function DepartmentRow({ dept, onSave }) {
         <input className="rounded border p-2" value={description} onChange={(e) => setDescription(e.target.value)} />
       </td>
       <td className="p-4">
-        <span className={`status ${dept.active ? "bg-emerald-100 text-emerald-800" : "bg-slate-200 text-slate-700"}`}>
+        <Badge variant={dept.active ? "default" : "secondary"}>
           {dept.active ? "Active" : "Inactive"}
-        </span>
+        </Badge>
       </td>
       <td className="flex gap-2 p-4">
-        <button onClick={() => onSave(dept._id, { name, description })} className="btn-primary !py-2">
+        <Button size="sm" onClick={() => onSave(dept._id, { name, description })}>
           Save
-        </button>
-        <button onClick={() => onSave(dept._id, { active: !dept.active })} className="btn-secondary !py-2">
+        </Button>
+        <Button size="sm" variant="secondary" onClick={() => onSave(dept._id, { active: !dept.active })}>
           {dept.active ? "Deactivate" : "Reactivate"}
-        </button>
+        </Button>
       </td>
     </tr>
   );
