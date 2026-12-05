@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { LogOut } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -117,11 +118,25 @@ export default function AuthoritiesAdminPage() {
     }
   }
 
+  async function logout() {
+    try {
+      await fetch("/api/auth/logout", { method: "POST" });
+    } finally {
+      window.dispatchEvent(new Event("rti-auth-changed"));
+      window.location.href = "/";
+    }
+  }
+
   return (
     <main className="mx-auto max-w-7xl px-5 py-8">
-      <a href="/dashboard/admin" className="text-sm font-medium text-teal">
-        ← Back to Administration
-      </a>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <a href="/dashboard/admin" className="text-sm font-medium text-teal">
+          ← Back to Administration
+        </a>
+        <button type="button" onClick={logout} className="btn-secondary">
+          <LogOut size={16} /> {t("signOut")}
+        </button>
+      </div>
       <h1 className="mt-3 text-3xl font-bold text-navy">Authorities &amp; Departments</h1>
       <p className="mt-1 text-slate-600">
         Create, edit, and deactivate public authorities and their departments.

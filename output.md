@@ -574,3 +574,22 @@ pm ls --depth=0 playwright playwright-core @playwright/test returns an empty tre
 - **Files changed:** `docs/design-system.md`, `app/globals.css`, `app/layout.jsx`, `components/theme-toggle.jsx` (new), `app/page.jsx`, `lib/i18n.js`, `package.json`, `package-lock.json`, `output.md`.
 - **Follow-ups for owner:** Create dedicated `/guide` (RTI & appeal guide) and `/privacy` (privacy policy) routes when approved; restyle authenticated role dashboards (`/dashboard/citizen`, `/dashboard/officer`, `/dashboard/faa`, `/dashboard/admin`, `/dashboard/admin/authorities`) in a subsequent assignment using `docs/design-system.md`.
 - **Explicit confirmation:** Used synthetic/local data only; no production or remote database, real emails, AI-provider calls, merge, push, or deployment occurred.
+
+## RTI One Unslop Visual Review — 5 December 2026
+
+### Review method
+Applied the [unslop design review method by Damir Sokolovsky](https://github.com/heydamir/unslop) (CC BY 4.0) to the approved RTI One design. The product direction remains the supplied RTI brief: citizen-first, calm and spacious, and grounded in the existing portal.
+
+### Visual refinements
+- Removed the decorative colored beam backdrop from the landing hero.
+- Reworked the four hero detail cards so they show distinct fields from the single synthetic case `RTI-2026-00412` (reference, received date, review date, latest update), instead of repeating one generic status card.
+- Preserved the approved palette, exact landing section order, role-aware CTAs, dashboard location for citizen tracking, and specified reduced-motion behavior.
+- Added the source and license attribution to `docs/design-system.md`.
+
+### Verification
+- `npm run lint` — completed with no errors; five React hook dependency warnings remain in the listed dashboard/auth files.
+- `npm run build` — passed; Next generated all 28 static pages/routes. Existing Node `punycode` deprecation warnings appeared during build.
+- ChatGPT in-app browser preview at `http://localhost:3200` — not verified; browser returned `ERR_CONNECTION_TIMED_OUT`. The local preview process was stopped after the attempt.
+
+### Remaining visual checks
+The browser could not load the app, so responsive widths, dark mode, Hindi, focus behavior and reduced-motion rendering were not re-inspected in this pass. Re-open the local preview and inspect at 360, 768 and 1440px in both themes and languages before considering the visual verification complete.

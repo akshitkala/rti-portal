@@ -53,13 +53,13 @@ export function LanguageToggle() {
     <div
       role="group"
       aria-label="Language"
-      className="inline-flex items-center rounded-lg border border-slate-200 bg-white p-0.5 text-xs font-semibold shadow-sm"
+      className="inline-flex min-h-11 items-center rounded-full border border-border bg-card p-1 text-xs font-semibold shadow-sm"
     >
       <button
         type="button"
         onClick={() => setLang("en")}
-        className={`rounded-md px-2 py-1 transition ${
-          lang === "en" ? "bg-emerald-700 text-white" : "text-slate-600 hover:text-navy"
+        className={`min-h-9 rounded-full px-2.5 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+          lang === "en" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"
         }`}
       >
         EN
@@ -67,8 +67,8 @@ export function LanguageToggle() {
       <button
         type="button"
         onClick={() => setLang("hi")}
-        className={`rounded-md px-2 py-1 transition ${
-          lang === "hi" ? "bg-emerald-700 text-white" : "text-slate-600 hover:text-navy"
+        className={`min-h-9 rounded-full px-2.5 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+          lang === "hi" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"
         }`}
       >
         हिन्दी

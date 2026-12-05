@@ -58,6 +58,41 @@ When this report is appended, stop and wait for the lead's review and next assig
 The lead reviewed the audit report and independently passed all 53 unit tests, the production build, and `git diff --check`. The broad audit fixes are in the shared worktree. Complete only the end-to-end scenarios explicitly left unverified in `output.md`:
 
 1. On the synthetic local dataset, verify the officer's `Start review` transition and the complete response-issued → `Close case` transition. Confirm API/database state, timeline, citizen-facing state, and counts after refresh.
+
+## New assignment — RTI One interface redesign — 5 December 2026
+
+### Goal
+
+Apply the approved RTI One design brief to the current Next.js app. Preserve route behavior, auth and role access, API contracts, application data and workflow features. Do not replace existing request or appeal logic just to change the presentation.
+
+### Required design
+
+Use the exact light/dark tokens and type/layout/motion rules in `docs/design-system.md`. Use the local shadcn-style primitives in `components/ui` for shared controls. Keep Aceternity effects on the landing page only. The design must be calm, spacious, trustworthy, responsive, keyboard accessible, and readable in English and Hindi. Status must always include a text label; never use color by itself.
+
+### Public landing page
+
+Build these sections in this exact order: (1) public header; (2) centered hero; (3) clear-request example; (4) single request status timeline; (5) appeal guidance; (6) two-column RTI suitability guidance; (7) FAQ, final CTA and footer. Each section should communicate one idea, with compact text and a useful example or product UI preview where possible.
+
+Hero requirements: headline “Ask for public information. Follow every step.”, primary “File a request” action, secondary “Track” link to the citizen dashboard, and “Practice portal. Nothing is sent to government.” note. Show at most four small floating request-status cards on wide screens and one at phone widths. Respect reduced-motion preference. If a decorative loop is present, provide a way to pause it.
+
+Use only the sample case `RTI-2026-00412`, “Street-light repair records” for every example. Do not create a second sample reference. Avoid duplicate timelines and repeated “Simulated” badges. Show the agreed practice notice in the landing banner, hero, and immediately before request submission.
+
+### Tracking and privacy
+
+Remove tracking from public navigation and footer. Put the tracking field inside the citizen dashboard. Keep `/track` as a redirect for existing bookmarks. Call the existing authenticated owner-scoped API. Provide a visible label, format hint, loading state, not-found message, help for finding a lost reference, and a static “Try sample” action that does not query the API.
+
+Add `/privacy` using only data storage and provider flows that are verified in source. Explicitly flag unknown retention, deletion, database-region, backup, and external-provider retention details. Do not invent privacy guarantees.
+
+### Role dashboards
+
+Retain the existing user, officer, FAA, and admin capabilities. Apply the shared tokens and component language. Show useful real data and role-specific information density; only show charts for actual available data, with labels, values, scope, and a non-color-only equivalent. Preserve tablet and mobile access to core controls.
+
+### Required checks before reporting completion
+
+1. Run `npm run build` and `npm run lint`; report warnings and failures exactly.
+2. Check the landing page, tracking dashboard control, privacy page, and available role dashboards at 360, 768, and 1440px, in light and dark mode, English and Hindi. If browser verification cannot cover a role, state why.
+3. Check keyboard focus and reduced-motion behavior. Do not claim browser verification if only build/lint were run.
+4. Append a dated report to `output.md` listing behavior-preserving changes, exact verification evidence, known unverified details, and files changed. Use only synthetic/local data. Never read or disclose secrets; never call production data, send real email or AI-provider requests, merge, push, or deploy.
 2. Exercise citizen first-appeal filing in browser against a synthetic application eligible to appeal. Verify the created appeal appears to the citizen and FAA, and confirm validation errors remain understandable and safe.
 3. Exercise admin authority/department CRUD and active/inactive state refresh using disposable synthetic records only; verify reassignment controls update when props/data reload.
 4. Capture console errors and failed network responses for these routes. Fix only reproducible issues related to the current state/error audit and add regression coverage where practical.

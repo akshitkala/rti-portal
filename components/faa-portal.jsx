@@ -91,6 +91,11 @@ export default function FaaPortal({ user, authorityName, authorityAddress }) {
         </div>
       )}
 
+      <section className="card mb-6 p-5 sm:p-6" aria-label={lang === "hi" ? "अपील की स्थिति" : "Appeal status overview"}>
+        <div className="flex flex-wrap items-end justify-between gap-3"><div><p className="text-xs font-bold uppercase tracking-[.16em] text-primary">{lang === "hi" ? "कार्यभार" : "WORKLOAD"}</p><h2 className="mt-1 text-lg font-semibold">{t("appealsQueue")}</h2></div><p className="text-sm text-muted-foreground">{appeals.length} {lang === "hi" ? "कुल अपीलें" : "total appeals"}</p></div>
+        <div className="mt-5 grid gap-3 sm:grid-cols-3"><AppealMetric label={lang === "hi" ? "निर्णय लंबित" : "Awaiting decision"} value={appeals.filter((a) => !["decided", "rejected_late"].includes(a.status)).length} /><AppealMetric label={lang === "hi" ? "विलंबित" : "Overdue"} value={appeals.filter((a) => a.deadline?.isOverdue).length} /><AppealMetric label={lang === "hi" ? "निर्णीत" : "Decided"} value={appeals.filter((a) => a.status === "decided").length} /></div>
+      </section>
+
       {!selected ? (
         <section className="space-y-4">
           <div className="flex items-center justify-between">
@@ -370,4 +375,8 @@ export default function FaaPortal({ user, authorityName, authorityAddress }) {
       )}
     </main>
   );
+}
+
+function AppealMetric({ label, value }) {
+  return <div className="rounded-xl border border-border bg-muted/40 p-4"><p className="text-sm text-muted-foreground">{label}</p><p className="mt-1 text-2xl font-semibold tabular-nums">{value}</p></div>;
 }

@@ -2,65 +2,92 @@
 @tailwind components;
 @tailwind utilities;
 
+@font-face {
+  font-family: "Noto Sans";
+  src: url("/fonts/NotoSans-Regular.ttf") format("truetype");
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Noto Sans Devanagari";
+  src: url("/fonts/NotoSansDevanagari-Regular.ttf") format("truetype");
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+}
+
 @layer base {
   :root,
   [data-theme="light"] {
-    --background: 43 41% 95%;
-    --foreground: 221 38% 15%;
-    --card: 0 0% 100%;
-    --card-foreground: 221 38% 15%;
-    --primary: 226 67% 48%;
-    --primary-foreground: 0 0% 100%;
-    --secondary: 221 38% 15%;
-    --secondary-foreground: 0 0% 100%;
-    --muted: 41 31% 90%;
-    --muted-foreground: 218 18% 37%;
-    --destructive: 0 48% 44%;
-    --destructive-foreground: 0 0% 100%;
-    --border: 42 19% 82%;
-    --input: 42 19% 82%;
-    --ring: 226 67% 48%;
-    --radius: 0.625rem;
+    --background: #FAF8F3;
+    --foreground: #172033;
+    --card: #FFFFFF;
+    --card-foreground: #172033;
+    --popover: #FFFFFF;
+    --popover-foreground: #172033;
+    --primary: #1E4D8C;
+    --primary-foreground: #FFFFFF;
+    --secondary: #F0EDE6;
+    --secondary-foreground: #172033;
+    --muted: #F0EDE6;
+    --muted-foreground: #545E70;
+    --accent: #F2A93B;
+    --accent-foreground: #172033;
+    --success: #1F7A4D;
+    --success-foreground: #FFFFFF;
+    --destructive: #B42318;
+    --destructive-foreground: #FFFFFF;
+    --border: #E6E1D6;
+    --input: #E6E1D6;
+    --ring: #1E4D8C;
+    --chart-1: #1E4D8C;
+    --chart-2: #F2A93B;
+    --chart-3: #1F7A4D;
+    --chart-4: #B42318;
+    --radius: 1rem;
+    --radius-panel: 1.75rem;
+    --shadow-soft: 0 16px 42px -28px rgba(23, 32, 51, .32);
 
     /* RTI One Civic Signal Design System Tokens (Light) */
-    --rti-color-canvas: #F7F4EC;
-    --rti-color-surface: #FFFFFF;
-    --rti-color-surface-muted: #EEE9DE;
-    --rti-color-ink: #172033;
-    --rti-color-ink-muted: #4D5A70;
-    --rti-color-border: #D9D4C8;
-    --rti-color-brand: #284FCE;
-    --rti-color-brand-hover: #1F3FA9;
-    --rti-color-brand-soft: #E7ECFF;
+    --rti-color-canvas: var(--background);
+    --rti-color-surface: var(--card);
+    --rti-color-surface-muted: var(--muted);
+    --rti-color-ink: var(--foreground);
+    --rti-color-ink-muted: var(--muted-foreground);
+    --rti-color-border: var(--border);
+    --rti-color-brand: var(--primary);
+    --rti-color-brand-hover: #173B6B;
+    --rti-color-brand-soft: #E8EEF6;
     --rti-color-brand-ink: #FFFFFF;
-    --rti-color-accent: #F1C84B;
-    --rti-color-accent-ink: #172033;
-    --rti-color-coral: #D65D4A;
-    --rti-color-focus: #284FCE;
-    --rti-color-success: #246B4A;
-    --rti-color-success-soft: #E5F3EC;
-    --rti-color-warning: #825000;
-    --rti-color-warning-soft: #FDF3DF;
-    --rti-color-danger: #A43A3A;
-    --rti-color-danger-soft: #FCEAEA;
-    --rti-color-info: #285D7A;
-    --rti-color-info-soft: #E7F2F7;
+    --rti-color-accent: var(--accent);
+    --rti-color-accent-ink: var(--accent-foreground);
+    --rti-color-coral: #B42318;
+    --rti-color-focus: var(--ring);
+    --rti-color-success: var(--success);
+    --rti-color-success-soft: #E9F3ED;
+    --rti-color-warning: #8A540B;
+    --rti-color-warning-soft: #FFF3DE;
+    --rti-color-danger: var(--destructive);
+    --rti-color-danger-soft: #FCECEA;
+    --rti-color-info: #315D8A;
+    --rti-color-info-soft: #EAF0F7;
 
     --rti-font-sans: "Noto Sans", "Noto Sans Devanagari", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
     --rti-font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
     /* Type Scale: Desktop / Small Screens */
-    --rti-text-display-size: clamp(2.375rem, 3.2vw + 1.1rem, 3rem);
+    --rti-text-display-size: clamp(2.5rem, 6vw, 4.5rem);
     --rti-text-display-leading: 1.167;
-    --rti-text-h1-size: clamp(2.125rem, 2vw + 1.3rem, 2.5rem);
+    --rti-text-h1-size: clamp(2.5rem, 6vw, 4.5rem);
     --rti-text-h1-leading: 1.2;
-    --rti-text-h2-size: clamp(1.75rem, 1.3vw + 1.2rem, 2rem);
+    --rti-text-h2-size: clamp(2rem, 4vw, 3rem);
     --rti-text-h2-leading: 1.25;
     --rti-text-h3-size: 1.375rem;
     --rti-text-h3-leading: 1.364;
     --rti-text-body-lg-size: 1.125rem;
     --rti-text-body-lg-leading: 1.556;
-    --rti-text-body-size: 1rem;
+    --rti-text-body-size: 1.0625rem;
     --rti-text-body-leading: 1.625;
     --rti-text-small-size: 0.875rem;
     --rti-text-small-leading: 1.571;
@@ -82,11 +109,11 @@
     --rti-space-20: 5rem;
     --rti-space-24: 6rem;
 
-    --rti-container-max: 1200px;
+    --rti-container-max: 1120px;
     --rti-measure-max: 680px;
     --rti-gutter: clamp(1.25rem, 2vw, 1.5rem);
     --rti-section-py-compact: clamp(2.5rem, 4vw, 3.5rem);
-    --rti-section-py: clamp(3rem, 5vw, 4.5rem);
+    --rti-section-py: clamp(3.5rem, 6.7vw, 6rem);
     --rti-section-py-spacious: clamp(4rem, 6.5vw, 6rem);
 
     /* Shape & Borders */
@@ -121,45 +148,58 @@
   }
 
   [data-theme="dark"] {
-    --background: 219 41% 11%;
-    --foreground: 45 27% 95%;
-    --card: 219 38% 16%;
-    --card-foreground: 45 27% 95%;
-    --primary: 227 100% 80%;
-    --primary-foreground: 219 41% 11%;
-    --secondary: 45 27% 95%;
-    --secondary-foreground: 219 41% 11%;
-    --muted: 218 34% 20%;
-    --muted-foreground: 216 23% 78%;
-    --destructive: 4 100% 77%;
-    --destructive-foreground: 219 41% 11%;
-    --border: 218 24% 29%;
-    --input: 218 24% 29%;
-    --ring: 46 88% 69%;
+    --background: #0B1220;
+    --foreground: #EEF2F8;
+    --card: #131C2E;
+    --card-foreground: #EEF2F8;
+    --popover: #131C2E;
+    --popover-foreground: #EEF2F8;
+    --primary: #8AB4F8;
+    --primary-foreground: #0B1220;
+    --secondary: #202B3E;
+    --secondary-foreground: #EEF2F8;
+    --muted: #202B3E;
+    --muted-foreground: #A7B1C2;
+    --accent: #F6BD60;
+    --accent-foreground: #172033;
+    --success: #6FCF97;
+    --success-foreground: #0B1220;
+    --destructive: #FF8A80;
+    --destructive-foreground: #0B1220;
+    --border: #26324A;
+    --input: #26324A;
+    --ring: #8AB4F8;
+    --chart-1: #8AB4F8;
+    --chart-2: #F6BD60;
+    --chart-3: #6FCF97;
+    --chart-4: #FF8A80;
+    --radius: 1rem;
+    --radius-panel: 1.75rem;
+    --shadow-soft: 0 18px 46px -28px rgba(0, 0, 0, .7);
 
     /* RTI One Civic Signal Design System Tokens (Dark) */
-    --rti-color-canvas: #101827;
-    --rti-color-surface: #192438;
-    --rti-color-surface-muted: #222F45;
-    --rti-color-ink: #F5F3ED;
-    --rti-color-ink-muted: #BAC4D3;
-    --rti-color-border: #39465D;
-    --rti-color-brand: #9BB0FF;
-    --rti-color-brand-hover: #B5C4FF;
-    --rti-color-brand-soft: #293966;
+    --rti-color-canvas: var(--background);
+    --rti-color-surface: var(--card);
+    --rti-color-surface-muted: var(--muted);
+    --rti-color-ink: var(--foreground);
+    --rti-color-ink-muted: var(--muted-foreground);
+    --rti-color-border: var(--border);
+    --rti-color-brand: var(--primary);
+    --rti-color-brand-hover: #A7C6FB;
+    --rti-color-brand-soft: #1B2B47;
     --rti-color-brand-ink: #101827;
-    --rti-color-accent: #F5D56B;
-    --rti-color-accent-ink: #101827;
-    --rti-color-coral: #FF9384;
-    --rti-color-focus: #F5D56B;
-    --rti-color-success: #78D4A3;
-    --rti-color-success-soft: #173326;
-    --rti-color-warning: #F1C36A;
-    --rti-color-warning-soft: #382A14;
-    --rti-color-danger: #FF928A;
-    --rti-color-danger-soft: #3B1D22;
-    --rti-color-info: #8BCFF1;
-    --rti-color-info-soft: #182E3E;
+    --rti-color-accent: var(--accent);
+    --rti-color-accent-ink: var(--accent-foreground);
+    --rti-color-coral: var(--destructive);
+    --rti-color-focus: var(--ring);
+    --rti-color-success: var(--success);
+    --rti-color-success-soft: #173528;
+    --rti-color-warning: #F6BD60;
+    --rti-color-warning-soft: #392D19;
+    --rti-color-danger: var(--destructive);
+    --rti-color-danger-soft: #3A2026;
+    --rti-color-info: #8AB4F8;
+    --rti-color-info-soft: #1C2B43;
 
     --rti-shadow-card: 0 2px 10px -2px rgba(0, 0, 0, 0.35);
     --rti-shadow-raised: 0 16px 36px -12px rgba(0, 0, 0, 0.55);
@@ -279,7 +319,7 @@
   }
 
   .rti-card-raised {
-    border-radius: var(--rti-radius-xl);
+    border-radius: 28px;
     border: var(--rti-border-hairline) solid var(--rti-color-border);
     background-color: var(--rti-color-surface);
     box-shadow: var(--rti-shadow-raised);
@@ -373,36 +413,85 @@
 
   /* Preserved legacy dashboard classes */
   .card {
-    @apply rounded-2xl border border-slate-200/80 bg-white shadow-[0_16px_40px_-24px_rgba(15,23,42,0.28)];
+    @apply rounded-2xl border border-border bg-card text-card-foreground shadow-sm;
   }
 
   .btn {
-    @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition duration-200 active:scale-[.98] disabled:cursor-not-allowed disabled:opacity-60;
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-sm font-semibold transition duration-200 active:scale-[.98] disabled:cursor-not-allowed disabled:opacity-60;
   }
 
   .btn-primary {
-    @apply btn bg-emerald-700 text-white shadow-lg shadow-emerald-900/15 hover:-translate-y-0.5 hover:bg-emerald-800 hover:shadow-emerald-900/25;
+    @apply btn bg-primary text-primary-foreground shadow-sm hover:brightness-95;
   }
 
   .btn-secondary {
-    @apply btn border border-slate-200 bg-white text-slate-700 shadow-sm hover:-translate-y-0.5 hover:border-emerald-200 hover:bg-emerald-50;
+    @apply btn border border-border bg-card text-card-foreground hover:bg-secondary;
   }
 
   .field {
-    @apply mt-1 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-3 text-sm transition placeholder:text-slate-400 focus:border-emerald-500 focus:ring-4 focus:ring-emerald-100;
+    @apply mt-1 w-full rounded-xl border border-input bg-card px-4 py-3 text-base text-card-foreground transition placeholder:text-muted-foreground focus:border-ring focus:ring-2 focus:ring-ring;
   }
 
   .label {
-    @apply block text-sm font-semibold text-slate-700;
+    @apply block text-sm font-semibold text-foreground;
   }
 
   .glass {
-    @apply border border-white/60 bg-white/80 backdrop-blur-xl;
+    @apply border border-border bg-card/90 backdrop-blur-xl;
   }
 
   .status {
     @apply rounded-full px-3 py-1 text-xs font-bold capitalize;
   }
+}
+
+@keyframes accordion-down {
+  from { height: 0; }
+  to { height: var(--radix-accordion-content-height); }
+}
+
+@keyframes accordion-up {
+  from { height: var(--radix-accordion-content-height); }
+  to { height: 0; }
+}
+
+.animate-accordion-down { animation: accordion-down 0.25s ease-out; }
+.animate-accordion-up { animation: accordion-up 0.2s ease-out; }
+
+/* Theme-aware compatibility for the existing Tailwind dashboard screens. */
+[data-theme="dark"] [class~="bg-white"] { background-color: var(--card) !important; }
+[data-theme="dark"] [class~="bg-slate-50"],
+[data-theme="dark"] [class~="bg-slate-100"],
+[data-theme="dark"] [class~="bg-slate-200"] { background-color: var(--muted) !important; }
+[data-theme="dark"] [class~="text-navy"],
+[data-theme="dark"] [class~="text-slate-900"],
+[data-theme="dark"] [class~="text-slate-800"],
+[data-theme="dark"] [class~="text-slate-700"] { color: var(--foreground) !important; }
+[data-theme="dark"] [class~="text-slate-600"],
+[data-theme="dark"] [class~="text-slate-500"],
+[data-theme="dark"] [class~="text-slate-400"] { color: var(--muted-foreground) !important; }
+[data-theme="dark"] [class~="border-slate-100"],
+[data-theme="dark"] [class~="border-slate-200"],
+[data-theme="dark"] [class~="border-slate-300"] { border-color: var(--border) !important; }
+[data-theme="dark"] [class*="bg-emerald-"] { background-color: color-mix(in srgb, var(--success) 18%, var(--card)) !important; }
+[data-theme="dark"] [class*="text-emerald-"] { color: var(--success) !important; }
+[data-theme="dark"] [class*="border-emerald-"] { border-color: color-mix(in srgb, var(--success) 45%, var(--border)) !important; }
+[data-theme="dark"] [class*="bg-amber-"],
+[data-theme="dark"] [class*="bg-yellow-"] { background-color: color-mix(in srgb, var(--accent) 18%, var(--card)) !important; }
+[data-theme="dark"] [class*="text-amber-"],
+[data-theme="dark"] [class*="text-yellow-"] { color: var(--accent) !important; }
+[data-theme="dark"] [class*="bg-rose-"],
+[data-theme="dark"] [class*="bg-red-"] { background-color: color-mix(in srgb, var(--destructive) 18%, var(--card)) !important; }
+[data-theme="dark"] [class*="text-rose-"],
+[data-theme="dark"] [class*="text-red-"] { color: var(--destructive) !important; }
+[data-theme="dark"] [class*="bg-sky-"],
+[data-theme="dark"] [class*="bg-blue-"] { background-color: color-mix(in srgb, var(--primary) 18%, var(--card)) !important; }
+[data-theme="dark"] [class*="text-sky-"],
+[data-theme="dark"] [class*="text-blue-"] { color: var(--primary) !important; }
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-accordion-down,
+  .animate-accordion-up { animation-duration: 0.01ms !important; }
 }
 
 @media (prefers-reduced-motion: reduce) {

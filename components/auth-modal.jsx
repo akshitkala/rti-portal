@@ -2,8 +2,11 @@
 
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { ArrowUpRight, LayoutDashboard, LogOut, X } from "lucide-react";
-import { NavText } from "@/components/language-switcher";
+import { ArrowUpRight, LayoutDashboard, LogOut } from "lucide-react";
+import { NavText, useLang } from "@/components/language-switcher";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 
 const AuthModalContext = createContext(null);
 export const roleDashboardPath = (role) =>
@@ -16,6 +19,7 @@ export const roleDashboardPath = (role) =>
         : "/dashboard/citizen";
 
 export function AuthModalProvider({ children }) {
+  const { t } = useLang();
   const [mode, setMode] = useState(null);
   const [user, setUser] = useState(undefined);
   const router = useRouter();
@@ -104,29 +108,21 @@ export function AuthModalProvider({ children }) {
   return (
     <AuthModalContext.Provider value={{ open, user, signOut, refreshUser }}>
       {children}
-      {mode && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-950/60 p-4 backdrop-blur-sm" onMouseDown={(event) => { if (event.target === event.currentTarget) setMode(null); }}>
-          <section role="dialog" aria-modal="true" aria-labelledby="auth-title" className="relative my-auto w-full max-w-md rounded-3xl bg-white p-6 shadow-2xl sm:p-8">
-            <button type="button" onClick={() => setMode(null)} aria-label="Close" className="absolute right-4 top-4 rounded-full p-2 text-slate-500 hover:bg-slate-100"><X size={19} /></button>
-            <span className="inline-flex rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-800">RTI ONE · SECURE PORTAL</span>
-            <h2 id="auth-title" className="mt-4 text-2xl font-bold text-navy">{mode === "login" ? "Welcome back" : "Create your account"}</h2>
-            <p className="mt-2 text-sm leading-6 text-slate-600">{mode === "login" ? "Sign in to your citizen, officer, or administrator workspace." : "A secure account to submit and follow RTI applications."}</p>
-            <form className="mt-6 space-y-4" onSubmit={submit}>
-              {mode === "register" && <label className="label">Full name<input className="field" name="name" required minLength={2} placeholder="Your name" /></label>}
-              <label className="label">Email<input className="field" name="email" type="email" required placeholder="you@example.com" /></label>
-              {mode === "register" && <label className="label">Mobile number<input className="field" name="mobile" inputMode="numeric" pattern="[6-9][0-9]{9}" maxLength={10} required placeholder="10-digit mobile number" /></label>}
-              <label className="label">Password<input className="field" name="password" type="password" minLength={mode === "register" ? 10 : undefined} required placeholder={mode === "register" ? "At least 10 characters" : "Your password"} /></label>
-              {mode === "register" && <p className="-mt-2 text-xs text-slate-500">Use at least 10 characters.</p>}
-              {error && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-600">{error}</p>}
-              <button className="btn-primary w-full" disabled={loading}>{loading ? (mode === "login" ? "Signing in…" : "Creating…") : (mode === "login" ? "Sign in securely" : "Create secure account")}</button>
-            </form>
-            <p className="mt-5 text-center text-sm text-slate-600">
-              {mode === "login" ? "New here?" : "Already registered?"}{" "}
-              <button type="button" onClick={() => open(mode === "login" ? "register" : "login")} className="font-bold text-emerald-700 hover:text-emerald-900">{mode === "login" ? "Create an account" : "Sign in"}</button>
-            </p>
-          </section>
-        </div>
-      )}
+      <Dialog open={Boolean(mode)} onOpenChange={(open) => { if (!open) setMode(null); }}>
+        <DialogContent>
+          <DialogHeader><span className="text-xs font-bold tracking-[.16em] text-primary">{t("authSecure")}</span><DialogTitle>{mode === "login" ? t("authWelcome") : t("authCreateTitle")}</DialogTitle><DialogDescription>{mode === "login" ? t("authWelcomeSub") : t("authCreateSub")}</DialogDescription></DialogHeader>
+          <form className="space-y-4" onSubmit={submit}>
+            {mode === "register" && <label className="label">{t("authName")}<Input name="name" required minLength={2} placeholder={t("authNamePlaceholder")} /></label>}
+            <label className="label">{t("authEmail")}<Input name="email" type="email" required placeholder={t("authEmailPlaceholder")} /></label>
+            {mode === "register" && <label className="label">{t("authMobile")}<Input name="mobile" inputMode="numeric" pattern="[6-9][0-9]{9}" maxLength={10} required placeholder={t("authMobilePlaceholder")} /></label>}
+            <label className="label">{t("authPassword")}<Input name="password" type="password" minLength={mode === "register" ? 10 : undefined} required placeholder={t("authPasswordPlaceholder")} /></label>
+            {mode === "register" && <p className="-mt-2 text-xs text-muted-foreground">{t("authPasswordHint")}</p>}
+            {error && <p role="alert" className="rounded-xl border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">{error}</p>}
+            <Button className="w-full" disabled={loading}>{loading ? (mode === "login" ? t("authSigningIn") : t("authCreating")) : (mode === "login" ? t("authSignInAction") : t("authCreateAction"))}</Button>
+          </form>
+          <p className="text-center text-sm text-muted-foreground">{mode === "login" ? t("authNewHere") : t("authAlreadyRegistered")} {" "}<button type="button" onClick={() => open(mode === "login" ? "register" : "login")} className="font-semibold text-primary hover:underline">{mode === "login" ? t("authSwitchToRegister") : t("authSwitchToLogin")}</button></p>
+        </DialogContent>
+      </Dialog>
     </AuthModalContext.Provider>
   );
 }
@@ -157,7 +153,7 @@ export function HeaderAuthNav() {
         <button
           type="button"
           onClick={() => ctx?.signOut?.()}
-          className="inline-flex items-center gap-1.5 text-slate-700 transition hover:text-emerald-700"
+          className="rti-btn-secondary !min-h-[44px] !px-3 !py-2 text-xs sm:text-sm"
         >
           <LogOut size={15} />
           <NavText k="signOut" />

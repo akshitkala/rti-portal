@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { BarChart3, Building2, Shield, UserPlus, Users } from "lucide-react";
+import { BarChart3, Building2, LogOut, Shield, UserPlus, Users } from "lucide-react";
 import { useLang } from "@/components/language-switcher";
 import { statusLabel, translateApiMessage } from "@/lib/i18n";
 
@@ -137,15 +137,29 @@ export default function Admin() {
     }
   }
 
+  async function logout() {
+    try {
+      await fetch("/api/auth/logout", { method: "POST" });
+    } finally {
+      window.dispatchEvent(new Event("rti-auth-changed"));
+      window.location.href = "/";
+    }
+  }
+
   return (
     <main className="mx-auto max-w-7xl px-5 py-8">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <a href="/dashboard" className="text-sm font-medium text-teal">
           {t("backPortal")}
         </a>
-        <a href="/dashboard/admin/authorities" className="btn-secondary">
-          <Building2 size={16} /> {t("manageAuthorities")}
-        </a>
+        <div className="flex flex-wrap items-center gap-3">
+          <a href="/dashboard/admin/authorities" className="btn-secondary">
+            <Building2 size={16} /> {t("manageAuthorities")}
+          </a>
+          <button type="button" onClick={logout} className="btn-secondary">
+            <LogOut size={16} /> {t("signOut")}
+          </button>
+        </div>
       </div>
       <h1 className="mt-3 text-3xl font-bold text-navy">{t("adminTitle")}</h1>
       <p className="mt-1 text-slate-600">
@@ -166,6 +180,10 @@ export default function Admin() {
         <Metric icon={Users} label="Registered users" value={stats?.users} />
         <Metric icon={Shield} label="Overdue / Deemed Refusal" value={stats?.overdueCount ?? 0} />
         <Metric icon={Building2} label="Open First Appeals" value={stats?.appealsPending ?? 0} />
+      </section>
+      <section className="mt-6 grid gap-4 lg:grid-cols-2" aria-label={lang === "hi" ? "आवेदन स्थिति सारांश" : "Application status summary"}>
+        <StatusChart title={lang === "hi" ? "स्थिति के अनुसार आवेदन" : "Applications by status"} rows={(stats?.byStatus || []).map((row) => ({ label: statusLabel(row._id, lang), value: row.count }))} empty={lang === "hi" ? "अभी कोई आवेदन नहीं" : "No applications yet"} />
+        <StatusChart title={lang === "hi" ? "विभाग के अनुसार आवेदन" : "Applications by department"} rows={(stats?.byDepartment || []).slice(0, 5).map((row) => ({ label: row._id, value: row.count }))} empty={lang === "hi" ? "अभी विभागीय डेटा नहीं" : "No department data yet"} />
       </section>
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
         <p className="text-xs text-slate-500">
@@ -451,6 +469,20 @@ function Metric({ icon: Icon, label, value }) {
       <p className="mt-3 text-2xl font-bold text-navy">{value ?? "—"}</p>
       <p className="text-sm text-slate-500">{label}</p>
     </div>
+  );
+}
+
+function StatusChart({ title, rows, empty }) {
+  const max = Math.max(1, ...rows.map((row) => row.value));
+  return (
+    <section className="card p-5 sm:p-6">
+      <h2 className="font-semibold text-foreground">{title}</h2>
+      {rows.length ? <ul className="mt-5 space-y-4">{rows.map((row) => <li key={row.label}>
+        <div className="mb-1.5 flex items-center justify-between gap-3 text-sm"><span className="truncate text-muted-foreground">{row.label}</span><span className="font-semibold tabular-nums">{row.value}</span></div>
+        <div className="h-2.5 overflow-hidden rounded-full bg-muted" role="img" aria-label={`${row.label}: ${row.value}`}><div className="h-full rounded-full bg-primary transition-[width] duration-500" style={{ width: `${Math.max(3, (row.value / max) * 100)}%` }} /></div>
+      </li>)}</ul> : <p className="mt-5 text-sm text-muted-foreground">{empty}</p>}
+      <p className="mt-4 border-t border-border pt-3 text-xs text-muted-foreground">{rows.reduce((sum, row) => sum + row.value, 0)} · {title}</p>
+    </section>
   );
 }
 
