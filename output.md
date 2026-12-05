@@ -1,6 +1,6 @@
 # Phase 8 Release Checks, Full Bilingual Coverage & Handoff (`phase-2-foundation`)
 
-**Release Status:** **Partial / Not Yet Released for Production** — Core application features, bilingual (`EN` / `हिन्दी`) workflows, sample RTI evaluation, and mobile/desktop browser checks pass, but **email delivery** (Phase 4) and **MongoDB backup/restore tooling** (`mongodump` / `mongorestore` or Atlas snapshots) remain incomplete/unconfigured. Nothing has been merged or deployed.
+**Historical release status before the local merge:** **Partial / Not Yet Released for Production** — Core application features, bilingual (`EN` / `हिन्दी`) workflows, sample RTI evaluation, and mobile/desktop browser checks pass, but **email delivery** (Phase 4) and **MongoDB backup/restore tooling** (`mongodump` / `mongorestore` or Atlas snapshots) remain incomplete/unconfigured. Nothing has been merged or deployed.
 
 ## 1. Bilingual (`EN` / `हिन्दी`) Coverage
 - **Core dictionary & helpers (`lib/i18n.js`, `tests/i18n.test.mjs`):**
@@ -30,7 +30,7 @@
 - **Secret scan (`git grep`):** **PASS** (zero real secrets in tracked files; only `.env.example` placeholder).
 - **Backup rehearsal (`mongodump` / `mongorestore`):** **BLOCKED / INCOMPLETE** — `MongoDB Server 8.0` is installed locally, but `MongoDB Database Tools` (`mongodump` / `mongorestore`) are not installed on disk and no Atlas snapshot integration is configured in this environment. No destructive restore was attempted.
 
-## 4. Remaining Blockers Before v1 Release
+## 4. Remaining Blockers Before v1 Release (at prior handoff)
 1. **Email delivery & scheduled cron (Phase 4 — Partial):** No SMTP/email provider (`SMTP_*` / `RESEND_API_KEY`) or scheduled cron job is configured to call `POST /api/admin/deadlines/check` with `CRON_SECRET`.
 2. **MongoDB backup & restore verification (`goal.md` Section 5.1 / 5.5):** Install MongoDB Database Tools (`mongodump`/`mongorestore`) or configure MongoDB Atlas snapshots, then rehearse dump + test-DB restore before any production cutover.
 3. **Lint setup (`npm run lint`):** ESLint is not configured (`next lint` prompts for interactive setup).
@@ -274,3 +274,11 @@ No code, hosting configuration, or test results were changed or rerun for this t
 ### Task 4 Consistency Addendum — 5 December 2026
 
 Corrected stale roadmap details in `goal.md`: Phase 1 and Phase 2 behavior tests are recorded as passed in prior project reports, with explicit attribution that they were not independently rerun or code-reviewed in this work loop; the Phase 2 build status is likewise attributed to prior reports. The file-storage technology row now records GridFS as implemented per the reported Phase 3 completion, not planned. Updated the handoff's current assignment to say Tasks 1–4 are reported complete and awaiting lead review/next task. No tests were run; nothing was merged or deployed.
+
+## Owner Merge & Environment Check — 5 December 2026
+
+- The completed phase work was committed on `phase-2-foundation` as `c385c95` and fast-forward merged into local `main`. It has not been pushed or deployed.
+- `node --test tests/*.test.mjs`: PASS, 49/49.
+- Staged secret-pattern scan found no credential patterns in source/docs. `.env.example` contains placeholders only. `.env.local` is ignored and was not staged or printed.
+- `.env.local` key-name check (values not read or reported): `MONGODB_URI`, `JWT_SECRET`, `AUTH_SECRET`, `OPENROUTER_API_KEY`, `OPENROUTER_MODEL`, `NEXT_PUBLIC_APP_URL`, and `RESEND_API_KEY` are present. `CRON_SECRET` and `EMAIL_FROM` are missing. `APP_URL` is missing locally but the trigger script can fall back to `NEXT_PUBLIC_APP_URL`; Render's cron service still needs its own `APP_URL` value. The presence of a Resend key name does not verify the key or sender domain.
+- `.env.local` remains ignored by Git. Generated `.playwright-mcp/` and `graphify-out/` directories were not merged.

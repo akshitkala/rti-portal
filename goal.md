@@ -57,15 +57,15 @@ Government integration, real payments, SMS, second-appeal filing (guidance only)
 
 | Item | State |
 |---|---|
-| `main` | Original app, commit `df47f32` |
+| `main` | Local merge complete at `c385c95`; not pushed or deployed |
 | `phase-1-clean` | Phase 1 built and reported tested; head `b4d7ad9`; secret scan reported clean; not pushed; not independently code-reviewed |
-| `phase-2-foundation` | Built from `phase-1-clean`; tests/build reported passing; not pushed; not independently code-reviewed |
+| `phase-2-foundation` | Built from `phase-1-clean`; same merge commit `c385c95` as local `main`; not independently code-reviewed |
 | Credentials | Replacement and local start with a test database reported done |
 | Phase 1–2 verification | Behaviour tests reported passed in prior project reports; not independently re-run or code-reviewed in this work loop |
 
 ### Current delivery status (5 December 2026)
 
-Tasks 1–3 in the intern handoff are reported complete. Citizen/FAA localization source changes were made; the independent Task 1 addendum reports the full unit suite and production build passed, but authenticated citizen and FAA dashboard browser rendering was not verified in that pass. Deadline email sender, protected scheduled trigger, and Render cron source configuration are implemented; the final Task 2 addendum reports 49/49 full tests, 16/16 focused tests, a successful production build, and local YAML parsing. Email has not been activated: sender/domain verification, provider and shared cron secrets, production URLs, and applying the Render Blueprint remain owner setup tasks. The cron requires the paid `0.5c-512mb` plan with a $1/month minimum. A synthetic dump/restore rehearsal passed on an isolated loopback MongoDB instance; a real/test-URI rehearsal and cutover plan remain pending. The rehearsal process was stopped by the project lead after it was found still running, and its OS temporary artifacts remain for manual cleanup. Nothing has been merged or deployed.
+Tasks 1–3 in the intern handoff are reported complete. Citizen/FAA localization source changes were made; the independent Task 1 addendum reports the full unit suite and production build passed, but authenticated citizen and FAA dashboard browser rendering was not verified in that pass. Deadline email sender, protected scheduled trigger, and Render cron source configuration are implemented; the final Task 2 addendum reports 49/49 full tests, 16/16 focused tests, a successful production build, and local YAML parsing. Email has not been activated: sender/domain verification, provider and shared cron secrets, production URLs, and applying the Render Blueprint remain owner setup tasks. The cron requires the paid `0.5c-512mb` plan with a $1/month minimum. A synthetic dump/restore rehearsal passed on an isolated loopback MongoDB instance; a real/test-URI rehearsal and cutover plan remain pending. The rehearsal process was stopped by the project lead after it was found still running, and its OS temporary artifacts remain for manual cleanup. Changes are merged into local `main` at `c385c95`; they have not been pushed or deployed.
 
 Earlier completion claims for Phases 1–3 and 5–7, sample RTI scenarios, migration dry-run, and secret scan come from prior reports/user summary and were not re-run in this work loop. The intern handoff used `task.md` and `output.md` with two-minute progress checks; the current assignment is complete and awaits the project lead's review.
 

@@ -36,3 +36,7 @@ Append your final report to `output.md` and wait. The lead will review and decid
 ## Handoff status — awaiting owner setup
 
 Tasks 1–4 are complete and reported in `output.md`. No further intern task can activate email or complete a real-environment backup without owner-provided setup. Before assigning more work, the project owner must set up Resend and the Render variables through the hosting account (including the paid cron service, minimum $1/month), and provide a dedicated non-production MongoDB test URI or Atlas test project through a secure channel. Do not paste secrets into this chat or repository. The synthetic backup rehearsal is complete; its temporary OS directory remains because the safety layer rejected cleanup.
+
+## Post-request status
+
+The user authorized a local merge to `main`; commit `c385c95` is on local `main`, not pushed or deployed. `.env.local` remained ignored and unstaged; only variable names were checked. Missing local `CRON_SECRET` and `EMAIL_FROM` values still prevent live email activation.
