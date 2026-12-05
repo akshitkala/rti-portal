@@ -1,30 +1,37 @@
 "use client";
 import { useEffect, useState } from "react";
 import { BarChart3, Building2, Shield, UserPlus, Users } from "lucide-react";
+import { useLang } from "@/components/language-switcher";
+import { statusLabel, translateApiMessage } from "@/lib/i18n";
 
 export default function Admin() {
+  const { lang, t } = useLang();
   const [users, setUsers] = useState([]);
   const [authorities, setAuthorities] = useState([]);
   const [departments, setDepartments] = useState([]);
   const [stats, setStats] = useState(null);
   const [apps, setApps] = useState([]);
+  const [appeals, setAppeals] = useState([]);
+  const [caseScope, setCaseScope] = useState("review");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
 
   const load = async () => {
-    const [u, a, p, au, dp] = await Promise.all([
+    const [u, a, p, au, dp, ap] = await Promise.all([
       fetch("/api/admin/users"),
       fetch("/api/admin/analytics"),
       fetch("/api/applications"),
       fetch("/api/admin/authorities"),
       fetch("/api/admin/departments"),
+      fetch("/api/appeals"),
     ]);
-    if (!u.ok || !a.ok) return setError("Administrator access is required.");
+    if (!u.ok || !a.ok) return setError(translateApiMessage("Administrator access is required.", lang));
     setUsers((await u.json()).users);
     setStats(await a.json());
     if (p.ok) setApps((await p.json()).applications || []);
     if (au.ok) setAuthorities((await au.json()).authorities || []);
     if (dp.ok) setDepartments((await dp.json()).departments || []);
+    if (ap.ok) setAppeals((await ap.json()).appeals || []);
   };
 
   useEffect(() => {
@@ -92,20 +99,36 @@ export default function Admin() {
   const reviewQueue = apps.filter(
     (a) => a.manualDepartmentReview || a.status === "submitted" || !a.departmentId || !a.assignedOfficer
   );
+  const openCases = apps.filter(
+    (a) => !["response_published", "approved", "closed"].includes(a.status)
+  );
+  const displayedCases = caseScope === "all_open" ? openCases : reviewQueue;
+
+  async function runDeadlineCheck() {
+    setError("");
+    setNotice("");
+    const r = await fetch("/api/admin/deadlines/check", { method: "POST" });
+    const d = await r.json();
+    if (!r.ok) return setError(d.error || "Could not run deadline check.");
+    setNotice(
+      `Deadline check complete: ${d.checked} checked, ${d.sent} alerts sent, ${d.overdueCount} overdue (${d.emailStatus}).`
+    );
+    void load();
+  }
 
   return (
     <main className="mx-auto max-w-7xl px-5 py-8">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <a href="/dashboard" className="text-sm font-medium text-teal">
-          ← Portal
+          {t("backPortal")}
         </a>
         <a href="/dashboard/admin/authorities" className="btn-secondary">
-          <Building2 size={16} /> Manage Authorities &amp; Departments
+          <Building2 size={16} /> {t("manageAuthorities")}
         </a>
       </div>
-      <h1 className="mt-3 text-3xl font-bold text-navy">Administration</h1>
+      <h1 className="mt-3 text-3xl font-bold text-navy">{t("adminTitle")}</h1>
       <p className="mt-1 text-slate-600">
-        Manage access, authorities, departments, assignments, and operational visibility.
+        {t("adminSub")}
       </p>
       {error && (
         <p role="alert" className="mt-5 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">
@@ -117,18 +140,27 @@ export default function Admin() {
           {notice}
         </p>
       )}
-      <section className="mt-8 grid gap-4 sm:grid-cols-3">
+      <section className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Metric icon={BarChart3} label="Applications" value={stats?.total} />
         <Metric icon={Users} label="Registered users" value={stats?.users} />
-        <Metric icon={Shield} label="Response states" value={stats?.byStatus.length} />
+        <Metric icon={Shield} label="Overdue / Deemed Refusal" value={stats?.overdueCount ?? 0} />
+        <Metric icon={Building2} label="Open First Appeals" value={stats?.appealsPending ?? 0} />
       </section>
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+        <p className="text-xs text-slate-500">
+          Paused on fee notice: {stats?.pausedCount ?? 0} · Total first appeals: {stats?.appealsTotal ?? 0}
+        </p>
+        <button type="button" onClick={runDeadlineCheck} className="btn-secondary text-xs">
+          {t("runDeadlineCheck")}
+        </button>
+      </div>
       <section className="mt-7 grid gap-7 lg:grid-cols-[380px_1fr]">
         <CreateStaff authorities={authorities} departments={departments} onCreate={createStaff} />
         <section className="card overflow-hidden">
           <div className="border-b p-5">
-            <h2 className="font-bold text-navy">Users, PIOs &amp; FAAs</h2>
+            <h2 className="font-bold text-navy">{t("usersPiosFaas")}</h2>
             <p className="mt-1 text-sm text-slate-500">
-              Assign roles, public authorities, and departments.
+              {lang === "hi" ? "भूमिकाएं, सार्वजनिक प्राधिकरण और विभाग आवंटित करें।" : "Assign roles, public authorities, and departments."}
             </p>
           </div>
           <div className="overflow-x-auto">
@@ -158,11 +190,29 @@ export default function Admin() {
         </section>
       </section>
       <section className="card mt-7 overflow-hidden">
-        <div className="border-b p-5">
-          <h2 className="font-bold text-navy">Cases needing department or PIO assignment</h2>
-          <p className="mt-1 text-sm text-slate-500">
-            Includes manual-review submissions and unassigned cases.
-          </p>
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b p-5">
+          <div>
+            <h2 className="font-bold text-navy">{t("caseReassignTitle")}</h2>
+            <p className="mt-1 text-sm text-slate-500">
+              Assign manual-review cases or reassign open applications across active departments and PIOs.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => setCaseScope("review")}
+              className={caseScope === "review" ? "btn-primary text-xs" : "btn-secondary text-xs"}
+            >
+              {t("needsAssignment")} ({reviewQueue.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => setCaseScope("all_open")}
+              className={caseScope === "all_open" ? "btn-primary text-xs" : "btn-secondary text-xs"}
+            >
+              {t("allOpenCases")} ({openCases.length})
+            </button>
+          </div>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
@@ -176,7 +226,7 @@ export default function Admin() {
               </tr>
             </thead>
             <tbody>
-              {reviewQueue.map((app) => (
+              {displayedCases.map((app) => (
                 <AssignRow
                   key={app._id}
                   app={app}
@@ -185,10 +235,56 @@ export default function Admin() {
                   onAssign={assignApplication}
                 />
               ))}
-              {!reviewQueue.length && (
+              {!displayedCases.length && (
                 <tr>
                   <td colSpan={5} className="p-6 text-center text-slate-500">
-                    All applications have a department and officer assigned.
+                    No applications match this filter.
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </section>
+      <section className="card mt-7 overflow-hidden">
+        <div className="border-b p-5">
+          <h2 className="font-bold text-navy">{t("firstAppealsOverview")}</h2>
+          <p className="mt-1 text-sm text-slate-500">
+            Operational visibility into Section 19 first appeals (decided exclusively by the authority&apos;s FAA).
+          </p>
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-sm">
+            <thead className="bg-slate-50 text-xs uppercase text-slate-500">
+              <tr>
+                <th className="p-4">Appeal</th>
+                <th className="p-4">Authority</th>
+                <th className="p-4">Status</th>
+                <th className="p-4">Decision window</th>
+              </tr>
+            </thead>
+            <tbody>
+              {appeals.map((appeal) => (
+                <tr key={appeal._id} className="border-t">
+                  <td className="p-4">
+                    <p className="font-mono text-xs font-bold text-teal">{appeal.reference}</p>
+                    <p className="text-xs text-slate-600">{appeal.application?.reference}</p>
+                  </td>
+                  <td className="p-4 text-xs">{appeal.authority?.name || "—"}</td>
+                  <td className="p-4 text-xs">{statusLabel(appeal.status, lang)}</td>
+                  <td className="p-4 text-xs">
+                    {appeal.deadline?.completed
+                      ? "Completed"
+                      : appeal.deadline?.isOverdue
+                        ? "Overdue"
+                        : `${appeal.deadline?.days || 30} days`}
+                  </td>
+                </tr>
+              ))}
+              {!appeals.length && (
+                <tr>
+                  <td colSpan={4} className="p-6 text-center text-slate-500">
+                    No first appeals filed yet.
                   </td>
                 </tr>
               )}

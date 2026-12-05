@@ -1,3 +1,4 @@
+"use client";
 import {
   ArrowRight,
   Check,
@@ -7,32 +8,34 @@ import {
   MessageSquareText,
   ShieldCheck,
 } from "lucide-react";
+import { useLang } from "@/components/language-switcher";
 
 const benefits = [
   {
     icon: FileSearch,
-    title: "Know where things stand",
-    text: "Follow your request from submission to official response with a clear application timeline.",
+    title: "Statutory deadlines & tracking",
+    text: "Follow 30-day, 48-hour life-or-liberty, APIO, and Section 11 timelines from submission through first appeal.",
   },
   {
     icon: MessageSquareText,
-    title: "Helpful at every step",
-    text: "Get a straightforward place to submit your request, share documents, and receive updates.",
+    title: "Structured decisions & appeals",
+    text: "Review reasoned PIO disclosures, Section 10 partial releases, BPL fee waivers, and FAA appeal orders in one place.",
   },
   {
     icon: LockKeyhole,
-    title: "People stay in control",
-    text: "AI can assist with research and drafts, while authorised officers make every final decision.",
+    title: "Human-controlled AI assistance",
+    text: "AI suggestions are optional and advisory only; authorised PIOs and FAAs make and approve every official decision.",
   },
 ];
 
 const steps = [
-  ["01", "Submit your request", "Tell us what information or records you are looking for."],
-  ["02", "Follow its progress", "Use your account to check updates and the application timeline."],
-  ["03", "Receive an official reply", "Read the reviewed response and download it when it is ready."],
+  ["01", "Submit your request", "File an RTI with optional AI clarity suggestions, BPL details, or life-or-liberty urgency."],
+  ["02", "Track statutory progress", "Follow department routing, fee notices, and 30-day / 48-hour deadlines on your timeline."],
+  ["03", "Receive reply or appeal", "Download the PIO's reasoned decision and annexures, or file a Section 19 first appeal."],
 ];
 
 export default function Home() {
+  const { t } = useLang();
   return (
     <main>
       <section className="relative isolate overflow-hidden">
@@ -42,21 +45,21 @@ export default function Home() {
           <div>
             <p className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-white/80 px-3.5 py-1.5 text-xs font-bold tracking-wide text-emerald-800 shadow-sm">
               <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-              A clearer way to use your right to information
+              {t("heroBadge")}
             </p>
             <h1 className="mt-6 max-w-2xl text-4xl font-extrabold leading-[1.08] tracking-tight text-slate-950 sm:text-5xl lg:text-6xl">
-              Ask with confidence.
-              <span className="mt-1 block text-emerald-700">Stay in the know.</span>
+              {t("heroTitle1")}
+              <span className="mt-1 block text-emerald-700">{t("heroTitle2")}</span>
             </h1>
             <p className="mt-6 max-w-xl text-base leading-7 text-slate-600 sm:text-lg sm:leading-8">
-              Submit and follow RTI applications in one secure place. Know what happens next, and get notified when there is an update.
+              {t("heroSub")}
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
               <a className="btn-primary !rounded-xl !px-5 !py-3" href="/register">
-                Start an application <ArrowRight size={17} />
+                {t("heroStart")} <ArrowRight size={17} />
               </a>
               <a className="btn-secondary !rounded-xl !px-5 !py-3" href="/track">
-                Track a request
+                {t("heroTrack")}
               </a>
             </div>
             <div className="mt-7 flex flex-wrap gap-x-5 gap-y-2 text-sm font-medium text-slate-600">

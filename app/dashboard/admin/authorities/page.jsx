@@ -4,8 +4,11 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { useLang } from "@/components/language-switcher";
+import { translateApiMessage } from "@/lib/i18n";
 
 export default function AuthoritiesAdminPage() {
+  const { lang, t } = useLang();
   const [authorities, setAuthorities] = useState([]);
   const [departments, setDepartments] = useState([]);
   const [error, setError] = useState("");
@@ -19,7 +22,7 @@ export default function AuthoritiesAdminPage() {
       fetch("/api/admin/departments"),
     ]);
     if (!aRes.ok || !dRes.ok) {
-      setError("Could not load authorities and departments.");
+      setError(translateApiMessage("Could not load authorities and departments.", lang));
       return;
     }
     setAuthorities((await aRes.json()).authorities || []);

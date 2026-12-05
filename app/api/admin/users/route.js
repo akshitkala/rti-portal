@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { z } from "zod";
 import { connectDb } from "@/lib/db";
-import { Authority, Department, User } from "@/lib/models";
+import { Application, Authority, Department, User } from "@/lib/models";
 import { requireUser } from "@/lib/auth";
 import { audit } from "@/lib/audit";
 import { errorResponse } from "@/lib/http";
@@ -128,6 +128,25 @@ export async function PATCH(req) {
       .select("name email role authority departmentId department")
       .populate("authority", "name")
       .populate("departmentId", "name");
+
+    const wasOfficer = previous.role === "officer";
+    const movedOrDemoted =
+      wasOfficer &&
+      (data.role !== "officer" ||
+        String(previous.authority || "") !== String(assignment.authority || "") ||
+        String(previous.departmentId || "") !== String(assignment.departmentId || ""));
+
+    if (movedOrDemoted) {
+      await Application.updateMany(
+        {
+          assignedOfficer: user._id,
+          status: {
+            $in: ["submitted", "assigned", "under_review", "additional_information_required", "draft_ready"],
+          },
+        },
+        { $unset: { assignedOfficer: 1 } }
+      );
+    }
 
     await audit(admin.id, "user.role_updated", "User", user._id, {
       previousRole: previous.role,

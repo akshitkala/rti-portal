@@ -6,6 +6,7 @@ import { Application } from "@/lib/models";
 import { requireUser } from "@/lib/auth";
 import { canManageApplication } from "@/lib/permissions";
 import { errorResponse } from "@/lib/http";
+import { normalizeLang } from "@/lib/i18n";
 
 const LATIN_FONT = path.join(process.cwd(), "lib", "fonts", "NotoSans-Regular.ttf");
 const DEVANAGARI_FONT = path.join(process.cwd(), "lib", "fonts", "NotoSansDevanagari-Regular.ttf");
@@ -27,7 +28,8 @@ function writeMixedParagraph(doc, text, options = {}) {
   });
 }
 
-function buildResponsePdf(app) {
+function buildResponsePdf(app, lang = "en") {
+  const isHi = normalizeLang(lang) === "hi";
   return new Promise((resolve, reject) => {
     const doc = new PDFDocument({
       size: "A4",
@@ -40,17 +42,18 @@ function buildResponsePdf(app) {
     doc.on("error", reject);
 
     doc.fontSize(14);
-    writeMixedParagraph(doc, `RTI Reference: ${app.reference}`);
+    writeMixedParagraph(doc, `${isHi ? "आरटीआई संदर्भ" : "RTI Reference"}: ${app.reference}`);
     doc.moveDown(0.3);
     doc.fontSize(12);
-    writeMixedParagraph(doc, `Subject: ${app.subject}`);
+    writeMixedParagraph(doc, `${isHi ? "विषय" : "Subject"}: ${app.subject}`);
     if (app.department) {
       doc.moveDown(0.2);
       doc.fontSize(10);
-      writeMixedParagraph(doc, `Department: ${app.department}`);
+      writeMixedParagraph(doc, `${isHi ? "विभाग" : "Department"}: ${app.department}`);
     }
     doc.moveDown(0.8);
-    doc.font(LATIN_FONT).fontSize(12).text("Official Response");
+    doc.fontSize(12);
+    writeMixedParagraph(doc, isHi ? "आधिकारिक उत्तर" : "Official Response");
     doc.moveDown(0.4);
     doc.fontSize(11);
 
@@ -63,20 +66,47 @@ function buildResponsePdf(app) {
       }
     }
 
+    if (app.pioDecision?.outcome) {
+      doc.moveDown(0.8);
+      doc.fontSize(10);
+      writeMixedParagraph(
+        doc,
+        `${isHi ? "निर्णय परिणाम" : "Decision outcome"}: ${app.pioDecision.outcome}`
+      );
+      if (app.pioDecision.reasons) {
+        writeMixedParagraph(
+          doc,
+          `${isHi ? "कारण" : "Reasons"}: ${app.pioDecision.reasons}`
+        );
+      }
+      if (app.pioDecision.appealParticulars) {
+        writeMixedParagraph(
+          doc,
+          `${isHi ? "प्रथम अपील विवरण" : "Appeal rights"}: ${
+            isHi
+              ? "आरटीआई अधिनियम धारा 19(1) के अंतर्गत 30 दिनों के भीतर प्रथम अपीलीय प्राधिकारी के समक्ष प्रथम अपील दायर की जा सकती है।"
+              : app.pioDecision.appealParticulars
+          }`
+        );
+      }
+    }
+
     doc.end();
   });
 }
 
-export async function GET(_, { params }) {
+export async function GET(req, { params }) {
   try {
     const user = await requireUser();
+    const url = new URL(req.url);
+    const lang = normalizeLang(url.searchParams.get("lang") || req.cookies?.get("rti_lang")?.value);
     await connectDb();
     const app = await Application.findById((await params).id).populate("citizen", "name");
     if (!app) throw new Error("Application not found");
     if (user.role === "citizen" && String(app.citizen._id) !== user.id) throw new Error("FORBIDDEN");
-    if (user.role === "officer" && !canManageApplication(user, app)) throw new Error("FORBIDDEN");
+    if (user.role !== "citizen" && !canManageApplication(user, app)) throw new Error("FORBIDDEN");
     if (!app.officialResponse?.body) throw new Error("Official response not published");
-    const pdfBuffer = await buildResponsePdf(app);
+    const pdfBuffer = await buildResponsePdf(app, lang);
     return new NextResponse(pdfBuffer, {
       headers: {
         "Content-Type": "application/pdf",

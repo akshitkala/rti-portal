@@ -18,3 +18,22 @@ services:
         value: openai/gpt-4o-mini
       - key: NEXT_PUBLIC_APP_URL
         sync: false
+      - key: CRON_SECRET
+        sync: false
+      - key: RESEND_API_KEY
+        sync: false
+      - key: EMAIL_FROM
+        sync: false
+
+  - type: cron
+    name: rti-deadline-check
+    runtime: node
+    plan: 0.5c-512mb
+    schedule: "0 */6 * * *"
+    buildCommand: npm ci
+    startCommand: node scripts/trigger-deadline-check.mjs
+    envVars:
+      - key: APP_URL
+        sync: false
+      - key: CRON_SECRET
+        sync: false
