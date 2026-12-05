@@ -277,8 +277,12 @@ Corrected stale roadmap details in `goal.md`: Phase 1 and Phase 2 behavior tests
 
 ## Owner Merge & Environment Check — 5 December 2026
 
-- The completed phase work was committed on `phase-2-foundation` as `c385c95` and fast-forward merged into local `main`. It has not been pushed or deployed.
+- The phase work was merged into local `main`; the user subsequently requested a remote push. Remote push and deployment status are updated in the latest handoff entry.
 - `node --test tests/*.test.mjs`: PASS, 49/49.
-- Staged secret-pattern scan found no credential patterns in source/docs. `.env.example` contains placeholders only. `.env.local` is ignored and was not staged or printed.
-- `.env.local` key-name check (values not read or reported): `MONGODB_URI`, `JWT_SECRET`, `AUTH_SECRET`, `OPENROUTER_API_KEY`, `OPENROUTER_MODEL`, `NEXT_PUBLIC_APP_URL`, and `RESEND_API_KEY` are present. `CRON_SECRET` and `EMAIL_FROM` are missing. `APP_URL` is missing locally but the trigger script can fall back to `NEXT_PUBLIC_APP_URL`; Render's cron service still needs its own `APP_URL` value. The presence of a Resend key name does not verify the key or sender domain.
+- Staged secret-pattern scan found no credential patterns in source/docs. `.env.example` contains safe examples only. `.env.local` is ignored and was not staged or printed.
+- Latest `.env.local` key-name check (values not read or reported): all 10 names checked are present: `MONGODB_URI`, `JWT_SECRET`, `AUTH_SECRET`, `OPENROUTER_API_KEY`, `OPENROUTER_MODEL`, `NEXT_PUBLIC_APP_URL`, `CRON_SECRET`, `RESEND_API_KEY`, `EMAIL_FROM`, and `APP_URL`. The presence of a Resend key name does not verify the key or sender domain.
 - `.env.local` remains ignored by Git. Generated `.playwright-mcp/` and `graphify-out/` directories were not merged.
+
+### Latest user changes before remote push
+
+The user changed the sample `EMAIL_FROM` to the public Resend test sender, removed `render.yaml`, and generalized the email documentation from Render-specific setup to a hosting-neutral scheduled trigger. These changes are included in the user-requested commit. The repository therefore no longer declares a Render cron service; the host must configure a scheduler separately. `.env.local` remains ignored and no environment values were copied into Git.
