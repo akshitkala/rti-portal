@@ -1,169 +1,881 @@
 "use client";
+
+import { useState } from "react";
+import { motion, useReducedMotion } from "framer-motion";
 import {
+  AlertCircle,
   ArrowRight,
-  Check,
-  ClipboardCheck,
-  FileSearch,
-  LockKeyhole,
-  MessageSquareText,
+  CheckCircle2,
+  ChevronDown,
+  Clock,
+  FileCheck2,
+  FileText,
+  Info,
+  Lock,
+  Scale,
+  Send,
   ShieldCheck,
+  Sparkles,
+  XCircle,
 } from "lucide-react";
 import { useLang } from "@/components/language-switcher";
+import { AuthModalTrigger, roleDashboardPath, useAuthSession } from "@/components/auth-modal";
 
-const benefits = [
-  {
-    icon: FileSearch,
-    title: "Statutory deadlines & tracking",
-    text: "Follow 30-day, 48-hour life-or-liberty, APIO, and Section 11 timelines from submission through first appeal.",
-  },
-  {
-    icon: MessageSquareText,
-    title: "Structured decisions & appeals",
-    text: "Review reasoned PIO disclosures, Section 10 partial releases, BPL fee waivers, and FAA appeal orders in one place.",
-  },
-  {
-    icon: LockKeyhole,
-    title: "Human-controlled AI assistance",
-    text: "AI suggestions are optional and advisory only; authorised PIOs and FAAs make and approve every official decision.",
-  },
-];
-
-const steps = [
-  ["01", "Submit your request", "File an RTI with optional AI clarity suggestions, BPL details, or life-or-liberty urgency."],
-  ["02", "Track statutory progress", "Follow department routing, fee notices, and 30-day / 48-hour deadlines on your timeline."],
-  ["03", "Receive reply or appeal", "Download the PIO's reasoned decision and annexures, or file a Section 19 first appeal."],
-];
+const MOTION_EASE = [0.22, 1, 0.36, 1];
 
 export default function Home() {
   const { t } = useLang();
+  const auth = useAuthSession();
+  const signedInUser = auth?.user;
+  const prefersReducedMotion = useReducedMotion();
+  const [openFaq, setOpenFaq] = useState(0);
+
+  const storyCards = [
+    {
+      id: "received",
+      title: t("lpFloat1Title"),
+      meta: t("lpFloat1Meta"),
+      bg: "var(--rti-color-info-soft)",
+      fg: "var(--rti-color-info)",
+      Icon: Send,
+      side: "left",
+    },
+    {
+      id: "review",
+      title: t("lpFloat2Title"),
+      meta: t("lpFloat2Meta"),
+      bg: "var(--rti-color-brand-soft)",
+      fg: "var(--rti-color-brand)",
+      Icon: Clock,
+      side: "left",
+    },
+    {
+      id: "ready",
+      title: t("lpFloat3Title"),
+      meta: t("lpFloat3Meta"),
+      bg: "var(--rti-color-success-soft)",
+      fg: "var(--rti-color-success)",
+      Icon: FileCheck2,
+      side: "right",
+    },
+    {
+      id: "appeal",
+      title: t("lpFloat4Title"),
+      meta: t("lpFloat4Meta"),
+      bg: "var(--rti-color-warning-soft)",
+      fg: "var(--rti-color-warning)",
+      Icon: Scale,
+      side: "right",
+    },
+  ];
+
+  const exampleSteps = [
+    {
+      title: t("lpExampleStep1Title"),
+      desc: t("lpExampleStep1Desc"),
+      bg: "var(--rti-color-info-soft)",
+      fg: "var(--rti-color-info)",
+    },
+    {
+      title: t("lpExampleStep2Title"),
+      desc: t("lpExampleStep2Desc"),
+      bg: "var(--rti-color-brand-soft)",
+      fg: "var(--rti-color-brand)",
+    },
+    {
+      title: t("lpExampleStep3Title"),
+      desc: t("lpExampleStep3Desc"),
+      bg: "var(--rti-color-success-soft)",
+      fg: "var(--rti-color-success)",
+    },
+    {
+      title: t("lpExampleStep4Title"),
+      desc: t("lpExampleStep4Desc"),
+      bg: "var(--rti-color-warning-soft)",
+      fg: "var(--rti-color-warning)",
+    },
+  ];
+
+  const workflowSteps = [
+    [t("lpStep1Num"), t("lpStep1Title"), t("lpStep1Desc")],
+    [t("lpStep2Num"), t("lpStep2Title"), t("lpStep2Desc")],
+    [t("lpStep3Num"), t("lpStep3Title"), t("lpStep3Desc")],
+    [t("lpStep4Num"), t("lpStep4Title"), t("lpStep4Desc")],
+  ];
+
+  const checklist = [
+    t("lpPrepCheck1"),
+    t("lpPrepCheck2"),
+    t("lpPrepCheck3"),
+    t("lpPrepCheck4"),
+  ];
+
+  const trackTimeline = [
+    { date: t("lpAfterDate1"), text: t("lpAfterStage1"), bg: "var(--rti-color-info-soft)", fg: "var(--rti-color-info)" },
+    { date: t("lpAfterDate2"), text: t("lpAfterStage2"), bg: "var(--rti-color-brand-soft)", fg: "var(--rti-color-brand)" },
+    { date: t("lpAfterDate3"), text: t("lpAfterStage3"), bg: "var(--rti-color-success-soft)", fg: "var(--rti-color-success)" },
+    { date: t("lpAfterDate4"), text: t("lpAfterStage4"), bg: "var(--rti-color-warning-soft)", fg: "var(--rti-color-warning)" },
+  ];
+
+  const governanceCards = [
+    [Scale, t("lpPrivacy1Title"), t("lpPrivacy1Desc")],
+    [Lock, t("lpPrivacy2Title"), t("lpPrivacy2Desc")],
+    [ShieldCheck, t("lpPrivacy3Title"), t("lpPrivacy3Desc")],
+  ];
+
+  const faqs = [
+    [t("lpFaq1Q"), t("lpFaq1A")],
+    [t("lpFaq2Q"), t("lpFaq2A")],
+    [t("lpFaq3Q"), t("lpFaq3A")],
+    [t("lpFaq4Q"), t("lpFaq4A")],
+    [t("lpFaq5Q"), t("lpFaq5A")],
+  ];
+
+  const primaryCta = signedInUser ? (
+    <a className="rti-btn-primary" href={roleDashboardPath(signedInUser.role)}>
+      {t("dashboardNav")} <ArrowRight size={17} aria-hidden="true" />
+    </a>
+  ) : (
+    <AuthModalTrigger mode="register" className="rti-btn-primary">
+      {t("lpHeroStart")} <ArrowRight size={17} aria-hidden="true" />
+    </AuthModalTrigger>
+  );
+
+  const renderStoryCard = (card, index) => {
+    const Icon = card.Icon;
+    return (
+      <motion.div
+        key={card.id}
+        className="rti-card p-4"
+        initial={prefersReducedMotion ? false : { y: 12 }}
+        animate={{ y: 0 }}
+        whileHover={prefersReducedMotion ? undefined : { y: -2 }}
+        transition={{
+          duration: 0.7,
+          delay: prefersReducedMotion ? 0 : 0.12 + index * 0.08,
+          ease: MOTION_EASE,
+        }}
+      >
+        <div className="flex items-start justify-between gap-2">
+          <span
+            className="rti-badge"
+            style={{ backgroundColor: card.bg, color: card.fg }}
+          >
+            <Icon size={13} aria-hidden="true" />
+            {card.title}
+          </span>
+          <span
+            className="text-xs font-medium"
+            style={{ color: "var(--rti-color-ink-muted)" }}
+          >
+            {t("lpFloatTag")}
+          </span>
+        </div>
+        <p
+          className="mt-2.5 text-sm font-medium"
+          style={{ color: "var(--rti-color-ink-muted)" }}
+        >
+          {card.meta}
+        </p>
+      </motion.div>
+    );
+  };
+
   return (
-    <main>
-      <section className="relative isolate overflow-hidden">
-        <div className="absolute inset-0 -z-10 bg-gradient-to-br from-emerald-50 via-[#f7faf9] to-sky-50" />
-        <div className="absolute -right-36 top-12 -z-10 h-96 w-96 rounded-full bg-emerald-200/30 blur-3xl" />
-        <div className="mx-auto grid max-w-7xl items-center gap-14 px-5 py-16 sm:py-24 lg:grid-cols-[1.08fr_.92fr] lg:gap-16 lg:py-28">
-          <div>
-            <p className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-white/80 px-3.5 py-1.5 text-xs font-bold tracking-wide text-emerald-800 shadow-sm">
-              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-              {t("heroBadge")}
-            </p>
-            <h1 className="mt-6 max-w-2xl text-4xl font-extrabold leading-[1.08] tracking-tight text-slate-950 sm:text-5xl lg:text-6xl">
-              {t("heroTitle1")}
-              <span className="mt-1 block text-emerald-700">{t("heroTitle2")}</span>
-            </h1>
-            <p className="mt-6 max-w-xl text-base leading-7 text-slate-600 sm:text-lg sm:leading-8">
-              {t("heroSub")}
-            </p>
-            <div className="mt-8 flex flex-wrap gap-3">
-              <a className="btn-primary !rounded-xl !px-5 !py-3" href="/register">
-                {t("heroStart")} <ArrowRight size={17} />
-              </a>
-              <a className="btn-secondary !rounded-xl !px-5 !py-3" href="/track">
-                {t("heroTrack")}
-              </a>
+    <main style={{ backgroundColor: "var(--rti-color-canvas)", color: "var(--rti-color-ink)" }}>
+      {/* 1. Hero — Centered composition with surrounding RTI story cards & illustrative timeline */}
+      <section className="py-8 sm:py-10 lg:py-12" data-enter>
+        <div className="rti-container">
+          <div className="grid items-center gap-6 lg:grid-cols-12 lg:gap-8">
+            {/* Left flanking story cards (desktop) */}
+            <div className="hidden space-y-4 lg:col-span-3 lg:block">
+              {storyCards.slice(0, 2).map((card, i) => renderStoryCard(card, i))}
             </div>
-            <div className="mt-7 flex flex-wrap gap-x-5 gap-y-2 text-sm font-medium text-slate-600">
-              {["Secure by design", "Officer-reviewed responses", "Updates you can follow"].map((item) => (
-                <span key={item} className="inline-flex items-center gap-1.5">
-                  <Check className="text-emerald-700" size={15} strokeWidth={2.5} /> {item}
-                </span>
+
+            {/* Centered hero copy & actions */}
+            <motion.div
+              className="mx-auto max-w-[680px] text-center lg:col-span-6"
+              initial={prefersReducedMotion ? false : { y: 14 }}
+              animate={{ y: 0 }}
+              transition={{ duration: 0.7, ease: MOTION_EASE }}
+            >
+              <span
+                className="rti-badge"
+                style={{
+                  backgroundColor: "var(--rti-color-accent)",
+                  color: "var(--rti-color-accent-ink)",
+                }}
+              >
+                <ShieldCheck size={14} aria-hidden="true" />
+                {t("lpHeroEyebrow")}
+              </span>
+
+              <h1
+                className="mt-5 font-bold tracking-tight"
+                style={{
+                  fontSize: "var(--rti-text-display-size)",
+                  lineHeight: "var(--rti-text-display-leading)",
+                  color: "var(--rti-color-ink)",
+                }}
+              >
+                {t("lpHeroTitle")}
+              </h1>
+
+              <p
+                className="mx-auto mt-5 max-w-[600px]"
+                style={{
+                  fontSize: "var(--rti-text-body-lg-size)",
+                  lineHeight: "var(--rti-text-body-lg-leading)",
+                  color: "var(--rti-color-ink-muted)",
+                }}
+              >
+                {t("lpHeroSub")}
+              </p>
+
+              <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
+                {primaryCta}
+                <a className="rti-btn-secondary" href="/track">
+                  {t("lpHeroTrack")}
+                </a>
+              </div>
+
+              <p
+                className="mx-auto mt-4 flex max-w-xl items-center justify-center gap-2 text-sm"
+                style={{ color: "var(--rti-color-ink-muted)" }}
+              >
+                <Info size={16} className="shrink-0" style={{ color: "var(--rti-color-brand)" }} aria-hidden="true" />
+                <span>{t("lpHeroNote")}</span>
+              </p>
+            </motion.div>
+
+            {/* Right flanking story cards (desktop) */}
+            <div className="hidden space-y-4 lg:col-span-3 lg:block">
+              {storyCards.slice(2, 4).map((card, i) => renderStoryCard(card, i + 2))}
+            </div>
+          </div>
+
+          {/* Mobile/tablet stacked story cards */}
+          <div className="mt-8 grid gap-3 sm:grid-cols-2 lg:hidden">
+            {storyCards.map((card, i) => renderStoryCard(card, i))}
+          </div>
+
+          {/* Single purposeful request-progress visual */}
+          <motion.div
+            className="rti-card-raised mt-7 w-full p-5 sm:p-6"
+            initial={prefersReducedMotion ? false : { y: 16 }}
+            animate={{ y: 0 }}
+            transition={{ duration: 1.0, delay: prefersReducedMotion ? 0 : 0.15, ease: MOTION_EASE }}
+          >
+            <div
+              className="flex flex-wrap items-center justify-between gap-3 border-b pb-4"
+              style={{ borderColor: "var(--rti-color-border)" }}
+            >
+              <div>
+                <p className="text-lg font-bold" style={{ color: "var(--rti-color-ink)" }}>
+                  {t("lpExampleTitle")}
+                </p>
+                <p
+                  className="mt-0.5 text-sm"
+                  style={{ fontFamily: "var(--rti-font-mono)", color: "var(--rti-color-ink-muted)" }}
+                >
+                  {t("lpExampleRef")}
+                </p>
+              </div>
+              <span
+                className="rti-badge"
+                style={{ backgroundColor: "var(--rti-color-info-soft)", color: "var(--rti-color-info)" }}
+              >
+                {t("lpExampleBadge")}
+              </span>
+            </div>
+
+            <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              {exampleSteps.map((step, index) => (
+                <div
+                  key={step.title}
+                  className="rounded-[var(--rti-radius-md)] border p-4"
+                  style={{
+                    borderColor: "var(--rti-color-border)",
+                    backgroundColor: "var(--rti-color-surface-muted)",
+                  }}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span
+                      className="rti-badge"
+                      style={{ backgroundColor: step.bg, color: step.fg }}
+                    >
+                      0{index + 1}
+                    </span>
+                  </div>
+                  <p className="mt-3 text-base font-semibold" style={{ color: "var(--rti-color-ink)" }}>
+                    {step.title}
+                  </p>
+                  <p className="mt-1 text-sm leading-6" style={{ color: "var(--rti-color-ink-muted)" }}>
+                    {step.desc}
+                  </p>
+                </div>
               ))}
             </div>
+          </motion.div>
+        </div>
+      </section>
+
+      {/* 2. Is RTI right for your question? */}
+      <section id="is-rti-right" className="rti-section rti-section-muted">
+        <div className="rti-container">
+          <div className="rti-measure">
+            <p className="text-sm font-semibold" style={{ color: "var(--rti-color-brand)" }}>
+              {t("lpFitEyebrow")}
+            </p>
+            <h2
+              className="mt-2 font-bold tracking-tight"
+              style={{ fontSize: "var(--rti-text-h2-size)", lineHeight: "var(--rti-text-h2-leading)" }}
+            >
+              {t("lpFitTitle")}
+            </h2>
+            <p className="mt-3 text-base leading-7" style={{ color: "var(--rti-color-ink-muted)" }}>
+              {t("lpFitSub")}
+            </p>
+            <p className="mt-2 text-sm font-medium" style={{ color: "var(--rti-color-ink-muted)" }}>
+              {t("lpFitDisclaimer")}
+            </p>
           </div>
 
-          <div className="relative mx-auto w-full max-w-lg lg:ml-auto">
-            <div className="absolute -inset-4 rounded-[2rem] bg-gradient-to-br from-emerald-200/60 to-sky-200/60 blur-xl" />
-            <div className="card relative overflow-hidden rounded-3xl !border-white/80 p-5 shadow-[0_30px_80px_-28px_rgba(15,71,60,0.28)] sm:p-7">
-              <div className="flex items-start justify-between gap-4">
-                <div>
-                  <p className="text-xs font-bold uppercase tracking-[0.16em] text-emerald-700">Your request, at a glance</p>
-                  <h2 className="mt-2 text-lg font-bold text-slate-900">Application progress</h2>
-                </div>
-                <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-emerald-50 text-emerald-700">
-                  <ClipboardCheck size={22} />
+          <div className="mt-8 grid gap-6 md:grid-cols-2">
+            <div className="rti-card p-6">
+              <div className="flex items-center gap-2.5">
+                <span
+                  className="grid h-9 w-9 shrink-0 place-items-center rounded-[var(--rti-radius-md)]"
+                  style={{ backgroundColor: "var(--rti-color-success-soft)", color: "var(--rti-color-success)" }}
+                >
+                  <CheckCircle2 size={18} aria-hidden="true" />
                 </span>
+                <h3
+                  className="font-semibold"
+                  style={{
+                    fontSize: "var(--rti-text-h3-size)",
+                    lineHeight: "var(--rti-text-h3-leading)",
+                    color: "var(--rti-color-ink)",
+                  }}
+                >
+                  {t("lpFitGoodTitle")}
+                </h3>
               </div>
-
-              <div className="mt-6 rounded-2xl border border-slate-100 bg-slate-50/80 p-4">
-                <div className="flex items-center justify-between gap-3">
-                  <span className="font-mono text-xs font-bold text-slate-500">RTI-2026-••••••</span>
-                  <span className="rounded-full bg-sky-100 px-2.5 py-1 text-[11px] font-bold text-sky-800">Under review</span>
-                </div>
-                <p className="mt-3 font-semibold leading-6 text-slate-800">Request for public works records</p>
-                <p className="mt-1 text-sm text-slate-500">Submitted securely · Timeline available</p>
-              </div>
-
-              <ol className="mt-6 space-y-5">
-                {[
-                  ["Request submitted", "Your application is safely on record.", true],
-                  ["Department review", "The responsible team is reviewing it.", true],
-                  ["Official response", "We’ll let you know when it’s ready.", false],
-                ].map(([title, detail, complete], index) => (
-                  <li key={title} className="flex gap-3.5">
-                    <span className={`relative grid h-8 w-8 shrink-0 place-items-center rounded-full ${complete ? "bg-emerald-100 text-emerald-700" : "bg-slate-100 text-slate-400"}`}>
-                      {complete ? <Check size={15} strokeWidth={2.5} /> : <span className="h-2 w-2 rounded-full bg-slate-400" />}
-                      {index < 2 && <span className="absolute left-1/2 top-8 h-5 w-px -translate-x-1/2 bg-slate-200" />}
-                    </span>
-                    <span className="pt-0.5">
-                      <span className="block text-sm font-semibold text-slate-800">{title}</span>
-                      <span className="mt-0.5 block text-xs leading-5 text-slate-500">{detail}</span>
-                    </span>
-                  </li>
-                ))}
-              </ol>
-              <div className="mt-6 flex items-center gap-2 rounded-xl border border-emerald-100 bg-emerald-50/70 px-3.5 py-3 text-xs leading-5 text-emerald-900">
-                <ShieldCheck className="shrink-0 text-emerald-700" size={17} />
-                Only an authorised officer can issue an official response.
-              </div>
+              <ul className="mt-4 space-y-3 text-base leading-7" style={{ color: "var(--rti-color-ink-muted)" }}>
+                <li className="flex items-start gap-2.5">
+                  <CheckCircle2 size={17} className="mt-1 shrink-0" style={{ color: "var(--rti-color-success)" }} aria-hidden="true" />
+                  <span>{t("lpFitGood1")}</span>
+                </li>
+                <li className="flex items-start gap-2.5">
+                  <CheckCircle2 size={17} className="mt-1 shrink-0" style={{ color: "var(--rti-color-success)" }} aria-hidden="true" />
+                  <span>{t("lpFitGood2")}</span>
+                </li>
+                <li className="flex items-start gap-2.5">
+                  <CheckCircle2 size={17} className="mt-1 shrink-0" style={{ color: "var(--rti-color-success)" }} aria-hidden="true" />
+                  <span>{t("lpFitGood3")}</span>
+                </li>
+              </ul>
             </div>
-            <div className="absolute -bottom-5 -left-5 hidden items-center gap-2 rounded-xl border border-slate-100 bg-white px-4 py-3 text-sm font-semibold text-slate-700 shadow-lg sm:flex">
-              <span className="grid h-8 w-8 place-items-center rounded-lg bg-sky-50 text-sky-700"><FileSearch size={17} /></span>
-              Clear updates, all in one place
+
+            <div className="rti-card p-6">
+              <div className="flex items-center gap-2.5">
+                <span
+                  className="grid h-9 w-9 shrink-0 place-items-center rounded-[var(--rti-radius-md)]"
+                  style={{ backgroundColor: "var(--rti-color-danger-soft)", color: "var(--rti-color-danger)" }}
+                >
+                  <XCircle size={18} aria-hidden="true" />
+                </span>
+                <h3
+                  className="font-semibold"
+                  style={{
+                    fontSize: "var(--rti-text-h3-size)",
+                    lineHeight: "var(--rti-text-h3-leading)",
+                    color: "var(--rti-color-ink)",
+                  }}
+                >
+                  {t("lpFitOtherTitle")}
+                </h3>
+              </div>
+              <ul className="mt-4 space-y-3 text-base leading-7" style={{ color: "var(--rti-color-ink-muted)" }}>
+                <li className="flex items-start gap-2.5">
+                  <AlertCircle size={17} className="mt-1 shrink-0" style={{ color: "var(--rti-color-coral)" }} aria-hidden="true" />
+                  <span>{t("lpFitOther1")}</span>
+                </li>
+                <li className="flex items-start gap-2.5">
+                  <AlertCircle size={17} className="mt-1 shrink-0" style={{ color: "var(--rti-color-coral)" }} aria-hidden="true" />
+                  <span>{t("lpFitOther2")}</span>
+                </li>
+                <li className="flex items-start gap-2.5">
+                  <AlertCircle size={17} className="mt-1 shrink-0" style={{ color: "var(--rti-color-coral)" }} aria-hidden="true" />
+                  <span>{t("lpFitOther3")}</span>
+                </li>
+              </ul>
             </div>
           </div>
-        </div>
-      </section>
 
-      <section className="mx-auto max-w-7xl px-5 py-16 sm:py-20">
-        <div className="mx-auto max-w-2xl text-center">
-          <p className="text-xs font-bold uppercase tracking-[0.18em] text-emerald-700">Designed around your request</p>
-          <h2 className="mt-3 text-3xl font-bold tracking-tight text-slate-950 sm:text-4xl">Information access, made simpler.</h2>
-          <p className="mt-4 leading-7 text-slate-600">A more organised experience for citizens and the teams responsible for responding.</p>
-        </div>
-        <div className="mt-10 grid gap-4 md:grid-cols-3">
-          {benefits.map(({ icon: Icon, title, text }, index) => (
-            <article key={title} className="card group p-6 transition duration-300 hover:-translate-y-1 hover:shadow-xl sm:p-7">
-              <span className={`mb-5 grid h-12 w-12 place-items-center rounded-2xl ${index === 1 ? "bg-sky-50 text-sky-700" : "bg-emerald-50 text-emerald-700"}`}>
-                <Icon size={22} />
-              </span>
-              <h3 className="text-lg font-bold text-slate-900">{title}</h3>
-              <p className="mt-2 text-sm leading-6 text-slate-600">{text}</p>
-            </article>
-          ))}
-        </div>
-      </section>
-
-      <section id="how-it-works" className="mx-auto max-w-7xl scroll-mt-24 px-5 pb-20">
-        <div className="overflow-hidden rounded-3xl bg-slate-950 px-6 py-10 text-white sm:px-10 sm:py-12">
-          <div className="flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between">
-            <div className="max-w-xl">
-              <p className="text-xs font-bold uppercase tracking-[0.18em] text-emerald-300">A straightforward process</p>
-              <h2 className="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">From question to response.</h2>
-            </div>
-            <a href="/register" className="btn !rounded-xl !bg-white !px-5 !py-3 !text-slate-900 hover:!bg-emerald-50">
-              Create your account <ArrowRight size={16} />
+          <div className="mt-6">
+            <a
+              href="#faq"
+              className="inline-flex min-h-[44px] items-center gap-1.5 text-base font-semibold hover:underline"
+              style={{ color: "var(--rti-color-brand)" }}
+            >
+              {t("lpFitGuideLink")} <ArrowRight size={16} aria-hidden="true" />
             </a>
           </div>
-          <div className="mt-9 grid gap-6 border-t border-white/10 pt-7 md:grid-cols-3">
-            {steps.map(([number, title, text]) => (
-              <article key={number} className="flex gap-4">
-                <span className="pt-0.5 font-mono text-sm font-bold text-emerald-300">{number}</span>
-                <div>
-                  <h3 className="font-semibold">{title}</h3>
-                  <p className="mt-1.5 text-sm leading-6 text-slate-400">{text}</p>
-                </div>
-              </article>
+        </div>
+      </section>
+
+      {/* 3. How your request moves */}
+      <section id="how-it-works" className="rti-section">
+        <div className="rti-container">
+          <div className="rti-measure">
+            <p className="text-sm font-semibold" style={{ color: "var(--rti-color-brand)" }}>
+              {t("lpStepsEyebrow")}
+            </p>
+            <h2
+              className="mt-2 font-bold tracking-tight"
+              style={{ fontSize: "var(--rti-text-h2-size)", lineHeight: "var(--rti-text-h2-leading)" }}
+            >
+              {t("lpStepsTitle")}
+            </h2>
+            <p className="mt-3 text-base leading-7" style={{ color: "var(--rti-color-ink-muted)" }}>
+              {t("lpStepsSub")}
+            </p>
+          </div>
+
+          <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+            {workflowSteps.map(([num, title, desc]) => (
+              <div key={num} className="rti-card flex flex-col p-6">
+                <span
+                  className="inline-flex w-fit items-center rounded-[var(--rti-radius-sm)] px-2.5 py-1 text-xs font-bold"
+                  style={{
+                    backgroundColor: "var(--rti-color-brand-soft)",
+                    color: "var(--rti-color-brand)",
+                    fontFamily: "var(--rti-font-mono)",
+                  }}
+                >
+                  {num}
+                </span>
+                <h3
+                  className="mt-4 font-semibold"
+                  style={{
+                    fontSize: "var(--rti-text-h3-size)",
+                    lineHeight: "var(--rti-text-h3-leading)",
+                    color: "var(--rti-color-ink)",
+                  }}
+                >
+                  {title}
+                </h3>
+                <p className="mt-2 text-base leading-7" style={{ color: "var(--rti-color-ink-muted)" }}>
+                  {desc}
+                </p>
+              </div>
             ))}
+          </div>
+        </div>
+      </section>
+
+      {/* 4. Understand the timelines */}
+      <section id="timelines" className="rti-section rti-section-muted">
+        <div className="rti-container">
+          <div className="rti-measure">
+            <p className="text-sm font-semibold" style={{ color: "var(--rti-color-brand)" }}>
+              {t("lpRulesEyebrow")}
+            </p>
+            <h2
+              className="mt-2 font-bold tracking-tight"
+              style={{ fontSize: "var(--rti-text-h2-size)", lineHeight: "var(--rti-text-h2-leading)" }}
+            >
+              {t("lpRulesTitle")}
+            </h2>
+            <p className="mt-3 text-base leading-7" style={{ color: "var(--rti-color-ink-muted)" }}>
+              {t("lpRulesSub")}
+            </p>
+          </div>
+
+          <div className="mt-8 grid gap-6 md:grid-cols-2">
+            <div className="rti-card p-6">
+              <div className="flex items-center justify-between gap-3">
+                <span
+                  className="rti-badge"
+                  style={{ backgroundColor: "var(--rti-color-brand-soft)", color: "var(--rti-color-brand)" }}
+                >
+                  <Clock size={14} aria-hidden="true" />
+                  {t("lpRule1Metric")}
+                </span>
+              </div>
+              <h3
+                className="mt-4 font-semibold"
+                style={{
+                  fontSize: "var(--rti-text-h3-size)",
+                  lineHeight: "var(--rti-text-h3-leading)",
+                  color: "var(--rti-color-ink)",
+                }}
+              >
+                {t("lpRule1Title")}
+              </h3>
+              <p className="mt-2 text-base leading-7" style={{ color: "var(--rti-color-ink-muted)" }}>
+                {t("lpRule1Desc")}
+              </p>
+            </div>
+
+            <div className="rti-card p-6">
+              <div className="flex items-center justify-between gap-3">
+                <span
+                  className="rti-badge"
+                  style={{ backgroundColor: "var(--rti-color-warning-soft)", color: "var(--rti-color-warning)" }}
+                >
+                  <AlertCircle size={14} aria-hidden="true" />
+                  {t("lpRule2Metric")}
+                </span>
+              </div>
+              <h3
+                className="mt-4 font-semibold"
+                style={{
+                  fontSize: "var(--rti-text-h3-size)",
+                  lineHeight: "var(--rti-text-h3-leading)",
+                  color: "var(--rti-color-ink)",
+                }}
+              >
+                {t("lpRule2Title")}
+              </h3>
+              <p className="mt-2 text-base leading-7" style={{ color: "var(--rti-color-ink-muted)" }}>
+                {t("lpRule2Desc")}
+              </p>
+            </div>
+          </div>
+
+          <div className="mt-6 flex flex-wrap items-center justify-between gap-4">
+            <p className="max-w-2xl text-base leading-7" style={{ color: "var(--rti-color-ink-muted)" }}>
+              {t("lpRulesExtra")}
+            </p>
+            <a
+              href="#faq"
+              className="inline-flex min-h-[44px] items-center gap-1.5 text-base font-semibold hover:underline"
+              style={{ color: "var(--rti-color-brand)" }}
+            >
+              {t("lpRulesGuideLink")} <ArrowRight size={16} aria-hidden="true" />
+            </a>
+          </div>
+        </div>
+      </section>
+
+      {/* 5. Prepare a clear request */}
+      <section id="prepare-request" className="rti-section">
+        <div className="rti-container grid gap-8 lg:grid-cols-12 lg:items-start">
+          <div className="lg:col-span-6">
+            <p className="text-sm font-semibold" style={{ color: "var(--rti-color-brand)" }}>
+              {t("lpPrepEyebrow")}
+            </p>
+            <h2
+              className="mt-2 font-bold tracking-tight"
+              style={{ fontSize: "var(--rti-text-h2-size)", lineHeight: "var(--rti-text-h2-leading)" }}
+            >
+              {t("lpPrepTitle")}
+            </h2>
+            <p className="mt-3 text-base leading-7" style={{ color: "var(--rti-color-ink-muted)" }}>
+              {t("lpPrepSub")}
+            </p>
+
+            <ul className="mt-6 space-y-3 text-base leading-7" style={{ color: "var(--rti-color-ink)" }}>
+              {checklist.map((item) => (
+                <li key={item} className="flex items-start gap-3">
+                  <CheckCircle2
+                    size={18}
+                    className="mt-1 shrink-0"
+                    style={{ color: "var(--rti-color-success)" }}
+                    aria-hidden="true"
+                  />
+                  <span>{item}</span>
+                </li>
+              ))}
+            </ul>
+
+            <p
+              className="mt-6 flex items-start gap-2.5 rounded-[var(--rti-radius-md)] border p-4 text-sm leading-6"
+              style={{
+                borderColor: "var(--rti-color-border)",
+                backgroundColor: "var(--rti-color-surface-muted)",
+                color: "var(--rti-color-ink-muted)",
+              }}
+            >
+              <Sparkles size={17} className="mt-0.5 shrink-0" style={{ color: "var(--rti-color-brand)" }} aria-hidden="true" />
+              <span>{t("lpPrepAiNote")}</span>
+            </p>
+          </div>
+
+          <div className="rti-card p-6 lg:col-span-6">
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-sm font-semibold" style={{ color: "var(--rti-color-ink)" }}>
+                {t("lpPrepExampleLabel")}
+              </p>
+              <span
+                className="rti-badge"
+                style={{ backgroundColor: "var(--rti-color-info-soft)", color: "var(--rti-color-info)" }}
+              >
+                {t("lpExampleBadge")}
+              </span>
+            </div>
+
+            <div className="mt-5 space-y-4">
+              <div
+                className="rounded-[var(--rti-radius-md)] border p-4"
+                style={{
+                  borderColor: "var(--rti-color-border)",
+                  backgroundColor: "var(--rti-color-danger-soft)",
+                }}
+              >
+                <p className="text-xs font-semibold" style={{ color: "var(--rti-color-danger)" }}>
+                  {t("lpPrepBeforeLabel")}
+                </p>
+                <p className="mt-1.5 text-base leading-7" style={{ color: "var(--rti-color-ink)" }}>
+                  {t("lpPrepBeforeText")}
+                </p>
+              </div>
+
+              <div
+                className="rounded-[var(--rti-radius-md)] border p-4"
+                style={{
+                  borderColor: "var(--rti-color-border)",
+                  backgroundColor: "var(--rti-color-success-soft)",
+                }}
+              >
+                <p className="text-xs font-semibold" style={{ color: "var(--rti-color-success)" }}>
+                  {t("lpPrepAfterLabel")}
+                </p>
+                <p className="mt-1.5 text-base leading-7" style={{ color: "var(--rti-color-ink)" }}>
+                  {t("lpPrepAfterText")}
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 6. Track updates and responses */}
+      <section id="track-updates" className="rti-section rti-section-muted">
+        <div className="rti-container grid gap-8 lg:grid-cols-12 lg:items-start">
+          <div className="lg:col-span-6">
+            <p className="text-sm font-semibold" style={{ color: "var(--rti-color-brand)" }}>
+              {t("lpAfterEyebrow")}
+            </p>
+            <h2
+              className="mt-2 font-bold tracking-tight"
+              style={{ fontSize: "var(--rti-text-h2-size)", lineHeight: "var(--rti-text-h2-leading)" }}
+            >
+              {t("lpAfterTitle")}
+            </h2>
+            <p className="mt-3 text-base leading-7" style={{ color: "var(--rti-color-ink-muted)" }}>
+              {t("lpAfterSub")}
+            </p>
+
+            <div className="mt-5">
+              <a
+                href="#faq"
+                className="inline-flex min-h-[44px] items-center gap-1.5 text-base font-semibold hover:underline"
+                style={{ color: "var(--rti-color-brand)" }}
+              >
+                {t("lpAfterAppealLink")} <ArrowRight size={16} aria-hidden="true" />
+              </a>
+            </div>
+          </div>
+
+          <div className="rti-card p-6 lg:col-span-6">
+            <div
+              className="flex flex-wrap items-center justify-between gap-3 border-b pb-4"
+              style={{ borderColor: "var(--rti-color-border)" }}
+            >
+              <div>
+                <p
+                  className="text-base font-bold"
+                  style={{ fontFamily: "var(--rti-font-mono)", color: "var(--rti-color-ink)" }}
+                >
+                  {t("lpAfterCardRef")}
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <span
+                  className="rti-badge"
+                  style={{ backgroundColor: "var(--rti-color-success-soft)", color: "var(--rti-color-success)" }}
+                >
+                  <CheckCircle2 size={13} aria-hidden="true" />
+                  {t("lpAfterStatusLabel")}
+                </span>
+                <span
+                  className="rti-badge"
+                  style={{ backgroundColor: "var(--rti-color-info-soft)", color: "var(--rti-color-info)" }}
+                >
+                  {t("lpAfterBadge")}
+                </span>
+              </div>
+            </div>
+
+            <ol className="mt-5 space-y-3">
+              {trackTimeline.map((item) => (
+                <li
+                  key={item.text}
+                  className="flex flex-col gap-1 rounded-[var(--rti-radius-md)] border p-3 sm:flex-row sm:items-center sm:justify-between"
+                  style={{
+                    borderColor: "var(--rti-color-border)",
+                    backgroundColor: "var(--rti-color-surface-muted)",
+                  }}
+                >
+                  <span className="text-base font-medium" style={{ color: "var(--rti-color-ink)" }}>
+                    {item.text}
+                  </span>
+                  <span
+                    className="rti-badge w-fit shrink-0"
+                    style={{ backgroundColor: item.bg, color: item.fg }}
+                  >
+                    {item.date}
+                  </span>
+                </li>
+              ))}
+            </ol>
+
+            <div
+              className="mt-5 grid gap-3 rounded-[var(--rti-radius-md)] border p-4 sm:grid-cols-2"
+              style={{ borderColor: "var(--rti-color-border)" }}
+            >
+              <div>
+                <p className="text-xs font-semibold" style={{ color: "var(--rti-color-ink-muted)" }}>
+                  {t("lpAfterReplyLabel")}
+                </p>
+                <p className="mt-1 text-sm leading-6" style={{ color: "var(--rti-color-ink)" }}>
+                  {t("lpAfterReplyText")}
+                </p>
+              </div>
+              <div className="flex items-center gap-2 text-sm font-medium" style={{ color: "var(--rti-color-brand)" }}>
+                <FileText size={16} className="shrink-0" aria-hidden="true" />
+                <span>{t("lpAfterDocLabel")}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 7. Who handles decisions and your data */}
+      <section id="privacy-data" className="rti-section">
+        <div className="rti-container">
+          <div className="rti-measure">
+            <p className="text-sm font-semibold" style={{ color: "var(--rti-color-brand)" }}>
+              {t("lpPrivacyEyebrow")}
+            </p>
+            <h2
+              className="mt-2 font-bold tracking-tight"
+              style={{ fontSize: "var(--rti-text-h2-size)", lineHeight: "var(--rti-text-h2-leading)" }}
+            >
+              {t("lpPrivacyTitle")}
+            </h2>
+            <p className="mt-3 text-base leading-7" style={{ color: "var(--rti-color-ink-muted)" }}>
+              {t("lpPrivacySub")}
+            </p>
+          </div>
+
+          <div className="mt-8 grid gap-5 md:grid-cols-3">
+            {governanceCards.map(([Icon, title, desc]) => (
+              <div key={title} className="rti-card p-6">
+                <span
+                  className="grid h-10 w-10 place-items-center rounded-[var(--rti-radius-md)]"
+                  style={{ backgroundColor: "var(--rti-color-brand-soft)", color: "var(--rti-color-brand)" }}
+                >
+                  <Icon size={20} aria-hidden="true" />
+                </span>
+                <h3
+                  className="mt-4 font-semibold"
+                  style={{
+                    fontSize: "var(--rti-text-h3-size)",
+                    lineHeight: "var(--rti-text-h3-leading)",
+                    color: "var(--rti-color-ink)",
+                  }}
+                >
+                  {title}
+                </h3>
+                <p className="mt-2 text-base leading-7" style={{ color: "var(--rti-color-ink-muted)" }}>
+                  {desc}
+                </p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* 8. Common questions and next step */}
+      <section id="faq" className="rti-section rti-section-muted">
+        <div className="rti-container">
+          <div className="rti-measure">
+            <p className="text-sm font-semibold" style={{ color: "var(--rti-color-brand)" }}>
+              {t("lpFaqEyebrow")}
+            </p>
+            <h2
+              className="mt-2 font-bold tracking-tight"
+              style={{ fontSize: "var(--rti-text-h2-size)", lineHeight: "var(--rti-text-h2-leading)" }}
+            >
+              {t("lpFaqTitle")}
+            </h2>
+          </div>
+
+          <div className="mt-8 space-y-3">
+            {faqs.map(([question, answer], index) => {
+              const isOpen = openFaq === index;
+              const panelId = `faq-panel-${index}`;
+              return (
+                <div key={question} className="rti-card overflow-hidden">
+                  <button
+                    type="button"
+                    aria-expanded={isOpen}
+                    aria-controls={panelId}
+                    onClick={() => setOpenFaq(isOpen ? -1 : index)}
+                    className="flex min-h-[52px] w-full items-center justify-between gap-4 px-6 py-4 text-left text-base font-semibold"
+                    style={{ color: "var(--rti-color-ink)" }}
+                  >
+                    <span>{question}</span>
+                    <ChevronDown
+                      size={18}
+                      aria-hidden="true"
+                      className={`shrink-0 transition-transform duration-200 ${isOpen ? "rotate-180" : ""}`}
+                      style={{ color: "var(--rti-color-ink-muted)" }}
+                    />
+                  </button>
+                  {isOpen && (
+                    <div
+                      id={panelId}
+                      className="border-t px-6 pb-5 pt-3 text-base leading-7"
+                      style={{
+                        borderColor: "var(--rti-color-border)",
+                        color: "var(--rti-color-ink-muted)",
+                      }}
+                    >
+                      {answer}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+
+          <div className="rti-card-raised mt-10 flex flex-col gap-5 p-6 sm:flex-row sm:items-center sm:justify-between sm:p-8">
+            <div className="max-w-xl">
+              <h3
+                className="font-semibold"
+                style={{
+                  fontSize: "var(--rti-text-h3-size)",
+                  lineHeight: "var(--rti-text-h3-leading)",
+                  color: "var(--rti-color-ink)",
+                }}
+              >
+                {t("lpCtaTitle")}
+              </h3>
+              <p className="mt-2 text-base leading-7" style={{ color: "var(--rti-color-ink-muted)" }}>
+                {t("lpCtaSub")}
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-3">
+              {primaryCta}
+              <a className="rti-btn-secondary" href="#is-rti-right">
+                {t("lpCtaGuideLink")}
+              </a>
+            </div>
           </div>
         </div>
       </section>

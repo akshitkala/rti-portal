@@ -3,46 +3,375 @@
 @tailwind utilities;
 
 @layer base {
-  :root {
-    --background: 160 25% 98%;
-    --foreground: 209 61% 16%;
+  :root,
+  [data-theme="light"] {
+    --background: 43 41% 95%;
+    --foreground: 221 38% 15%;
     --card: 0 0% 100%;
-    --card-foreground: 209 61% 16%;
-    --primary: 161 94% 24%;
+    --card-foreground: 221 38% 15%;
+    --primary: 226 67% 48%;
     --primary-foreground: 0 0% 100%;
-    --secondary: 209 61% 16%;
+    --secondary: 221 38% 15%;
     --secondary-foreground: 0 0% 100%;
-    --muted: 210 33% 96%;
-    --muted-foreground: 215 16% 47%;
-    --destructive: 0 72% 51%;
+    --muted: 41 31% 90%;
+    --muted-foreground: 218 18% 37%;
+    --destructive: 0 48% 44%;
     --destructive-foreground: 0 0% 100%;
-    --border: 214 32% 91%;
-    --input: 214 32% 91%;
-    --ring: 160 84% 39%;
-    --radius: 0.75rem;
+    --border: 42 19% 82%;
+    --input: 42 19% 82%;
+    --ring: 226 67% 48%;
+    --radius: 0.625rem;
+
+    /* RTI One Civic Signal Design System Tokens (Light) */
+    --rti-color-canvas: #F7F4EC;
+    --rti-color-surface: #FFFFFF;
+    --rti-color-surface-muted: #EEE9DE;
+    --rti-color-ink: #172033;
+    --rti-color-ink-muted: #4D5A70;
+    --rti-color-border: #D9D4C8;
+    --rti-color-brand: #284FCE;
+    --rti-color-brand-hover: #1F3FA9;
+    --rti-color-brand-soft: #E7ECFF;
+    --rti-color-brand-ink: #FFFFFF;
+    --rti-color-accent: #F1C84B;
+    --rti-color-accent-ink: #172033;
+    --rti-color-coral: #D65D4A;
+    --rti-color-focus: #284FCE;
+    --rti-color-success: #246B4A;
+    --rti-color-success-soft: #E5F3EC;
+    --rti-color-warning: #825000;
+    --rti-color-warning-soft: #FDF3DF;
+    --rti-color-danger: #A43A3A;
+    --rti-color-danger-soft: #FCEAEA;
+    --rti-color-info: #285D7A;
+    --rti-color-info-soft: #E7F2F7;
+
+    --rti-font-sans: "Noto Sans", "Noto Sans Devanagari", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    --rti-font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+    /* Type Scale: Desktop / Small Screens */
+    --rti-text-display-size: clamp(2.375rem, 3.2vw + 1.1rem, 3rem);
+    --rti-text-display-leading: 1.167;
+    --rti-text-h1-size: clamp(2.125rem, 2vw + 1.3rem, 2.5rem);
+    --rti-text-h1-leading: 1.2;
+    --rti-text-h2-size: clamp(1.75rem, 1.3vw + 1.2rem, 2rem);
+    --rti-text-h2-leading: 1.25;
+    --rti-text-h3-size: 1.375rem;
+    --rti-text-h3-leading: 1.364;
+    --rti-text-body-lg-size: 1.125rem;
+    --rti-text-body-lg-leading: 1.556;
+    --rti-text-body-size: 1rem;
+    --rti-text-body-leading: 1.625;
+    --rti-text-small-size: 0.875rem;
+    --rti-text-small-leading: 1.571;
+    --rti-text-label-size: 0.75rem;
+    --rti-text-label-leading: 1.333;
+
+    /* Layout & Spacing Scale (4px base) */
+    --rti-space-0: 0rem;
+    --rti-space-1: 0.25rem;
+    --rti-space-2: 0.5rem;
+    --rti-space-3: 0.75rem;
+    --rti-space-4: 1rem;
+    --rti-space-5: 1.25rem;
+    --rti-space-6: 1.5rem;
+    --rti-space-8: 2rem;
+    --rti-space-10: 2.5rem;
+    --rti-space-12: 3rem;
+    --rti-space-16: 4rem;
+    --rti-space-20: 5rem;
+    --rti-space-24: 6rem;
+
+    --rti-container-max: 1200px;
+    --rti-measure-max: 680px;
+    --rti-gutter: clamp(1.25rem, 2vw, 1.5rem);
+    --rti-section-py-compact: clamp(2.5rem, 4vw, 3.5rem);
+    --rti-section-py: clamp(3rem, 5vw, 4.5rem);
+    --rti-section-py-spacious: clamp(4rem, 6.5vw, 6rem);
+
+    /* Shape & Borders */
+    --rti-radius-sm: 6px;
+    --rti-radius-md: 10px;
+    --rti-radius-lg: 16px;
+    --rti-radius-xl: 24px;
+    --rti-radius-pill: 999px;
+    --rti-border-hairline: 1px;
+    --rti-border-strong: 2px;
+
+    /* Shadows */
+    --rti-shadow-none: none;
+    --rti-shadow-card: 0 2px 8px -2px rgba(23, 32, 51, 0.06);
+    --rti-shadow-raised: 0 14px 32px -12px rgba(23, 32, 51, 0.14);
+
+    /* Layering */
+    --rti-z-base: 0;
+    --rti-z-sticky: 20;
+    --rti-z-overlay: 40;
+    --rti-z-modal: 50;
+
+    /* Motion & Focus */
+    --rti-duration-quick: 120ms;
+    --rti-duration-standard: 200ms;
+    --rti-duration-deliberate: 320ms;
+    --rti-duration-hero: 700ms;
+    --rti-duration-sequence: 1000ms;
+    --rti-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+    --rti-focus-width: 2px;
+    --rti-focus-offset: 2px;
+  }
+
+  [data-theme="dark"] {
+    --background: 219 41% 11%;
+    --foreground: 45 27% 95%;
+    --card: 219 38% 16%;
+    --card-foreground: 45 27% 95%;
+    --primary: 227 100% 80%;
+    --primary-foreground: 219 41% 11%;
+    --secondary: 45 27% 95%;
+    --secondary-foreground: 219 41% 11%;
+    --muted: 218 34% 20%;
+    --muted-foreground: 216 23% 78%;
+    --destructive: 4 100% 77%;
+    --destructive-foreground: 219 41% 11%;
+    --border: 218 24% 29%;
+    --input: 218 24% 29%;
+    --ring: 46 88% 69%;
+
+    /* RTI One Civic Signal Design System Tokens (Dark) */
+    --rti-color-canvas: #101827;
+    --rti-color-surface: #192438;
+    --rti-color-surface-muted: #222F45;
+    --rti-color-ink: #F5F3ED;
+    --rti-color-ink-muted: #BAC4D3;
+    --rti-color-border: #39465D;
+    --rti-color-brand: #9BB0FF;
+    --rti-color-brand-hover: #B5C4FF;
+    --rti-color-brand-soft: #293966;
+    --rti-color-brand-ink: #101827;
+    --rti-color-accent: #F5D56B;
+    --rti-color-accent-ink: #101827;
+    --rti-color-coral: #FF9384;
+    --rti-color-focus: #F5D56B;
+    --rti-color-success: #78D4A3;
+    --rti-color-success-soft: #173326;
+    --rti-color-warning: #F1C36A;
+    --rti-color-warning-soft: #382A14;
+    --rti-color-danger: #FF928A;
+    --rti-color-danger-soft: #3B1D22;
+    --rti-color-info: #8BCFF1;
+    --rti-color-info-soft: #182E3E;
+
+    --rti-shadow-card: 0 2px 10px -2px rgba(0, 0, 0, 0.35);
+    --rti-shadow-raised: 0 16px 36px -12px rgba(0, 0, 0, 0.55);
   }
 
   body {
-    @apply min-h-screen bg-[#f7faf9] text-slate-800 antialiased;
-    background-image:
-      radial-gradient(circle at 8% 0%, rgba(16, 185, 129, 0.08), transparent 28rem),
-      radial-gradient(circle at 94% 8%, rgba(56, 189, 248, 0.08), transparent 24rem);
+    @apply min-h-screen antialiased;
+    font-family: var(--rti-font-sans);
+    font-size: var(--rti-text-body-size);
+    line-height: var(--rti-text-body-leading);
+    background-color: var(--rti-color-canvas);
+    color: var(--rti-color-ink);
   }
 
-  button,
-  a,
-  input,
-  textarea,
-  select {
-    @apply focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2;
+  button:focus-visible,
+  a:focus-visible,
+  input:focus-visible,
+  textarea:focus-visible,
+  select:focus-visible {
+    outline: var(--rti-focus-width) solid var(--rti-color-focus);
+    outline-offset: var(--rti-focus-offset);
   }
 
   ::selection {
-    @apply bg-emerald-100 text-emerald-950;
+    background-color: var(--rti-color-brand-soft);
+    color: var(--rti-color-ink);
   }
 }
 
 @layer components {
+  .rti-container {
+    margin-inline: auto;
+    width: min(100% - 2 * var(--rti-gutter), var(--rti-container-max));
+  }
+
+  .rti-measure {
+    max-width: var(--rti-measure-max);
+  }
+
+  .rti-section {
+    padding-block: var(--rti-section-py);
+  }
+
+  .rti-section-compact {
+    padding-block: var(--rti-section-py-compact);
+  }
+
+  .rti-section-spacious {
+    padding-block: var(--rti-section-py-spacious);
+  }
+
+  .rti-section-muted {
+    background-color: var(--rti-color-surface-muted);
+    border-top: var(--rti-border-hairline) solid var(--rti-color-border);
+    border-bottom: var(--rti-border-hairline) solid var(--rti-color-border);
+  }
+
+  .rti-header {
+    position: sticky;
+    top: 0;
+    z-index: var(--rti-z-sticky);
+    background-color: var(--rti-color-surface);
+    border-bottom: var(--rti-border-hairline) solid var(--rti-color-border);
+    color: var(--rti-color-ink);
+  }
+
+  .rti-header .btn-primary {
+    background-color: var(--rti-color-brand);
+    color: var(--rti-color-brand-ink);
+    box-shadow: none;
+    min-height: 44px;
+  }
+
+  .rti-header .btn-primary:hover {
+    background-color: var(--rti-color-brand-hover);
+  }
+
+  .rti-header [aria-label="Language"] {
+    background-color: var(--rti-color-surface-muted);
+    border-color: var(--rti-color-border);
+    min-height: 44px;
+  }
+
+  .rti-header [aria-label="Language"] button {
+    min-height: 36px;
+  }
+
+  .rti-header [aria-label="Language"] button.bg-emerald-700 {
+    background-color: var(--rti-color-brand);
+    color: var(--rti-color-brand-ink);
+  }
+
+  .rti-header [aria-label="Language"] button:not(.bg-emerald-700) {
+    color: var(--rti-color-ink-muted);
+  }
+
+  .rti-header button.text-slate-700 {
+    color: var(--rti-color-ink);
+    min-height: 44px;
+  }
+
+  .rti-header button.text-slate-700:hover {
+    color: var(--rti-color-brand);
+  }
+
+  .rti-footer {
+    background-color: var(--rti-color-surface-muted);
+    border-top: var(--rti-border-hairline) solid var(--rti-color-border);
+    color: var(--rti-color-ink);
+  }
+
+  .rti-card {
+    border-radius: var(--rti-radius-lg);
+    border: var(--rti-border-hairline) solid var(--rti-color-border);
+    background-color: var(--rti-color-surface);
+    box-shadow: var(--rti-shadow-card);
+  }
+
+  .rti-card-raised {
+    border-radius: var(--rti-radius-xl);
+    border: var(--rti-border-hairline) solid var(--rti-color-border);
+    background-color: var(--rti-color-surface);
+    box-shadow: var(--rti-shadow-raised);
+  }
+
+  .rti-card-muted {
+    border-radius: var(--rti-radius-lg);
+    border: var(--rti-border-hairline) solid var(--rti-color-border);
+    background-color: var(--rti-color-surface-muted);
+  }
+
+  .rti-btn-primary {
+    display: inline-flex;
+    min-height: 44px;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    border-radius: var(--rti-radius-md);
+    background-color: var(--rti-color-brand);
+    padding: 0.75rem 1.375rem;
+    font-size: var(--rti-text-body-size);
+    font-weight: 600;
+    line-height: 1.25;
+    color: var(--rti-color-brand-ink);
+    transition: background-color var(--rti-duration-quick) var(--rti-ease-out), transform var(--rti-duration-quick) var(--rti-ease-out);
+  }
+
+  .rti-btn-primary:hover {
+    background-color: var(--rti-color-brand-hover);
+  }
+
+  .rti-btn-primary:active {
+    transform: translateY(1px);
+  }
+
+  .rti-btn-secondary {
+    display: inline-flex;
+    min-height: 44px;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    border-radius: var(--rti-radius-md);
+    border: var(--rti-border-hairline) solid var(--rti-color-border);
+    background-color: var(--rti-color-surface);
+    padding: 0.75rem 1.375rem;
+    font-size: var(--rti-text-body-size);
+    font-weight: 600;
+    line-height: 1.25;
+    color: var(--rti-color-ink);
+    transition: border-color var(--rti-duration-quick) var(--rti-ease-out), background-color var(--rti-duration-quick) var(--rti-ease-out), transform var(--rti-duration-quick) var(--rti-ease-out);
+  }
+
+  .rti-btn-secondary:hover {
+    border-color: var(--rti-color-brand);
+    background-color: var(--rti-color-brand-soft);
+  }
+
+  .rti-btn-secondary:active {
+    transform: translateY(1px);
+  }
+
+  .rti-btn-quiet {
+    display: inline-flex;
+    min-height: 44px;
+    align-items: center;
+    justify-content: center;
+    gap: 0.375rem;
+    border-radius: var(--rti-radius-md);
+    padding: 0.5rem 0.75rem;
+    font-size: var(--rti-text-small-size);
+    font-weight: 600;
+    color: var(--rti-color-ink-muted);
+    transition: color var(--rti-duration-quick) var(--rti-ease-out), background-color var(--rti-duration-quick) var(--rti-ease-out);
+  }
+
+  .rti-btn-quiet:hover {
+    color: var(--rti-color-ink);
+    background-color: var(--rti-color-surface-muted);
+  }
+
+  .rti-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    border-radius: var(--rti-radius-pill);
+    padding: 0.25rem 0.75rem;
+    font-size: var(--rti-text-label-size);
+    font-weight: 600;
+    line-height: var(--rti-text-label-leading);
+  }
+
+  /* Preserved legacy dashboard classes */
   .card {
     @apply rounded-2xl border border-slate-200/80 bg-white shadow-[0_16px_40px_-24px_rgba(15,23,42,0.28)];
   }
@@ -73,5 +402,16 @@
 
   .status {
     @apply rounded-full px-3 py-1 text-xs font-bold capitalize;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

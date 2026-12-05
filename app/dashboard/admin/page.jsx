@@ -17,21 +17,25 @@ export default function Admin() {
   const [notice, setNotice] = useState("");
 
   const load = async () => {
-    const [u, a, p, au, dp, ap] = await Promise.all([
-      fetch("/api/admin/users"),
-      fetch("/api/admin/analytics"),
-      fetch("/api/applications"),
-      fetch("/api/admin/authorities"),
-      fetch("/api/admin/departments"),
-      fetch("/api/appeals"),
-    ]);
-    if (!u.ok || !a.ok) return setError(translateApiMessage("Administrator access is required.", lang));
-    setUsers((await u.json()).users);
-    setStats(await a.json());
-    if (p.ok) setApps((await p.json()).applications || []);
-    if (au.ok) setAuthorities((await au.json()).authorities || []);
-    if (dp.ok) setDepartments((await dp.json()).departments || []);
-    if (ap.ok) setAppeals((await ap.json()).appeals || []);
+    try {
+      const [u, a, p, au, dp, ap] = await Promise.all([
+        fetch("/api/admin/users", { cache: "no-store" }),
+        fetch("/api/admin/analytics", { cache: "no-store" }),
+        fetch("/api/applications", { cache: "no-store" }),
+        fetch("/api/admin/authorities", { cache: "no-store" }),
+        fetch("/api/admin/departments", { cache: "no-store" }),
+        fetch("/api/appeals", { cache: "no-store" }),
+      ]);
+      if (!u.ok || !a.ok) return setError(translateApiMessage("Administrator access is required.", lang));
+      setUsers((await u.json()).users);
+      setStats(await a.json());
+      if (p.ok) setApps((await p.json()).applications || []);
+      if (au.ok) setAuthorities((await au.json()).authorities || []);
+      if (dp.ok) setDepartments((await dp.json()).departments || []);
+      if (ap.ok) setAppeals((await ap.json()).appeals || []);
+    } catch {
+      setError("Could not load administration data. Please refresh and try again.");
+    }
   };
 
   useEffect(() => {
@@ -40,31 +44,41 @@ export default function Admin() {
 
   async function update(user, role, authority, departmentId) {
     setError("");
-    const r = await fetch("/api/admin/users", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        id: user._id,
-        role,
-        authority: authority || null,
-        departmentId: departmentId || null,
-      }),
-    });
-    const d = await r.json();
-    if (!r.ok) return setError(d.error || "Could not update the user.");
-    setNotice(`${user.name}'s access has been updated.`);
-    void load();
+    setNotice("");
+    try {
+      const r = await fetch("/api/admin/users", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          id: user._id,
+          role,
+          authority: authority || null,
+          departmentId: departmentId || null,
+        }),
+      });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) return setError(d.error || "Could not update the user.");
+      setNotice(`${user.name}'s access has been updated.`);
+      void load();
+    } catch {
+      setError("Could not update the user. Please try again.");
+    }
   }
 
   async function createStaff(form) {
     setError("");
     setNotice("");
-    const r = await fetch("/api/admin/users", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(form),
-    });
-    const d = await r.json();
+    let r;
+    try {
+      r = await fetch("/api/admin/users", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(form),
+      });
+    } catch {
+      throw new Error("Could not create account. Please try again.");
+    }
+    const d = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(d.error || "Could not create account.");
     setNotice(`${d.user.name} has been added (${d.user.role === "faa" ? "FAA" : "PIO"}).`);
     void load();
@@ -73,18 +87,21 @@ export default function Admin() {
   async function assignApplication(app, departmentId, assignedOfficer) {
     setError("");
     setNotice("");
-    const payload = { departmentId };
-    if (assignedOfficer) payload.assignedOfficer = assignedOfficer;
+    const payload = { departmentId, assignedOfficer: assignedOfficer || null };
     if (app.status === "submitted" && departmentId) payload.status = "assigned";
-    const r = await fetch(`/api/applications/${app._id}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
-    });
-    const d = await r.json();
-    if (!r.ok) return setError(d.error || "Could not assign the application.");
-    setNotice(`${app.reference} has been assigned.`);
-    void load();
+    try {
+      const r = await fetch(`/api/applications/${app._id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) return setError(d.error || "Could not assign the application.");
+      setNotice(`${app.reference} has been assigned.`);
+      void load();
+    } catch {
+      setError("Could not assign the application. Please try again.");
+    }
   }
 
   if (error && users.length === 0) {
@@ -107,13 +124,17 @@ export default function Admin() {
   async function runDeadlineCheck() {
     setError("");
     setNotice("");
-    const r = await fetch("/api/admin/deadlines/check", { method: "POST" });
-    const d = await r.json();
-    if (!r.ok) return setError(d.error || "Could not run deadline check.");
-    setNotice(
-      `Deadline check complete: ${d.checked} checked, ${d.sent} alerts sent, ${d.overdueCount} overdue (${d.emailStatus}).`
-    );
-    void load();
+    try {
+      const r = await fetch("/api/admin/deadlines/check", { method: "POST" });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) return setError(d.error || "Could not run deadline check.");
+      setNotice(
+        `Deadline check complete: ${d.checked} checked, ${d.sent} alerts sent, ${d.overdueCount} overdue (${d.emailStatus}).`
+      );
+      void load();
+    } catch {
+      setError("Could not run deadline check. Please try again.");
+    }
   }
 
   return (
@@ -438,6 +459,12 @@ function UserRow({ user, authorities, departments, save }) {
   const [authority, setAuthority] = useState(String(user.authority?._id || user.authority || ""));
   const [departmentId, setDepartmentId] = useState(String(user.departmentId?._id || user.departmentId || ""));
 
+  useEffect(() => {
+    setRole(user.role);
+    setAuthority(String(user.authority?._id || user.authority || ""));
+    setDepartmentId(String(user.departmentId?._id || user.departmentId || ""));
+  }, [user._id, user.role, user.authority, user.departmentId]);
+
   const matchingDepts = departments.filter(
     (d) => String(d.authority?._id || d.authority) === authority
   );
@@ -526,6 +553,11 @@ function AssignRow({ app, departments, officers, onAssign }) {
   const [officerId, setOfficerId] = useState(
     String(app.assignedOfficer?._id || app.assignedOfficer || "")
   );
+
+  useEffect(() => {
+    setDepartmentId(String(app.departmentId?._id || app.departmentId || ""));
+    setOfficerId(String(app.assignedOfficer?._id || app.assignedOfficer || ""));
+  }, [app._id, app.departmentId, app.assignedOfficer]);
 
   const matchingOfficers = officers.filter(
     (o) => departmentId && String(o.departmentId?._id || o.departmentId) === departmentId

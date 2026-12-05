@@ -11,10 +11,14 @@ export default function TrackRTI(){
   const [error,setError]=useState("");
   async function submit(e){
     e.preventDefault();setError("");setResult(null);
-    const r=await fetch(`/api/applications/track/${encodeURIComponent(reference.trim())}`);
-    const data=await r.json();
-    if(!r.ok)return setError(r.status===401?t("trackSignIn"):r.status===403?t("trackForbidden"):t("trackNotFound"));
-    setResult(data.application);
+    try{
+      const r=await fetch(`/api/applications/track/${encodeURIComponent(reference.trim())}`,{cache:"no-store"});
+      const data=await r.json().catch(()=>({}));
+      if(!r.ok)return setError(r.status===401?t("trackSignIn"):r.status===403?t("trackForbidden"):t("trackNotFound"));
+      setResult(data.application);
+    }catch{
+      setError(t("trackNotFound"));
+    }
   }
   return <main className="mx-auto max-w-2xl px-5 py-16">
     <div className="card p-7 sm:p-9">

@@ -17,16 +17,20 @@ export default function AuthoritiesAdminPage() {
   const [deptForm, setDeptForm] = useState({ authority: "", name: "", description: "" });
 
   async function load() {
-    const [aRes, dRes] = await Promise.all([
-      fetch("/api/admin/authorities"),
-      fetch("/api/admin/departments"),
-    ]);
-    if (!aRes.ok || !dRes.ok) {
+    try {
+      const [aRes, dRes] = await Promise.all([
+        fetch("/api/admin/authorities", { cache: "no-store" }),
+        fetch("/api/admin/departments", { cache: "no-store" }),
+      ]);
+      if (!aRes.ok || !dRes.ok) {
+        setError(translateApiMessage("Could not load authorities and departments.", lang));
+        return;
+      }
+      setAuthorities((await aRes.json()).authorities || []);
+      setDepartments((await dRes.json()).departments || []);
+    } catch {
       setError(translateApiMessage("Could not load authorities and departments.", lang));
-      return;
     }
-    setAuthorities((await aRes.json()).authorities || []);
-    setDepartments((await dRes.json()).departments || []);
   }
 
   useEffect(() => {
@@ -41,60 +45,76 @@ export default function AuthoritiesAdminPage() {
       .split(",")
       .map((t) => t.trim())
       .filter(Boolean);
-    const r = await fetch("/api/admin/authorities", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name: authForm.name, address: authForm.address, subjectTags: tags }),
-    });
-    const d = await r.json();
-    if (!r.ok) return setError(d.error || "Could not create authority.");
-    setAuthForm({ name: "", address: "", subjectTags: "" });
-    setNotice(`Authority "${d.authority.name}" created.`);
-    void load();
+    try {
+      const r = await fetch("/api/admin/authorities", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: authForm.name, address: authForm.address, subjectTags: tags }),
+      });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) return setError(d.error || "Could not create authority.");
+      setAuthForm({ name: "", address: "", subjectTags: "" });
+      setNotice(`Authority "${d.authority.name}" created.`);
+      void load();
+    } catch {
+      setError("Could not create authority. Please try again.");
+    }
   }
 
   async function updateAuthority(id, patch) {
     setError("");
     setNotice("");
-    const r = await fetch("/api/admin/authorities", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id, ...patch }),
-    });
-    const d = await r.json();
-    if (!r.ok) return setError(d.error || "Could not update authority.");
-    setNotice(`Authority "${d.authority.name}" updated.`);
-    void load();
+    try {
+      const r = await fetch("/api/admin/authorities", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id, ...patch }),
+      });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) return setError(d.error || "Could not update authority.");
+      setNotice(`Authority "${d.authority.name}" updated.`);
+      void load();
+    } catch {
+      setError("Could not update authority. Please try again.");
+    }
   }
 
   async function createDepartment(e) {
     e.preventDefault();
     setError("");
     setNotice("");
-    const r = await fetch("/api/admin/departments", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(deptForm),
-    });
-    const d = await r.json();
-    if (!r.ok) return setError(d.error || "Could not create department.");
-    setDeptForm({ authority: "", name: "", description: "" });
-    setNotice(`Department "${d.department.name}" created.`);
-    void load();
+    try {
+      const r = await fetch("/api/admin/departments", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(deptForm),
+      });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) return setError(d.error || "Could not create department.");
+      setDeptForm({ authority: "", name: "", description: "" });
+      setNotice(`Department "${d.department.name}" created.`);
+      void load();
+    } catch {
+      setError("Could not create department. Please try again.");
+    }
   }
 
   async function updateDepartment(id, patch) {
     setError("");
     setNotice("");
-    const r = await fetch("/api/admin/departments", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id, ...patch }),
-    });
-    const d = await r.json();
-    if (!r.ok) return setError(d.error || "Could not update department.");
-    setNotice(`Department "${d.department.name}" updated.`);
-    void load();
+    try {
+      const r = await fetch("/api/admin/departments", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id, ...patch }),
+      });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) return setError(d.error || "Could not update department.");
+      setNotice(`Department "${d.department.name}" updated.`);
+      void load();
+    } catch {
+      setError("Could not update department. Please try again.");
+    }
   }
 
   return (

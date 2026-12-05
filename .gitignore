@@ -3,3 +3,4 @@ node_modules
 .rti-next-build
 .env.local
 uploads
+.env.production

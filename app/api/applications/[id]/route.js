@@ -25,7 +25,7 @@ const change = z.object({
       "closed",
     ])
     .optional(),
-  assignedOfficer: z.string().optional(),
+  assignedOfficer: z.string().nullable().optional(),
   departmentId: z.string().optional(),
   department: z.string().trim().min(2).max(100).optional(),
   officialResponse: z.string().min(30).max(15000).optional(),
@@ -157,7 +157,10 @@ export async function PATCH(req, { params }) {
       app.manualDepartmentReview = false;
     }
 
-    if (data.assignedOfficer) {
+    if (data.assignedOfficer === null || data.assignedOfficer === "") {
+      if (user.role !== "admin") throw new Error("FORBIDDEN");
+      app.assignedOfficer = undefined;
+    } else if (data.assignedOfficer) {
       if (user.role !== "admin") throw new Error("FORBIDDEN");
       const officer = await User.findById(data.assignedOfficer).select("role authority departmentId department");
       if (!officer || officer.role !== "officer") throw new Error("Assigned user must be an officer");

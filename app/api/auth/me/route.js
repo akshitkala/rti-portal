@@ -1,0 +1,19 @@
+import { NextResponse } from "next/server";
+import { sessionUser } from "@/lib/auth";
+
+export const dynamic = "force-dynamic";
+
+export async function GET() {
+  try {
+    const user = await sessionUser();
+    return NextResponse.json(
+      { user },
+      { headers: { "Cache-Control": "no-store" } }
+    );
+  } catch {
+    return NextResponse.json(
+      { user: null },
+      { headers: { "Cache-Control": "no-store" } }
+    );
+  }
+}

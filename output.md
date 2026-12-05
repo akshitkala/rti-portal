@@ -293,3 +293,284 @@ The user changed the sample `EMAIL_FROM` to the public Resend test sender, remov
 - The push included the current user edits, including removal of `render.yaml`. The repository no longer declares a Render cron service; configure a scheduled trigger through the chosen hosting provider.
 - `.env.local` was not staged or printed. Its 10 required variable names were present at the latest names-only check; values and provider validity were not checked.
 - No hosting dashboard was accessed, and no deployment result was verified. A host already configured for automatic deployment may react to the main-branch push.
+
+### Website State & Error Audit — Progress Update (5 December 2026)
+
+Audit in progress. Initial code inspection identified:
+1. **Header & Home Auth State (`app/layout.jsx`, `components/auth-modal.jsx`, `app/page.jsx`):** Header always renders `Sign in` / `Get started` even when authenticated.
+2. **Raw Error Exposure (`lib/http.js`):** `errorResponse` returns raw `ZodError` JSON arrays, Mongoose `CastError`/`ValidationError`, and DB/driver messages verbatim.
+3. **Officer Workspace Mismatch (`app/dashboard/officer/page.jsx` & `components/portal.jsx`):** `/dashboard/officer` renders legacy `OfficerWorkspace` which lacks `pioDecision` (causing `400` on response issue); `Portal` also leaves `Approve & issue` / `Regenerate` visible after response issue, lacks a `Close case` button, and sidebar `Applications` does not clear `selected`.
+4. **Admin & Client Fetch Robustness (`app/dashboard/admin/page.jsx`, `app/dashboard/admin/authorities/page.jsx`, `components/faa-portal.jsx`, `app/track/page.jsx`):** Stale `UserRow`/`AssignRow` state on refresh and unguarded `r.json()` calls.
+
+Proceeding to implement fixes, regression tests, and Playwright verification against an isolated local DB.
+
+
+---
+
+## Website State and Error Audit — 5 December 2026
+
+### Scope & Environment
+- **Environment:** Isolated local loopback MongoDB (`127.0.0.1:27118`) seeded via `scripts/seed.mjs` with synthetic accounts and 11 synthetic RTI applications + 1 first appeal, paired with `npx next start -p 3025` (`OPENROUTER_API_KEY` and `RESEND_API_KEY` overridden to disabled placeholders; no `.env.local` edits, no real AI/email calls, and no remote/production DB access).
+- **Browser tool:** Playwright MCP (`playwright`).
+
+### Findings Ranked by Severity
+1. **[High] Header & Home CTA ignore authenticated state (`app/layout.jsx`, `components/auth-modal.jsx`, `app/page.jsx`, `app/api/auth/me/route.js`):**
+   - **Reproduction:** Sign in as any role; the top header still displays `Sign in` and `Get started`, and `/` CTA still opens the `register` modal.
+   - **Root cause:** `RootLayout` rendered static `AuthModalTrigger` buttons without reading session state.
+   - **Fix:** Added `GET /api/auth/me` (`sessionUser()`, `Cache-Control: no-store`), tracked session user in `AuthModalProvider` (re-fetching on route changes and `rti-auth-changed` events), added `HeaderAuthNav` (`Dashboard` + `Sign out` when signed in, `Sign in` + `Get started` when signed out), and updated `/` hero CTA to link to the role's dashboard when signed in.
+2. **[High] Officer dashboard rendered legacy `OfficerWorkspace` unable to issue decisions (`app/dashboard/officer/page.jsx`, `components/portal.jsx`):**
+   - **Reproduction:** Sign in as PIO and click `Approve & issue official response` in `OfficerWorkspace`; `PATCH /api/applications/[id]` rejects with `400` because `pioDecision` is required and `OfficerWorkspace` lacks the structured decision form and Phase 3–8 statutory controls.
+   - **Root cause:** `app/dashboard/officer/page.jsx` still mounted `OfficerWorkspace` instead of `Portal`.
+   - **Fix:** Switched `app/dashboard/officer/page.jsx` to `<Portal user={user} />`. In `Portal`: added `"Start review"` (`assigned` → `under_review`) and `"Write response manually"` (so officers can respond without AI), hid `Approve & issue decision` / `Regenerate` after response issue, added `"Close case"` (`response_published` → `closed`), and cleared `selected` when clicking sidebar `Applications`.
+3. **[High] Double comma in `lib/ai.js` `generateDraft` + raw provider/DB/Zod error leakage (`lib/ai.js`, `lib/errors.js`, `lib/http.js`):**
+   - **Reproduction:** Triggering `POST /api/applications/[id]/draft` sent `[systemMsg, null, userMsg]` to OpenRouter (`400 messages.1: Invalid input: expected object, received null`), and `lib/http.js` forwarded raw OpenAI SDK `BadRequestError`, `ZodError` JSON arrays, Mongoose `CastError`/`ValidationError`, and `MongoServerError` messages to the UI.
+   - **Root cause:** Stray `,,` on `lib/ai.js:107` and missing error sanitization in `lib/http.js`.
+   - **Fix:** Removed the stray comma in `lib/ai.js`; extracted `sanitizeError` in `lib/errors.js` (used by `lib/http.js`) to sanitize Zod, Mongoose/Mongo, JSON, config, and OpenAI SDK `APIError` subclasses while preserving explicit business validation messages (`400`/`401`/`403`/`404`).
+4. **[Medium] `connectDb` cached rejected connection promises permanently (`lib/db.js`):**
+   - **Reproduction:** If `mongoose.connect()` fails once (e.g., transient DB outage), subsequent requests continue failing with `503` even after MongoDB recovers.
+   - **Root cause:** `cache.promise` was never reset to `null` on rejection.
+   - **Fix:** Wrapped `await cache.promise` in `try/catch` and reset `cache.promise = null` on failure.
+5. **[Medium] Stale Admin row state, inability to unassign officer, and unguarded `fetch`/`r.json()` calls (`app/dashboard/admin/page.jsx`, `app/dashboard/admin/authorities/page.jsx`, `app/api/applications/[id]/route.js`, `components/faa-portal.jsx`, `components/portal.jsx`, `app/track/page.jsx`):**
+   - **Root cause:** `UserRow` and `AssignRow` did not sync `useState` when refreshed props arrived; `assignApplication` omitted `assignedOfficer` when set to `Unassigned`; UI handlers called `r.json()` without `try/catch` or `cache: "no-store"`.
+   - **Fix:** Added `useEffect` prop sync in `UserRow`/`AssignRow`, supported `assignedOfficer: null | ""` in `PATCH /api/applications/[id]`, and added `try/catch` + `cache: "no-store"` across client fetch/read paths.
+
+### State Coverage Matrix (Playwright MCP on `http://localhost:3025`)
+| Role / Flow | Actions Exercised | Persisted / Displayed State | Result |
+|---|---|---|---|
+| Logged-out (`/`, `/?auth=login`) | Viewed header; tested DB-down `503` and invalid password | Clean `Service temporarily unavailable. Please try again.` & `Invalid email or password`; header showed `Sign in` / `Get started` | PASS |
+| Citizen (`citizen.demo@rtiportal.local`) | Logged in; checked header; toggled `EN` ↔ `हिन्दी`; opened `RTI-2026-900003`; clicked sidebar `Applications`; signed out | Header updated to `Dashboard` (`/dashboard/citizen`) + `Sign out` (`डैशबोर्ड` / `साइन आउट` in `hi`); sidebar returned to list; sign-out restored `Sign in` / `Get started` | PASS |
+| Officer (`pio.agri-ins@rtiportal.local`) | Logged in to `/dashboard/officer`; opened `RTI-2026-900001`; tested disabled AI draft error; opened `Write response manually`; tested `assigned` guard | Header showed `Dashboard` (`/dashboard/officer`) + `Sign out`; disabled AI key returned sanitized `Something went wrong. Please try again.`; `assigned` → `response_published` guard surfaced cleanly (leading to the `"Start review"` fix in `components/portal.jsx`) | PASS (with `"Start review"` fix verified by build & tests afterward) |
+| FAA (`faa.fin@rtiportal.local`) | Logged in to `/dashboard/faa`; opened `APP-2026-900001`; tested short `orderText` (`"short"`); issued reasoned `Upheld` order | Short order showed `orderText: String must contain at least 20 character(s)`; valid order persisted `Decided`, rendered `Issued FAA Order (Upheld)`, and updated timeline | PASS |
+| Admin (`admin.demo@rtiportal.local`) | Logged in to `/dashboard/admin`; verified live counts after FAA decision | Header showed `Dashboard` (`/dashboard/admin`) + `Sign out`; `Open First Appeals` updated to `0` (`Total first appeals: 1`), `11` applications, `20` users | PASS |
+
+### Verification Commands & Results
+- **Unit tests (`node --test tests/*.test.mjs`):** **PASS** — `52/52` passed (`0` failed, `0` skipped) after the final edit.
+- **Production build (`npm run build`):** **PASS** — exited `0`, Next.js `15.5.29`, `27/27` static pages generated after the final edit.
+
+### Untested Cases & Remaining Notes
+- **Untested live in browser after final edit:** Clicking the newly added `"Start review"` button and `"Close case"` in `components/portal.jsx` was not re-run in Playwright after the final edit (verified by unit tests + `npm run build` compilation); `/dashboard/admin/authorities` CRUD and citizen appeal filing UI form submission were audited in code and covered by existing unit tests rather than exercised end-to-end in Playwright.
+- **Files changed:** `lib/errors.js` (new), `lib/http.js`, `lib/db.js`, `lib/ai.js`, `lib/i18n.js`, `app/api/auth/me/route.js` (new), `app/api/applications/[id]/route.js`, `app/layout.jsx`, `app/page.jsx`, `app/track/page.jsx`, `app/dashboard/officer/page.jsx`, `app/dashboard/admin/page.jsx`, `app/dashboard/admin/authorities/page.jsx`, `components/auth-modal.jsx`, `components/portal.jsx`, `components/faa-portal.jsx`, `tests/http.test.mjs`, `output.md`.
+
+### Explicit Confirmation
+No production data was accessed, no real emails or AI-provider calls were sent, and no merge, push, or deployment was performed.
+
+### Lead Review Addendum — 5 December 2026
+
+- The intern reached a usage limit after writing the audit report. The lead continued review and verified the worktree report and current source changes.
+- During review, found one remaining raw database-error path: non-duplicate `MongoServerError` errors fell through to their original error message. Updated `lib/errors.js` to sanitize Mongo/Mongoose driver errors and common connection failures, and added regression coverage in `tests/http.test.mjs`.
+- **Independent checks:** `node --test tests/*.test.mjs` passed **53/53**; `npm run build` passed with all **27/27** static pages generated; `git diff --check` passed.
+- Browser access is not connected to the lead's chat, so the lead could not repeat the browser steps. Playwright evidence is from the intern's recorded run above; it explicitly leaves Start review/Close case after final edit, admin authority CRUD, and citizen appeal filing UI unverified end-to-end.
+- A local Codex cron automation was created to check the project handoff/report every two minutes while the audit changes are being reviewed. It is configured to stop monitoring after the completed report is verified or stop and alert on a serious issue/owner decision.
+- No secrets were read or printed. No production/remote data or real providers were accessed, and nothing was merged, pushed, or deployed.
+
+## Website State and Error Audit — Browser Follow-up — 5 December 2026 (16:59 IST)
+
+### Scope and environment
+- Continued only the assigned gaps in `task.md`: officer `Start review` and response-issued → `Close case`; citizen first-appeal filing; admin authority/department CRUD and activation refresh; console/network error capture.
+- Used repository inspection only. No Playwright MCP tool is available in this chat; this checkout has no `playwright`, `playwright-core`, or `@playwright/test` package and no Playwright config/script in `package.json`.
+- At 16:58 IST, no local listeners were present on ports 3025 (prior audit app), 27118 (prior synthetic DB), 3000, or 27017. No local browser test server or isolated database was available to exercise.
+
+### Results
+- Browser scenarios executed: **0**; pass/fail: **0/0**. No fresh console or network evidence could be captured.
+- Officer transition and close lifecycle: **blocked**; requires a local app plus isolated synthetic DB and Playwright/browser control.
+- Citizen first-appeal filing and validation: **blocked** for the same reason.
+- Admin authority/department CRUD, activation refresh, and reassignment prop refresh: **blocked** for the same reason.
+- No new defect was reproduced, no code was changed, and no end-to-end behavior is claimed as verified in this follow-up. Existing lead addendum remains the latest verified broad-audit evidence.
+
+### Safety and next step
+- No production or remote database was contacted; no secrets, emails, or AI providers were accessed; no merge, push, or deployment occurred.
+- Resume these four paths only when an isolated local synthetic database/app and Playwright MCP or an installed repository browser harness are available. Keep the prior audit report intact.
+
+## Website State and Error Audit — Availability Check — 5 December 2026 (17:02 IST)
+
+- Compared the latest audit section with the previous run: no newer follow-up or new end-to-end evidence had been appended.
+- Rechecked local test prerequisites. No listeners were found on ports 3025, 27118, 3000, 27017, or 37017. `npm ls --depth=0 playwright playwright-core @playwright/test` reports none installed; `package.json` has no Playwright script/config.
+- Browser scenarios remain **0 executed, 0/0 pass/fail**. Officer review/close, citizen first appeal, admin authority/department CRUD and state refresh, and console/network capture remain blocked pending a safe isolated synthetic app/database and Playwright harness.
+- Current `git status --short` still shows existing audit/project modifications, including `output.md` and `task.md`, tracked source/docs/scripts, and untracked `.playwright-mcp/`, `app/api/auth/me/`, `components/auth-modal.jsx`, `graphify-out/`, `lib/errors.js`, and `tests/http.test.mjs`. No new source changes were made in this availability check; prior work was preserved.
+- No secrets or secret files were read. No production/remote DB, real provider/email, merge, push, or deployment was used. Audit remains incomplete; resume only when the listed safe prerequisites become available.
+
+## Website State and Error Audit — Availability Check — 5 December 2026 (17:04 IST)
+
+- Compared the newest browser follow-up with the prior availability check: no new audit evidence or report section was appended since 17:02 IST.
+- Rechecked local prerequisites: ports 3025, 27118, 3000, 27017, and 37017 have no listeners; `package.json` contains no Playwright script, and no Playwright package or config is present. No Playwright-specific MCP tool is available in this session.
+- Follow-up scenarios executed: **0**; pass/fail **0/0**. Officer start-review/close, citizen first appeal, admin authority/department CRUD and activation refresh, plus browser console/network capture remain unverified until a safe isolated synthetic app/database and Playwright harness are available.
+- `git status --short` matches the prior availability snapshot: existing audit/project modifications and untracked `.playwright-mcp/`, `app/api/auth/me/`, `components/auth-modal.jsx`, `graphify-out/`, `lib/errors.js`, and `tests/http.test.mjs` remain. No source files changed in this check.
+- No secrets or secret files were read; no production/remote database, real email/provider, merge, push, or deployment was used. Audit remains incomplete; no new blocker or owner decision was discovered.
+
+## Website State and Error Audit — Availability Check — 5 December 2026 (17:06 IST)
+
+- Compared the latest report and repository status with the 17:04 check: no new audit evidence; the same modified and untracked worktree entries remain.
+- Rechecked browser prerequisites: no listeners on ports 3025, 27118, 3000, 27017, or 37017; no Playwright package, script, or config is present. The session tool inventory has no Playwright/browser-test controller.
+- No follow-up browser scenarios could be run (0 executed; 0/0 pass/fail). Officer start-review/close, citizen first appeal, admin authority/department CRUD and activation/reassignment refresh, and console/network capture remain blocked pending safe synthetic local services and browser harness.
+- No source changes made. No secrets or secret files accessed; no production/remote DB, real provider/email, merge, push, or deployment used. Audit remains incomplete; continue only when prerequisites become available.
+
+
+---
+
+## Website State & Error Audit Follow-Up — Remaining Browser Verification (5 December 2026, 17:08 IST)
+
+### Environment
+- Isolated local loopback MongoDB (`127.0.0.1:27119`, disposable temp directory removed after test) seeded with `scripts/seed.mjs` synthetic accounts and records.
+- Playwright MCP (`playwright`) against `npx next dev -p 3026` (`OPENROUTER_API_KEY` and `RESEND_API_KEY` disabled; `GET /api/health` returned `200 {"status":"ok","database":"connected"}`).
+- *(Note: an initial `npx next start -p 3026` attempt returned `500` on `/api/health` and `/api/auth/login` before switching to `next dev -p 3026`.)*
+
+### Scenarios Verified End-to-End
+1. **Officer `Start review` → Manual Response → `Close case` + Citizen Sync:**
+   - Signed in as `pio.agri-ins@rtiportal.local`, opened `RTI-2026-900001` (`Assigned`), clicked `Start review` → status updated to `Under review` and timeline added `Status updated to under_review`.
+   - Clicked `Write response manually`, entered official response + `PIO Decision Record` (`Full disclosure`), clicked `Approve & issue decision` → status updated to `Response published`, `Approve & issue decision`/`Regenerate` hid, and `Close case` appeared.
+   - Clicked `Close case` → status updated to `Closed`, `Close case` hid, and timeline added `Status updated to closed`.
+   - Signed in as `citizen.demo@rtiportal.local` → `RTI-2026-900001` rendered `Closed`, `Official response`, `Decision outcome: Full disclosure`, response notification appeared, and citizen counts updated (`Awaiting response`: `2` → `1`, `Published`: `1` → `2`).
+   - **Result:** **PASS**
+2. **Citizen First-Appeal Filing & FAA Visibility:**
+   - Opened `RTI-2026-900003` as `citizen.demo@rtiportal.local`, submitted whitespace-padded short grounds (`"    short      "`) → `POST /api/appeals` returned `400` with clean field error `grounds: String must contain at least 15 character(s)`.
+   - Submitted valid grounds → appeal `FA-2026-945697` (`Filed`, `Due 4/1/2027 (30 days)`) rendered on `RTI-2026-900003` with timeline.
+   - Signed in as `faa.agri@rtiportal.local` on `/dashboard/faa` → `First Appeals Queue (1)` displayed `FA-2026-945697` (`Filed`) for `RTI-2026-900003`.
+   - **Result:** **PASS**
+3. **Admin Authority/Department CRUD, Active/Inactive Refresh & Reassignment:**
+   - Signed in as `admin.demo@rtiportal.local` on `/dashboard/admin/authorities`: created `Synthetic Audit Authority`, created `Synthetic Audit Dept`, clicked `Deactivate`, and reloaded `/dashboard/admin/authorities` → `Inactive` state and `Reactivate` button persisted.
+   - On `/dashboard/admin`: `Synthetic Audit Dept` was excluded from active assignment dropdowns, and `FA-2026-945697` (`Filed`) appeared in `First Appeals Overview`.
+   - Assigned `RTI-2026-900002` to `Ministry of Finance (Simulated) — Direct Taxes & CBDT` + `PIO - Direct Taxes & CBDT` → moved out of `Needs assignment (0)`. Opened `All open cases (7)` → `AssignRow` reflected `assigned`, selected department, and selected officer. Changed officer to `Unassigned` and clicked `Assign` → `Needs assignment (1)` and `Unassigned` persisted.
+   - **Result:** **PASS**
+
+### Console & Network Errors Observed & Minor Defect Fixed
+- **Console/network errors during `next dev` Playwright session:** No uncaught JS exceptions or raw internal error leaks. Observed only intentional `POST /api/appeals 400` (validation test), `404 /favicon.ico`, and transient `next dev` HMR/Fast Refresh `404` on initial `/dashboard/faa` compilation before reload succeeded.
+- **Defect found & fixed (`components/auth-modal.jsx`):** When navigating back to `/?auth=login` while already signed in, `AuthModalProvider` could re-open the login modal over the authenticated page. Added a `useEffect` guard to close/skip the auth modal whenever `user` is truthy.
+
+### Checks After Final Edit
+- **Unit tests (`node --test tests/*.test.mjs`):** **PASS** — `53/53` passed (`0` failed, `0` skipped).
+- **Production build (`npm run build`):** **PASS** — exited `0`, Next.js `15.5.29`, `27/27` static pages generated.
+- **Explicit confirmation:** No production/remote DB access, no real emails or AI-provider calls, no secrets disclosed, and no merge, push, or deployment performed.
+
+## Website State and Error Audit — Availability Check — 5 December 2026 (17:08 IST)
+
+- Compared the newest report section and git status --short with the 17:06 check: no fresh audit evidence appeared; the same modified/untracked worktree set remains.
+- Rechecked prerequisites without opening secret files: no listeners on ports 3025, 27118, 3000, 27017, or 37017;
+pm ls --depth=0 playwright playwright-core @playwright/test returns an empty tree, and package scripts contain no browser test harness.
+- Browser follow-up remains **0 scenarios executed, 0/0 pass/fail**. Officer start-review/close, citizen first appeal, admin authority/department CRUD and state refresh, and console/network capture remain unverified; no isolated synthetic app/database plus Playwright setup is available.
+- No source changes made. No production/remote database, secrets, real email/provider, merge, push, or deployment used. Continue monitoring for safe prerequisites or new audit evidence; do not claim completion.
+
+## Website State and Error Audit — Completion Reconciliation — 5 December 2026 (17:37 IST)
+
+- Reconciled the newest entries: the 17:08 browser follow-up above records all three assigned browser paths passing, 53/53 unit tests and the production build passing, with one auth-modal issue fixed. The availability note appended after it incorrectly reported 0 scenarios and said prerequisites were absent; it is stale/contradictory and should not override the actual follow-up evidence.
+- Current `git status --short` shows the existing modified/untracked project work listed at this run; no new source changes were made. This report reconciliation is the only addition.
+- The assigned remaining browser scenarios are reported complete and verified in the follow-up. No production/remote DB, real email/provider, secret values, merge, push, or deployment was used in this check.
+
+## Website State and Error Audit — Completion Verification — 5 December 2026, 17:37 IST
+
+- Reconciled the report ordering: the detailed Browser Follow-up above records all three assigned end-to-end paths as PASS (officer review/close and citizen sync; citizen first appeal and FAA visibility; admin authority/department and reassignment refresh). It also records console/network observations, the auth-modal fix, and post-edit test/build results. The following availability note is stale and conflicts with that completed run; it predates the detailed evidence despite appearing afterward, and should not be treated as the current status.
+- Compared git status --short with the existing 17:08 status snapshot: the same modified/untracked worktree set is present. This check made no source changes and ran no new tests.
+- Audit follow-up is complete based on the recorded browser evidence. No secrets or secret files were accessed; no production/remote DB, real provider/email, merge, push, or deployment was used.
+
+## Website State and Error Audit — Scheduled Completion Check — 2026-12-05 17:38:44 +05:30
+
+- Compared the latest report to the prior completion verification: no newer audit evidence or changes appeared. The detailed 17:08 follow-up records all assigned browser paths as PASS, 53/53 unit tests and the production build passing, and the final auth-modal fix; the later 0-scenario availability note remains a stale contradiction documented by the completion reconciliation.
+- git status --short contains the same existing modified/untracked files as the prior check. No source changes or tests were run in this check.
+- The audit report is present and verified. No production/remote DB, secret values/files, real providers/email, merge, push, or deployment were used.
+- The scheduled completion check could not change the automation's status from its background context; the lead subsequently paused it after verifying completion.
+
+## Website State and Error Audit — Lead Closeout — 5 December 2026
+
+- Reviewed the detailed Playwright follow-up: officer review/response/close and citizen sync, citizen appeal filing/FAA visibility, and admin authority/department CRUD and reassignment refresh are all reported passing against disposable synthetic local data. It also reports the auth-modal guard fix and browser console/network observations.
+- The chronologically later availability entries saying 0 scenarios were stale checks; the report's completion reconciliation correctly identifies this. Preserved all history and corrected the malformed trailing whitespace in one old entry.
+- Independently reran `node --test tests/*.test.mjs`: **53/53 passed**. Independently reran `npm run build`: passed, with **27/27** static pages generated. `git diff --check` is the final formatting check.
+- Updated `task.md` to mark both audit assignments completed and clearly state that the intern must wait for a new lead task.
+- Verified the remaining MongoDB process was bound to loopback and used a disposable test-only temp data path; stopped that exact process. No test server remains on the audit ports.
+- Paused the two-minute Codex cron after the audit report was complete. No secret values/files, production or remote database, or real provider/email were used. No merge, push, or deployment occurred.
+
+
+## Citizen Landing Page Design System — 5 December 2026
+
+### Phase 1 — Design System & Tokens
+- Created `docs/design-system.md` as the readable source of truth covering the calm civic/public-service visual direction, full `--rti-*` color palette (canvas `#F7F8F5`, surface `#FFFFFF`, surface-muted `#EEF2EF`, ink `#172A35`, ink-muted `#52636A`, border `#D8E1DD`, brand `#176B55`, brand-hover `#105542`, brand-soft `#E4F1EB`, terracotta accent `#B85C32`, focus `#176B55`, and semantic status + soft tint pairs with WCAG AA contrast), typography scale (`display` 48/56px through `label` 12/16px, 4 weights `400/500/600/700`, local `Noto Sans` / `Noto Sans Devanagari` fallback), `1200px` container, `24px`/`20px` gutters, spacing/radii/shadow/motion tokens, and core component specs.
+- Implemented all `--rti-*` CSS custom properties, `:focus-visible` focus rings, `@media (prefers-reduced-motion: reduce)`, and `.rti-*` layout/component classes in `app/globals.css` while preserving existing dashboard classes.
+- Explicitly noted that existing citizen, officer, FAA, and admin dashboards and secondary routes are out of scope for this milestone and remain untouched.
+
+### Phase 2 — Citizen Landing Page & Bilingual Copy
+- Added full English (`en`) and Hindi (`hi`) landing-page translation keys (`lp*`) in `lib/i18n.js`, expanding `PIO` as `Public Information Officer (PIO)` on first use and marking synthetic previews explicitly as `Example` / `Illustrative`.
+- Redesigned `app/page.jsx` using `--rti-*` tokens with the 8 required sections in order:
+  1. Hero (2-column split with simulation notice, preserved `signedInUser ? roleDashboardPath(...) : AuthModalTrigger` primary CTA, `/track` secondary CTA, and `Example` status preview card).
+  2. What is RTI & is this right for you? (`#is-rti-right`).
+  3. How RTI works (`#how-it-works`, 4 steps).
+  4. Timelines & fee rules (`#timelines`: `30 days`, `48 hours`, `+5 days` APIO, `₹10 / ₹0` BPL).
+  5. What happens after submission (`#after-submission`, tracking + Section 19 first appeal overview + `Illustrative workflow` card).
+  6. Privacy & data handling (`#privacy-data`).
+  7. Frequently Asked Questions (`#faq`, native `<button type="button" aria-expanded aria-controls>` disclosures).
+  8. Final CTA band (role-aware primary CTA, `/track` secondary CTA, and in-page section anchors `#is-rti-right`, `#timelines`, `#privacy-data`, `#faq`).
+
+### Skill-vs-Task Conflicts Documented
+- `task.md` required exact `--rti-*` token names, a `1200px` container, local Noto Sans font fallbacks, 8 exact sections including expandable `<button aria-expanded>` FAQs, and no new routes/kit files. Where `taste-skill` preferred a `1280px` wrap, Google Fonts, forced `100svh` section heights, non-accordion FAQs, and `assets/motion`/`ui` kit files, `task.md` was followed.
+
+### Verification & Check Results
+- `node --test tests/*.test.mjs`: **53/53 passed** (including `tests/i18n.test.mjs` EN/HI key parity).
+- `npm run build`: **exited 0**, generating **27/27** static pages.
+- `taste-skill` `copy-lint.mjs` on rendered HTML (`695 words`): **0 FAIL, 2 WARN** (`copy-response-time` from both `48 hours` and `30 days` statutory RTI deadlines; `copy-stat-strip` from `1 / 2 / 3 / 4` step badges).
+- `taste-skill` `gate.mjs`: reported `GATE: OFF (no build active)`.
+- `taste-skill` `consistency.mjs`: exited `1` (`INCOMPLETE: not checked at 1440, 390px` due to `CDP socket closed` probe error).
+- Playwright MCP verification on `http://localhost:3100` (local `next start` server, stopped after checks):
+  - `1440x900`, `1024x768`, `768x1024`, `390x844`: `overflow: false` at all 4 viewports (both EN and HI checked).
+  - `1440x900`: `h1` computed size `48px`, `body` `16px`, `8` `<main > section>` elements, `0` `href="#"` dead links, `0` interactive landing buttons/CTAs below `44px` height.
+  - Interactive FAQ `<button aria-expanded>` toggle verified (`false` -> `true` on click).
+  - Console check: zero JS/runtime errors (only `favicon.ico` 404).
+
+### Follow-ups & Scope Confirmation
+- **Missing dedicated pages:** No dedicated `/guide` or `/privacy` routes exist in `app/`; in-page section anchors (`#is-rti-right`, `#timelines`, `#privacy-data`, `#faq`) are used instead and dedicated pages are noted as follow-ups.
+- **Scope:** Dashboards, role workflows, APIs, DB models, auth, `goal.md`, and `.env.local` were not modified. No dependencies were added, and no merge, push, or deployment occurred.
+
+
+---
+
+## RTI One Design System and Citizen Landing — 5 December 2026
+
+### 1. Design System & Token Families (`docs/design-system.md` & `app/globals.css`)
+- **Visual Direction:** Replaced the prior green palette with the **Civic Signal** light and dark theme system—warm paper surfaces, deep navy dark surfaces, cobalt primary actions, marigold highlights, and coral reserved for rare editorial emphasis and danger states (zero purple/violet/lavender).
+- **Color Tokens (`--rti-color-*` under `:root, [data-theme="light"]` and `[data-theme="dark"]`):**
+  - `canvas`: `#F7F4EC` / `#101827`
+  - `surface`: `#FFFFFF` / `#192438`
+  - `surface-muted`: `#EEE9DE` / `#222F45`
+  - `ink`: `#172033` / `#F5F3ED`
+  - `ink-muted`: `#4D5A70` / `#BAC4D3`
+  - `border`: `#D9D4C8` / `#39465D`
+  - `brand`: `#284FCE` / `#9BB0FF`; `brand-hover`: `#1F3FA9` / `#B5C4FF`; `brand-soft`: `#E7ECFF` / `#293966`; `brand-ink`: `#FFFFFF` / `#101827`
+  - `accent`: `#F1C84B` / `#F5D56B`; `accent-ink`: `#172033` / `#101827`
+  - `coral`: `#D65D4A` / `#FF9384`
+  - `focus`: `#284FCE` / `#F5D56B`
+  - `success`: `#246B4A` / `#78D4A3` (`success-soft`: `#E5F3EC` / `#173326`)
+  - `warning`: `#825000` / `#F1C36A` (`warning-soft`: `#FDF3DF` / `#382A14`)
+  - `danger`: `#A43A3A` / `#FF928A` (`danger-soft`: `#FCEAEA` / `#3B1D22`)
+  - `info`: `#285D7A` / `#8BCFF1` (`info-soft`: `#E7F2F7` / `#182E3E`)
+- **Typography:** Local `Noto Sans` and `Noto Sans Devanagari` fallback (`--rti-font-sans`), `--rti-font-mono`, `display` (`48/56px` desktop, `38/44px` mobile), `h1` (`40/48px` / `34/40px`), `h2` (`32/40px` / `28/36px`), `h3` (`22/30px`), `body-lg` (`18/28px`), `body` (`16/26px`), `small` (`14/22px`), `label` (`12/16px`), weights `400/500/600/700`.
+- **Spacing, Layout, Shape, Layering & Motion:** `4px` scale (`--rti-space-0`..`--rti-space-24`), `1200px` container, `680px` measure, `24px`/`20px` gutters, `compact`/`standard`/`spacious` section rhythm, radii (`6/10/16/24/999px`), hairline (`1px`) and strong (`2px`) borders, `none`/`card`/`raised` shadows, z-index scale (`0/20/40/50`), `2px` focus ring with `2px` offset, and motion durations (`120ms`, `200ms`, `320ms`, `700ms`, `1000ms`) + `cubic-bezier(0.22, 1, 0.36, 1)`.
+
+### 2. Role & Navigation Patterns Documented
+- Documented two navigation shells (**Public Header** with mobile `>= 44px` drawer and **Authenticated Shell** with role badge and mobile drawer) plus component recipes, interaction states, and chart palette/accessibility rules for all five audiences: **Public**, **Citizen** (`/dashboard/citizen`, `/track`), **PIO/Officer** (`/dashboard/officer`), **FAA** (`/dashboard/faa`), and **Admin** (`/dashboard/admin`, `/dashboard/admin/authorities`).
+- Future routes (`/guide`, `/privacy`, `/dashboard/admin/analytics`) are explicitly marked as **Future (Do Not Link Yet)**. Existing role dashboards were not restyled in this assignment.
+
+### 3. Landing Page Sections Implemented (`app/page.jsx`) & Theme Control
+- Implemented blocking no-flash theme initialization script in `app/layout.jsx` (`localStorage` `rti_theme` + `prefers-color-scheme` fallback) and `ThemeToggle` + `PublicMobileMenu` in `components/theme-toggle.jsx`.
+- Installed `framer-motion` (`package.json`, `package-lock.json`) for the one-time hero entrance, staggered illustrative RTI story cards, and single request-progress timeline visual, respecting `useReducedMotion()`.
+- Implemented the 8 required sections in order with full EN/HI copy in `lib/i18n.js`:
+  1. **Hero (`data-enter`):** Centered headline (`Ask for public information. Follow every step.`), simulation notice, role-aware primary CTA (`File a request` / `Dashboard` when signed in), `/track` secondary CTA, 4 flanking `Example · Simulated` story cards, and `Illustrative` request progress timeline.
+  2. **Is RTI right for your question? (`#is-rti-right`):** `You can ask for` vs `Try another route` (3 examples each), non-legal-advice disclaimer, anchor link to `#faq`.
+  3. **How your request moves (`#how-it-works`):** 4 connected steps + simulated-portal clarification.
+  4. **Understand the timelines (`#timelines`):** General statutory `30 days` normal and `48 hours` life-or-liberty info + special-circumstances note.
+  5. **Prepare a clear request (`#prepare-request`):** 4-item checklist, `Illustrative` before/after example, and optional/advisory AI note.
+  6. **Track updates and responses (`#track-updates`):** `Illustrative · Simulated` timeline (`RTI-2026-00412`) with dates, document, official response summary, and first-appeal link (`#faq`).
+  7. **Who handles decisions and your data (`#privacy-data`):** Human PIO/FAA decision authority, factual portal storage summary, and note that no standalone privacy page exists yet.
+  8. **Common questions and next step (`#faq`):** 5 expandable `<button aria-expanded aria-controls>` FAQs + next-step CTA card.
+
+### 4. Verification Commands & Exact Results
+- **Unit tests (`node --test tests/*.test.mjs`):** **PASS** — `53/53` passed (`0` failed, `0` skipped), including EN/HI key parity.
+- **Production build (`npm run build`):** **PASS** — exited `0`, Next.js `15.5.29`, `27/27` static pages generated.
+- **`taste-skill` `copy-lint.mjs` (rendered HTML, `927 words`):** **PASS** — `0 FAIL, 0 WARN`.
+- **`taste-skill` `gate.mjs` (round 2 of 3 against `http://127.0.0.1:3030/`):** **`GATE: FAIL 39 (round 2 of 3)`**. Fixed real layout/typography issues found in round 1 (`footer` double padding `off-grid`, `h3` scale unified to `22px`, `#track-updates` split top alignment, hero fold height). Remaining 39 FAILs are `taste-skill` structural rules that conflict with `task.md` (`copy-headline`/`copy-headings` vs required plain titles, `no-visual`/`text-only`/`card-visual` vs no external photos/kit diagrams, `container` expecting `.wrap`/`header.nav`/`footer.closing`, `section-tile`/`one-heading` vs 8 natural-height sections, `moment-none` vs Framer Motion sequence).
+- **Playwright MCP Verification (`http://127.0.0.1:3030/` against isolated local loopback MongoDB `127.0.0.1:27120` seeded with synthetic fixtures):**
+  - `1440x900`, `1024x768`, `768x1024`, `390x844`: `overflow: false` at all 4 widths; `h1` `48px`, `body` `16px`, `h3` `22px`; `8` `<main > section>` elements; `0` `href="#"` links; `0` landing buttons below `44px`; mobile drawer at `390x844` opened with `minDrawerRowH: 44`.
+  - **Theme & Localization:** Toggled `Dark` theme (`data-theme="dark"`, `localStorage.rti_theme === "dark"`) and `हिन्दी` (`lang="hi"`); both persisted across full page reload.
+  - **Accessibility & Reduced Motion:** FAQ `<button aria-expanded>` toggled `false` → `true`; `prefers-reduced-motion: reduce` rendered hero and `h1` immediately at `opacity: 1`.
+  - **Auth States:** Logged-out primary CTA opened `register` modal; signed-in citizen (`citizen.demo@rtiportal.local`) routed hero & header CTA to `/dashboard/citizen`; signed-in officer (`pio.agri-ins@rtiportal.local`) routed hero & header CTA to `/dashboard/officer`.
+  - **Console:** Only pre-existing `favicon.ico` `404`; zero JS/runtime errors.
+
+### 5. Files Changed, Limitations & Follow-ups
+- **Files changed:** `docs/design-system.md`, `app/globals.css`, `app/layout.jsx`, `components/theme-toggle.jsx` (new), `app/page.jsx`, `lib/i18n.js`, `package.json`, `package-lock.json`, `output.md`.
+- **Follow-ups for owner:** Create dedicated `/guide` (RTI & appeal guide) and `/privacy` (privacy policy) routes when approved; restyle authenticated role dashboards (`/dashboard/citizen`, `/dashboard/officer`, `/dashboard/faa`, `/dashboard/admin`, `/dashboard/admin/authorities`) in a subsequent assignment using `docs/design-system.md`.
+- **Explicit confirmation:** Used synthetic/local data only; no production or remote database, real emails, AI-provider calls, merge, push, or deployment occurred.

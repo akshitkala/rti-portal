@@ -14,10 +14,20 @@ export default function FaaPortal({ user, authorityName, authorityAddress }) {
   const [outcome, setOutcome] = useState("upheld");
   const [orderText, setOrderText] = useState("");
 
-  const load = () =>
-    fetch("/api/appeals")
-      .then((r) => r.json())
-      .then((d) => setAppeals(d.appeals || []));
+  const load = async () => {
+    try {
+      const r = await fetch("/api/appeals", { cache: "no-store" });
+      if (!r.ok) {
+        const d = await r.json().catch(() => ({}));
+        setNotice(translateApiMessage(d.error || "Action failed", lang));
+        return;
+      }
+      const d = await r.json();
+      setAppeals(d.appeals || []);
+    } catch {
+      setNotice(translateApiMessage("Action failed", lang));
+    }
+  };
 
   useEffect(() => {
     void load();
@@ -25,24 +35,32 @@ export default function FaaPortal({ user, authorityName, authorityAddress }) {
 
   async function act(id, payload) {
     setNotice("");
-    const r = await fetch(`/api/appeals/${id}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
-    });
-    const d = await r.json();
-    if (!r.ok) return setNotice(translateApiMessage(d.error || "Action failed", lang));
-    setSelected(d.appeal);
-    setLateReason("");
-    setExtendReason("");
-    setOrderText("");
-    setNotice(t("firstAppealUpdated"));
-    load();
+    try {
+      const r = await fetch(`/api/appeals/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) return setNotice(translateApiMessage(d.error || "Action failed", lang));
+      setSelected(d.appeal);
+      setLateReason("");
+      setExtendReason("");
+      setOrderText("");
+      setNotice(t("firstAppealUpdated"));
+      load();
+    } catch {
+      setNotice(translateApiMessage("Action failed", lang));
+    }
   }
 
   async function logout() {
-    await fetch("/api/auth/logout", { method: "POST" });
-    location.href = "/";
+    try {
+      await fetch("/api/auth/logout", { method: "POST" });
+    } finally {
+      window.dispatchEvent(new Event("rti-auth-changed"));
+      location.href = "/";
+    }
   }
 
   return (
