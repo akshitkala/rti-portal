@@ -286,3 +286,10 @@ Corrected stale roadmap details in `goal.md`: Phase 1 and Phase 2 behavior tests
 ### Latest user changes before remote push
 
 The user changed the sample `EMAIL_FROM` to the public Resend test sender, removed `render.yaml`, and generalized the email documentation from Render-specific setup to a hosting-neutral scheduled trigger. These changes are included in the user-requested commit. The repository therefore no longer declares a Render cron service; the host must configure a scheduler separately. `.env.local` remains ignored and no environment values were copied into Git.
+
+## Remote main push — 5 December 2026
+
+- Commit `fbd5119` was pushed to `origin/main`; local `main` and `origin/main` matched at verification.
+- The push included the current user edits, including removal of `render.yaml`. The repository no longer declares a Render cron service; configure a scheduled trigger through the chosen hosting provider.
+- `.env.local` was not staged or printed. Its 10 required variable names were present at the latest names-only check; values and provider validity were not checked.
+- No hosting dashboard was accessed, and no deployment result was verified. A host already configured for automatic deployment may react to the main-branch push.

@@ -39,4 +39,4 @@ Tasks 1–4 are complete and reported in `output.md`. No further intern task can
 
 ## Post-request status
 
-The user authorized a local merge to `main`; commit `c385c95` is on local `main`, not pushed or deployed. `.env.local` remained ignored and unstaged; only variable names were checked. Missing local `CRON_SECRET` and `EMAIL_FROM` values still prevent live email activation.
+The phase work is on `main` at `fbd5119`, pushed to `origin/main`. `.env.local` remained ignored and unstaged; the 10 required variable names were present at the latest names-only check, but values were not read or validated. No deployment result was verified.
