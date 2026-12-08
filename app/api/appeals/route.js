@@ -40,6 +40,7 @@ export async function GET() {
       .populate("authority", "name")
       .populate("assignedFaa", "name")
       .sort({ updatedAt: -1 })
+      .limit(100)
       .lean();
 
     const formatted = appeals.map((appeal) => ({
