@@ -235,8 +235,8 @@ function WorkspaceShellInner({ user, children }) {
               type="button"
               onClick={() => setLang(lang === "en" ? "hi" : "en")}
               className="inline-flex items-center justify-center gap-1 min-h-[44px] px-gutter-sm bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant rounded-sm font-label text-label-md text-light-on-surface dark:text-dark-on-surface hover:border-light-outline dark:hover:border-dark-outline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electric-cobalt"
-              aria-label="Switch language between English and Hindi"
             >
+              <span className="sr-only">Switch language: </span>
               <span className="material-symbols-outlined text-label-lg" aria-hidden="true">translate</span>
               <span>{lang === "hi" ? "हिन्दी / EN" : "EN / हिन्दी"}</span>
             </button>

@@ -220,8 +220,8 @@ export default function LandingPage() {
               type="button"
               onClick={() => setLang(lang === "en" ? "hi" : "en")}
               className="inline-flex items-center justify-center gap-1 min-h-[44px] px-gutter-sm border border-dark-outline-variant rounded-sm font-label text-label-md text-dark-on-surface hover:border-dark-outline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dark-primary"
-              aria-label="Switch language between English and Hindi"
             >
+              <span className="sr-only">Switch language: </span>
               <span className="material-symbols-outlined text-label-md" aria-hidden="true">
                 translate
               </span>
