@@ -264,13 +264,6 @@ export default function LandingPage() {
           id="top"
           className="relative z-10 max-w-4xl mx-auto px-gutter-md pt-gutter-xl pb-gutter-lg text-center flex flex-col items-center gap-gutter-lg"
         >
-          <span className="inline-flex items-center gap-1 px-gutter-sm py-1 bg-dark-surface-container border border-dark-outline-variant rounded-sm font-label text-label-sm text-dark-on-surface-variant">
-            <span className="material-symbols-outlined text-label-md" aria-hidden="true">
-              route
-            </span>
-            <span>Follow Meera&apos;s 31-day RTI story · Sample civic guide</span>
-          </span>
-
           <h1 className="font-display text-display-lg-mobile md:text-display-lg text-dark-on-surface text-balance">
             {lang === "hi"
               ? "सड़क टूटी है। पूछिए पैसा कहाँ गया।"
