@@ -268,6 +268,12 @@ export async function PATCH(req, { params }) {
         actor: user.id,
         at: new Date(),
       });
+      await Notification.create({
+        recipient: app.citizen,
+        application: app._id,
+        title: "RTI application transferred under Section 6(3)",
+        message: `${app.reference} has been transferred to ${targetAuth.name}${targetDept ? ` — ${targetDept.name}` : ""}.`,
+      });
       auditActions.push("application.transferred");
     }
 
