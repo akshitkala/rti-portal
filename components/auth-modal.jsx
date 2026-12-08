@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowUpRight, LayoutDashboard, LogOut } from "lucide-react";
 import { NavText, useLang } from "@/components/language-switcher";
-import { Dialog, DialogContent } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 
 const AuthModalContext = createContext(null);
 export const roleDashboardPath = (role) =>
@@ -24,18 +24,20 @@ const SAMPLE_ACCOUNTS = [
   { role: "Admin", name: "Portal Ops", email: "admin@rtione.sim" },
 ];
 
-function AuthFormCard({ mode, onSwitchMode, onSubmit, error, loading, lang, setLang }) {
+function AuthFormCard({ mode, onSwitchMode, onSubmit, error, loading, lang, setLang, inModal = false }) {
   const [showPw, setShowPw] = useState(false);
   const [email, setEmail] = useState("");
   const isHi = lang === "hi";
   const isLogin = mode === "login";
 
+  const Wrapper = inModal ? "div" : "section";
+  const wrapperClass = inModal
+    ? "flex flex-col gap-gutter-md"
+    : "bg-light-surface-container-low dark:bg-dark-surface-container-low border-2 border-light-outline dark:border-dark-outline rounded-sm p-gutter-lg sm:p-gutter-xl flex flex-col gap-gutter-lg";
+
   return (
-    <section
-      aria-labelledby="auth-card-title"
-      className="bg-light-surface-container-low dark:bg-dark-surface-container-low border-2 border-light-outline dark:border-dark-outline rounded-sm p-gutter-lg sm:p-gutter-xl flex flex-col gap-gutter-lg"
-    >
-      <div className="flex flex-col gap-gutter-xs">
+    <Wrapper aria-labelledby="auth-card-title" className={wrapperClass}>
+      <div className={`flex flex-col gap-gutter-xs ${inModal ? "pr-10" : ""}`}>
         <span className="inline-flex items-center gap-1 self-start px-gutter-sm py-0.5 bg-acid-lime text-on-acid-lime font-label text-label-sm rounded-sm">
           <span className="material-symbols-outlined shrink-0 text-label-md" aria-hidden="true">
             {isLogin ? "science" : "person_add"}
@@ -48,7 +50,9 @@ function AuthFormCard({ mode, onSwitchMode, onSubmit, error, loading, lang, setL
         </span>
         <h1
           id="auth-card-title"
-          className="font-display text-display-md-mobile md:text-display-md text-light-on-surface dark:text-dark-on-surface text-balance"
+          className={`font-display text-light-on-surface dark:text-dark-on-surface text-balance ${
+            inModal ? "text-headline-lg-mobile sm:text-headline-lg" : "text-display-md-mobile md:text-display-md"
+          }`}
         >
           {isLogin
             ? isHi ? "RTI One में साइन इन करें" : "Sign in to RTI One"
@@ -241,7 +245,7 @@ function AuthFormCard({ mode, onSwitchMode, onSubmit, error, loading, lang, setL
           {isLogin ? (isHi ? "अभ्यास खाता बनाएँ" : "Create a practice account") : (isHi ? "साइन इन करें" : "Sign in")}
         </button>
       </p>
-    </section>
+    </Wrapper>
   );
 }
 
@@ -342,9 +346,13 @@ export function AuthModalProvider({ children }) {
     <AuthModalContext.Provider value={{ open, user, signOut, refreshUser, submitAuth, error, setError, loading, lang, setLang }}>
       {children}
       <Dialog open={Boolean(mode)} onOpenChange={(isOpen) => { if (!isOpen) setMode(null); }}>
-        <DialogContent className="p-0 border-0 bg-transparent shadow-none max-w-md">
+        <DialogContent className="w-[calc(100%-2rem)] max-w-md max-h-[92vh] overflow-y-auto p-6 sm:p-8 bg-light-surface-container-low dark:bg-dark-surface-container-low border-2 border-light-outline dark:border-dark-outline rounded-sm shadow-2xl gap-0">
+          <DialogTitle className="sr-only">
+            {mode === "login" ? "Sign in to RTI One" : "Create your account"}
+          </DialogTitle>
           {mode && (
             <AuthFormCard
+              inModal
               mode={mode}
               onSwitchMode={() => open(mode === "login" ? "register" : "login", returnTo)}
               onSubmit={(e) => submitAuth(mode, e)}
