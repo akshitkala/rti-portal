@@ -119,7 +119,11 @@ function TrackContent() {
   const isHi = lang === "hi";
   const statusText = record.officialResponse?.body
     ? record.officialResponse.body
-    : record.isSample
+    : record.officialResponse
+      ? isHi
+        ? "आधिकारिक जवाब जारी कर दिया गया है। पूरा विवरण देखने के लिए आवेदक के रूप में साइन इन करें।"
+        : "Official response has been issued. Sign in as the applicant to view full details."
+      : record.isSample
       ? isHi
         ? "अभी अंतिम जवाब अपलोड नहीं हुआ है। जन सूचना अधिकारी आर. के. वर्मा (लोक निर्माण वार्ड 14) ने दिन 18 को लेखा विभाग से ठेकेदार बही मँगवाई है।"
         : "No final reply uploaded yet. PIO R. K. Verma (PWD Ward 14) requested the contractor ledger from Accounts on Day 18."
@@ -304,8 +308,8 @@ function TrackContent() {
             type="button"
             onClick={() => setLang(lang === "en" ? "hi" : "en")}
             className="inline-flex items-center justify-center gap-1 min-h-[44px] px-gutter-sm border border-light-outline-variant dark:border-dark-outline-variant rounded-sm font-label text-label-sm text-light-on-surface dark:text-dark-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electric-cobalt"
-            aria-label="Switch language"
           >
+            <span className="sr-only">Switch language: </span>
             <span className="material-symbols-outlined shrink-0 text-label-md" aria-hidden="true">
               translate
             </span>
