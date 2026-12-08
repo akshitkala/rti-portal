@@ -46,17 +46,22 @@ async function resolveAssignment(role, authorityId, departmentId) {
   return { authority: auth._id, departmentId: dept._id, department: dept.name };
 }
 
-export async function GET() {
+export async function GET(req) {
   try {
     await requireUser(["admin"]);
     await connectDb();
+    const { searchParams } = new URL(req.url);
+    const page = Math.max(1, Number(searchParams.get("page")) || 1);
+    const limit = Math.min(200, Math.max(1, Number(searchParams.get("limit")) || 100));
     const users = await User.find()
       .select("name email role authority departmentId department createdAt")
       .populate("authority", "name")
       .populate("departmentId", "name")
       .sort({ createdAt: -1 })
+      .skip((page - 1) * limit)
+      .limit(limit)
       .lean();
-    return NextResponse.json({ users });
+    return NextResponse.json({ users, page, limit });
   } catch (error) {
     return errorResponse(error);
   }

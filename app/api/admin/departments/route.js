@@ -35,6 +35,7 @@ export async function GET() {
     const departments = await Department.find()
       .populate("authority", "name active")
       .sort({ name: 1 })
+      .limit(200)
       .lean();
     return NextResponse.json({ departments });
   } catch (error) {

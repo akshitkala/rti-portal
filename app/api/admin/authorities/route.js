@@ -32,7 +32,7 @@ export async function GET() {
   try {
     await requireUser(["admin"]);
     await connectDb();
-    const authorities = await Authority.find().sort({ name: 1 }).lean();
+    const authorities = await Authority.find().sort({ name: 1 }).limit(100).lean();
     return NextResponse.json({ authorities });
   } catch (error) {
     return errorResponse(error);
