@@ -108,11 +108,11 @@ module.exports = {
         "page-margin": "32px",
       },
       fontFamily: {
-        display: ['"Anek Devanagari"', "sans-serif"],
-        headline: ['"Anek Devanagari"', "sans-serif"],
-        body: ['"Mukta"', "sans-serif"],
-        label: ['"Mukta"', "sans-serif"],
-        mono: ['"JetBrains Mono"', "monospace"],
+        display: ["var(--font-display)", '"Anek Devanagari"', "sans-serif"],
+        headline: ["var(--font-display)", '"Anek Devanagari"', "sans-serif"],
+        body: ["var(--font-body)", '"Mukta"', "sans-serif"],
+        label: ["var(--font-body)", '"Mukta"', "sans-serif"],
+        mono: ["var(--font-mono)", '"JetBrains Mono"', "monospace"],
       },
       fontSize: {
         "display-lg": ["56px", { lineHeight: "60px", letterSpacing: "-1.5px", fontWeight: "800" }],
