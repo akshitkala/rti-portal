@@ -106,9 +106,11 @@ export default function Admin() {
 
   if (error && users.length === 0) {
     return (
-      <main className="mx-auto max-w-3xl px-5 py-12">
-        <div className="card p-6 text-red-700">{error}</div>
-      </main>
+      <div className="max-w-3xl mx-auto py-gutter-xl">
+        <div role="alert" className="bg-coral text-on-coral border-2 border-light-outline rounded-sm p-gutter-lg font-label text-label-lg">
+          {error}
+        </div>
+      </div>
     );
   }
 

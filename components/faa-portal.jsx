@@ -25,6 +25,8 @@ export default function FaaPortal({ user, authorityName, authorityAddress, initi
   const [extendReason, setExtendReason] = useState("");
   const [outcome, setOutcome] = useState("upheld");
   const [orderText, setOrderText] = useState("");
+  const [orderSearch, setOrderSearch] = useState("");
+  const [inspectOrder, setInspectOrder] = useState(null);
 
   const load = async () => {
     try {
@@ -44,6 +46,10 @@ export default function FaaPortal({ user, authorityName, authorityAddress, initi
       setNotice(translateApiMessage("Action failed", lang));
     }
   };
+
+  useEffect(() => {
+    setInspectOrder(null);
+  }, [view]);
 
   useEffect(() => {
     if (initialAppeals) return;
@@ -77,7 +83,10 @@ export default function FaaPortal({ user, authorityName, authorityAddress, initi
     return appeals;
   }, [appeals, view]);
 
-  const active = selected || filteredAppeals[0] || appeals[0] || null;
+  const active =
+    (selected && filteredAppeals.some((a) => a._id === selected._id) ? selected : null) ||
+    filteredAppeals[0] ||
+    null;
   const openCount = appeals.filter((a) => !["decided", "rejected_late"].includes(a.status)).length;
   const remainingDays = active?.deadline?.dueAt
     ? Math.max(0, Math.ceil((new Date(active.deadline.dueAt) - new Date()) / 86400000))
@@ -87,32 +96,67 @@ export default function FaaPortal({ user, authorityName, authorityAddress, initi
     <WorkspaceShell user={user}>
       <div className="flex flex-col gap-section max-w-6xl">
         {/* Page Header */}
-        <header className="flex flex-wrap items-end justify-between gap-gutter-md border-b border-light-outline-variant dark:border-dark-outline-variant pb-gutter-lg">
-          <div className="flex flex-col gap-gutter-xs">
-            <span className="font-label text-label-sm uppercase tracking-wider text-light-on-surface-variant dark:text-dark-on-surface-variant">
-              First Appellate Bench · Section 19(1) {authorityName ? `· ${authorityName}` : ""}
-            </span>
-            <h1 className="font-display text-display-lg-mobile md:text-display-lg text-light-on-surface dark:text-dark-on-surface text-balance">
-              {openCount} {openCount === 1 ? "appeal" : "appeals"} awaiting order
-            </h1>
-            {authorityAddress && (
-              <p className="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                {authorityAddress}
-              </p>
-            )}
-          </div>
-
-          <div className="flex items-center gap-gutter-md">
-            <div className="px-gutter-md py-gutter-sm bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant rounded-sm">
-              <p className="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                Statutory window
-              </p>
-              <p className="font-mono text-mono-md tabular-nums text-light-on-surface dark:text-dark-on-surface">
-                30–45 days
-              </p>
+        {view === "hearings" ? (
+          <header className="flex flex-wrap items-end justify-between gap-gutter-lg border-b border-light-outline-variant dark:border-dark-outline-variant pb-gutter-lg">
+            <div className="flex flex-col gap-gutter-xs">
+              <span className="font-label text-label-sm uppercase tracking-wider text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                {lang === "hi" ? "सुनवाई कैलेंडर" : "Hearing calendar"} · {filteredAppeals.length} {filteredAppeals.length === 1 ? "session" : "sessions"}
+              </span>
+              <h1 className="font-display text-display-md-mobile md:text-display-lg text-light-on-surface dark:text-dark-on-surface text-balance">
+                {lang === "hi" ? "अपीलीय सुनवाई" : "Appellate hearings"}
+              </h1>
             </div>
-          </div>
-        </header>
+          </header>
+        ) : view === "orders" ? (
+          <header className="flex flex-wrap items-end justify-between gap-gutter-lg border-b border-light-outline-variant dark:border-dark-outline-variant pb-gutter-lg">
+            <div className="flex flex-col gap-gutter-xs">
+              <span className="font-label text-label-sm uppercase tracking-wider text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                {lang === "hi" ? "धारा 19(6) आदेश रजिस्टर" : "Section 19(6) speaking orders register"}
+              </span>
+              <h1 className="font-display text-display-md-mobile md:text-display-lg text-light-on-surface dark:text-dark-on-surface text-balance">
+                {lang === "hi" ? "जारी आदेश" : "Issued orders"}
+              </h1>
+            </div>
+            <div className="relative flex items-center w-full sm:w-80">
+              <span className="material-symbols-outlined absolute left-3 text-light-on-surface-variant pointer-events-none" aria-hidden="true">search</span>
+              <input
+                type="search"
+                value={orderSearch}
+                onChange={(e) => setOrderSearch(e.target.value)}
+                placeholder="Search order ID or subject..."
+                aria-label="Search issued orders"
+                className="min-h-[44px] w-full pl-10 pr-gutter-md py-gutter-sm bg-light-surface-container-low dark:bg-dark-surface-container-low border-2 border-light-outline-variant dark:border-dark-outline-variant rounded-sm font-body text-body-md focus:border-electric-cobalt focus:ring-0 focus:outline-none"
+              />
+            </div>
+          </header>
+        ) : (
+          <header className="flex flex-wrap items-end justify-between gap-gutter-md border-b border-light-outline-variant dark:border-dark-outline-variant pb-gutter-lg">
+            <div className="flex flex-col gap-gutter-xs">
+              <span className="font-label text-label-sm uppercase tracking-wider text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                First Appellate Bench · Section 19(1) {authorityName ? `· ${authorityName}` : ""}
+              </span>
+              <h1 className="font-display text-display-lg-mobile md:text-display-lg text-light-on-surface dark:text-dark-on-surface text-balance">
+                {openCount} {openCount === 1 ? "appeal" : "appeals"} awaiting order
+              </h1>
+              {authorityAddress && (
+                <p className="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                  {authorityAddress}
+                </p>
+              )}
+            </div>
+
+            <div className="flex items-center gap-gutter-md">
+              <div className="px-gutter-md py-gutter-sm bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant rounded-sm">
+                <p className="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                  Statutory window
+                </p>
+                <p className="font-mono text-mono-md tabular-nums text-light-on-surface dark:text-dark-on-surface">
+                  30–45 days
+                </p>
+              </div>
+            </div>
+          </header>
+        )}
 
         {notice && (
           <div role="status" className="px-gutter-md py-gutter-sm bg-acid-lime text-on-acid-lime border border-light-outline-variant rounded-sm font-label text-label-md">
@@ -120,7 +164,61 @@ export default function FaaPortal({ user, authorityName, authorityAddress, initi
           </div>
         )}
 
-        {!active ? (
+        {view === "orders" && !inspectOrder ? (() => {
+          const q = orderSearch.trim().toLowerCase();
+          const rows = q
+            ? filteredAppeals.filter((a) =>
+                `${a.reference || ""} ${a.application?.subject || ""} ${a.decision?.outcome || ""}`.toLowerCase().includes(q)
+              )
+            : filteredAppeals;
+          return (
+            <div className="bg-light-surface-container-low dark:bg-dark-surface-container-low border-2 border-light-outline dark:border-dark-outline rounded-sm overflow-x-auto">
+              {rows.length === 0 ? (
+                <p className="p-gutter-xl font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                  No issued orders yet.
+                </p>
+              ) : (
+                <table className="w-full text-left border-collapse min-w-[600px]">
+                  <thead>
+                    <tr className="border-b-2 border-light-outline dark:border-dark-outline bg-light-surface-container dark:bg-dark-surface-container">
+                      <th className="py-gutter-md px-gutter-lg font-label text-label-sm uppercase tracking-wider text-light-on-surface-variant dark:text-dark-on-surface-variant">Order &amp; Appeal</th>
+                      <th className="py-gutter-md px-gutter-lg font-label text-label-sm uppercase tracking-wider text-light-on-surface-variant dark:text-dark-on-surface-variant">Outcome</th>
+                      <th className="py-gutter-md px-gutter-lg font-label text-label-sm uppercase tracking-wider text-light-on-surface-variant dark:text-dark-on-surface-variant">Issue Date</th>
+                      <th className="py-gutter-md px-gutter-lg font-label text-label-sm uppercase tracking-wider text-light-on-surface-variant dark:text-dark-on-surface-variant text-right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-light-outline-variant dark:divide-dark-outline-variant">
+                    {rows.map((a) => (
+                      <tr key={a._id} className="hover:bg-light-surface dark:hover:bg-dark-surface">
+                        <td className="py-gutter-lg px-gutter-lg">
+                          <p className="font-mono text-mono-md tabular-nums text-electric-cobalt dark:text-dark-primary">{a.reference}</p>
+                          <p className="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface">{a.application?.subject || "First Appeal"}</p>
+                        </td>
+                        <td className="py-gutter-lg px-gutter-lg">
+                          <span className="inline-flex items-center gap-1 px-gutter-sm py-1 bg-acid-lime text-on-acid-lime font-label text-label-sm rounded-sm">
+                            {outcomeLabel(a.decision?.outcome || a.status, lang)}
+                          </span>
+                        </td>
+                        <td className="py-gutter-lg px-gutter-lg font-mono text-label-md tabular-nums text-light-on-surface dark:text-dark-on-surface">
+                          {formatDateLocale(a.decision?.decidedAt || a.updatedAt || a.createdAt, lang)}
+                        </td>
+                        <td className="py-gutter-lg px-gutter-lg text-right">
+                          <button
+                            type="button"
+                            onClick={() => { setSelected(a); setInspectOrder(a._id); }}
+                            className="min-h-[44px] px-gutter-md border border-light-outline-variant dark:border-dark-outline-variant rounded-sm font-label text-label-md hover:border-light-outline"
+                          >
+                            Open
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </div>
+          );
+        })() : !active ? (
           <div className="bg-light-surface-container-low dark:bg-dark-surface-container-low border-2 border-light-outline dark:border-dark-outline rounded-sm p-gutter-xl">
             <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
               No appeals in this docket yet.

@@ -1,5 +1,5 @@
-import { redirect } from "next/navigation";
+import { AuthStandalonePage } from "@/components/auth-modal";
 
 export default function LoginPage() {
-  redirect("/?auth=login");
+  return <AuthStandalonePage mode="login" />;
 }

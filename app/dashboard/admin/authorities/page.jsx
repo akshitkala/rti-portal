@@ -1,21 +1,23 @@
 "use client";
-import { useEffect, useState } from "react";
-import { LogOut } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
+
+import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { useLang } from "@/components/language-switcher";
 import { translateApiMessage } from "@/lib/i18n";
 
 export default function AuthoritiesAdminPage() {
-  const { lang, t } = useLang();
+  const { lang } = useLang();
   const [authorities, setAuthorities] = useState([]);
   const [departments, setDepartments] = useState([]);
+  const [selectedId, setSelectedId] = useState("");
+  const [search, setSearch] = useState("");
+  const [showCreate, setShowCreate] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+
   const [authForm, setAuthForm] = useState({ name: "", address: "", subjectTags: "" });
   const [deptForm, setDeptForm] = useState({ authority: "", name: "", description: "" });
+  const [editAuth, setEditAuth] = useState({ name: "", address: "", subjectTags: "" });
 
   async function load() {
     try {
@@ -27,8 +29,13 @@ export default function AuthoritiesAdminPage() {
         setError(translateApiMessage("Could not load authorities and departments.", lang));
         return;
       }
-      setAuthorities((await aRes.json()).authorities || []);
-      setDepartments((await dRes.json()).departments || []);
+      const nextAuths = (await aRes.json()).authorities || [];
+      const nextDepts = (await dRes.json()).departments || [];
+      setAuthorities(nextAuths);
+      setDepartments(nextDepts);
+      if (nextAuths.length && !selectedId) {
+        setSelectedId(nextAuths[0]._id);
+      }
     } catch {
       setError(translateApiMessage("Could not load authorities and departments.", lang));
     }
@@ -38,14 +45,39 @@ export default function AuthoritiesAdminPage() {
     void load();
   }, []);
 
+  const selectedAuth = useMemo(
+    () => authorities.find((a) => a._id === selectedId) || authorities[0] || null,
+    [authorities, selectedId]
+  );
+
+  useEffect(() => {
+    if (!selectedAuth) return;
+    setEditAuth({
+      name: selectedAuth.name || "",
+      address: selectedAuth.address || "",
+      subjectTags: (selectedAuth.subjectTags || []).join(", "),
+    });
+    setDeptForm((prev) => ({ ...prev, authority: selectedAuth._id }));
+  }, [selectedAuth?._id, selectedAuth?.name, selectedAuth?.address]);
+
+  const filteredAuthorities = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return authorities;
+    return authorities.filter((a) =>
+      `${a.name || ""} ${a.address || ""} ${(a.subjectTags || []).join(" ")}`.toLowerCase().includes(q)
+    );
+  }, [authorities, search]);
+
+  const selectedDepartments = useMemo(() => {
+    if (!selectedAuth) return [];
+    return departments.filter((d) => String(d.authority?._id || d.authority) === String(selectedAuth._id));
+  }, [departments, selectedAuth]);
+
   async function createAuthority(e) {
     e.preventDefault();
     setError("");
     setNotice("");
-    const tags = authForm.subjectTags
-      .split(",")
-      .map((t) => t.trim())
-      .filter(Boolean);
+    const tags = authForm.subjectTags.split(",").map((t) => t.trim()).filter(Boolean);
     try {
       const r = await fetch("/api/admin/authorities", {
         method: "POST",
@@ -55,6 +87,8 @@ export default function AuthoritiesAdminPage() {
       const d = await r.json().catch(() => ({}));
       if (!r.ok) return setError(d.error || "Could not create authority.");
       setAuthForm({ name: "", address: "", subjectTags: "" });
+      setShowCreate(false);
+      setSelectedId(d.authority._id);
       setNotice(`Authority "${d.authority.name}" created.`);
       void load();
     } catch {
@@ -92,7 +126,7 @@ export default function AuthoritiesAdminPage() {
       });
       const d = await r.json().catch(() => ({}));
       if (!r.ok) return setError(d.error || "Could not create department.");
-      setDeptForm({ authority: "", name: "", description: "" });
+      setDeptForm({ authority: selectedAuth?._id || "", name: "", description: "" });
       setNotice(`Department "${d.department.name}" created.`);
       void load();
     } catch {
@@ -118,193 +152,301 @@ export default function AuthoritiesAdminPage() {
     }
   }
 
-  async function logout() {
-    try {
-      await fetch("/api/auth/logout", { method: "POST" });
-    } finally {
-      window.dispatchEvent(new Event("rti-auth-changed"));
-      window.location.href = "/";
-    }
-  }
-
   return (
-    <main className="mx-auto max-w-7xl px-5 py-8">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <a href="/dashboard/admin" className="text-sm font-medium text-teal">
-          ← Back to Administration
-        </a>
-        <button type="button" onClick={logout} className="btn-secondary">
-          <LogOut size={16} /> {t("signOut")}
+    <div className="flex flex-col gap-section max-w-6xl">
+      <header className="flex flex-wrap items-end justify-between gap-gutter-lg border-b border-light-outline-variant dark:border-dark-outline-variant pb-gutter-lg">
+        <div className="flex flex-col gap-gutter-xs">
+          <Link
+            href="/dashboard/admin"
+            className="inline-flex items-center gap-1 self-start font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface min-h-[44px]"
+          >
+            <span className="material-symbols-outlined text-label-lg" aria-hidden="true">arrow_back</span>
+            <span>Back to Admin overview</span>
+          </Link>
+          <span className="font-label text-label-sm uppercase tracking-wider text-light-on-surface-variant dark:text-dark-on-surface-variant">
+            Section 4(1)(b) · Public authorities
+          </span>
+          <h1 className="font-display text-display-md-mobile md:text-display-lg text-light-on-surface dark:text-dark-on-surface text-balance">
+            Authorities &amp; departments
+          </h1>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => setShowCreate((v) => !v)}
+          className="inline-flex items-center gap-gutter-xs min-h-[44px] px-gutter-lg bg-electric-cobalt text-on-electric-cobalt font-label text-label-lg rounded-sm hover:opacity-90"
+        >
+          <span className="material-symbols-outlined text-label-lg" aria-hidden="true">{showCreate ? "close" : "add"}</span>
+          <span>{showCreate ? "Close form" : "New authority"}</span>
         </button>
-      </div>
-      <h1 className="mt-3 text-3xl font-bold text-navy">Authorities &amp; Departments</h1>
-      <p className="mt-1 text-slate-600">
-        Create, edit, and deactivate public authorities and their departments.
-      </p>
+      </header>
 
       {error && (
-        <p role="alert" className="mt-5 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+        <p role="alert" className="px-gutter-md py-gutter-sm bg-coral text-on-coral border border-light-outline-variant rounded-sm font-label text-label-md">
           {error}
         </p>
       )}
       {notice && (
-        <p role="status" className="mt-5 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">
+        <p role="status" className="px-gutter-md py-gutter-sm bg-acid-lime text-on-acid-lime border border-light-outline-variant rounded-sm font-label text-label-md">
           {notice}
         </p>
       )}
 
-      <section className="mt-7 grid gap-7 lg:grid-cols-2">
-        <Card>
-          <CardHeader><CardTitle>New Public Authority</CardTitle></CardHeader>
-          <CardContent>
-            <form onSubmit={createAuthority} className="space-y-4">
-              <label className="label">
-                Authority name
-                <Input className="mt-1" value={authForm.name} onChange={(e) => setAuthForm({ ...authForm, name: e.target.value })} required minLength={2} />
-              </label>
-              <label className="label">
-                Address
-                <Input className="mt-1" value={authForm.address} onChange={(e) => setAuthForm({ ...authForm, address: e.target.value })} />
-              </label>
-              <label className="label">
-                Subject tags (comma-separated)
-                <Input className="mt-1" value={authForm.subjectTags} onChange={(e) => setAuthForm({ ...authForm, subjectTags: e.target.value })} placeholder="taxation, customs, gst" />
-              </label>
-              <Button type="submit">Create authority</Button>
-            </form>
-          </CardContent>
-        </Card>
+      {showCreate && (
+        <section className="bg-light-surface-container-low dark:bg-dark-surface-container-low border-2 border-light-outline dark:border-dark-outline rounded-sm p-gutter-lg md:p-gutter-xl">
+          <h2 className="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface mb-gutter-md">
+            Create new public authority
+          </h2>
+          <form onSubmit={createAuthority} className="grid grid-cols-1 md:grid-cols-3 gap-gutter-md items-end">
+            <label className="flex flex-col gap-gutter-xs">
+              <span className="font-label text-label-md">Authority name</span>
+              <input
+                type="text"
+                required
+                minLength={2}
+                value={authForm.name}
+                onChange={(e) => setAuthForm({ ...authForm, name: e.target.value })}
+                placeholder="Public Works Department"
+                className="min-h-[44px] px-gutter-md bg-light-surface-container-low dark:bg-dark-surface-container-low border-2 border-light-outline-variant dark:border-dark-outline-variant rounded-sm font-body text-body-md focus:border-electric-cobalt focus:ring-0 focus:outline-none"
+              />
+            </label>
+            <label className="flex flex-col gap-gutter-xs">
+              <span className="font-label text-label-md">Address</span>
+              <input
+                type="text"
+                value={authForm.address}
+                onChange={(e) => setAuthForm({ ...authForm, address: e.target.value })}
+                placeholder="Ward 14 Civic Centre"
+                className="min-h-[44px] px-gutter-md bg-light-surface-container-low dark:bg-dark-surface-container-low border-2 border-light-outline-variant dark:border-dark-outline-variant rounded-sm font-body text-body-md focus:border-electric-cobalt focus:ring-0 focus:outline-none"
+              />
+            </label>
+            <label className="flex flex-col gap-gutter-xs">
+              <span className="font-label text-label-md">Subject tags (comma-separated)</span>
+              <input
+                type="text"
+                value={authForm.subjectTags}
+                onChange={(e) => setAuthForm({ ...authForm, subjectTags: e.target.value })}
+                placeholder="roads, tenders, bills"
+                className="min-h-[44px] px-gutter-md bg-light-surface-container-low dark:bg-dark-surface-container-low border-2 border-light-outline-variant dark:border-dark-outline-variant rounded-sm font-body text-body-md focus:border-electric-cobalt focus:ring-0 focus:outline-none"
+              />
+            </label>
+            <div className="md:col-span-3 flex justify-end">
+              <button
+                type="submit"
+                className="min-h-[44px] px-gutter-xl bg-electric-cobalt text-on-electric-cobalt font-label text-label-lg rounded-sm hover:opacity-90"
+              >
+                Create authority
+              </button>
+            </div>
+          </form>
+        </section>
+      )}
 
-        <Card>
-          <CardHeader><CardTitle>New Department</CardTitle></CardHeader>
-          <CardContent>
-            <form onSubmit={createDepartment} className="space-y-4">
-              <label className="label">
-                Public Authority
-                <select
-                  className="field"
-                  value={deptForm.authority}
-                  onChange={(e) => setDeptForm({ ...deptForm, authority: e.target.value })}
-                  required
+      {/* Master-Detail Layout */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-start">
+        {/* Left 5 Cols: Searchable Authority Tree */}
+        <section
+          className="lg:col-span-5 bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant rounded-sm p-gutter-lg flex flex-col gap-gutter-md"
+          aria-label="Authority tree"
+        >
+          <div className="relative flex items-center">
+            <span className="material-symbols-outlined absolute left-3 text-light-on-surface-variant pointer-events-none" aria-hidden="true">search</span>
+            <input
+              type="search"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Filter authorities..."
+              aria-label="Filter authorities"
+              className="min-h-[44px] w-full pl-10 pr-gutter-md py-gutter-sm bg-light-surface dark:bg-dark-surface border-2 border-light-outline-variant dark:border-dark-outline-variant rounded-sm font-body text-body-md focus:border-electric-cobalt focus:ring-0 focus:outline-none"
+            />
+          </div>
+
+          {filteredAuthorities.length === 0 ? (
+            <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant py-gutter-md">
+              No authorities found.
+            </p>
+          ) : (
+            <ul className="flex flex-col gap-gutter-xs">
+              {filteredAuthorities.map((auth) => {
+                const isSelected = selectedAuth?._id === auth._id;
+                const deptCount = departments.filter(
+                  (d) => String(d.authority?._id || d.authority) === String(auth._id)
+                ).length;
+                return (
+                  <li key={auth._id}>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedId(auth._id)}
+                      className={`w-full text-left p-gutter-md rounded-sm flex items-center justify-between gap-gutter-sm transition-colors duration-state-change ${
+                        isSelected
+                          ? "bg-cobalt-tint dark:bg-dark-surface-container-high text-on-cobalt-tint dark:text-dark-on-surface border-l-4 border-electric-cobalt"
+                          : "hover:bg-light-surface-container dark:hover:bg-dark-surface-container"
+                      }`}
+                    >
+                      <div className="min-w-0">
+                        <p className="font-headline text-headline-sm truncate">{auth.name}</p>
+                        <p className="font-mono text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                          {deptCount} {deptCount === 1 ? "department" : "departments"}
+                        </p>
+                      </div>
+                      <span
+                        className={`px-gutter-sm py-0.5 font-label text-label-sm rounded-sm shrink-0 ${
+                          auth.active
+                            ? "bg-acid-lime text-on-acid-lime"
+                            : "bg-coral text-on-coral"
+                        }`}
+                      >
+                        {auth.active ? "Active" : "Inactive"}
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </section>
+
+        {/* Right 7 Cols: Master-Detail Editor + Departments */}
+        <section
+          className="lg:col-span-7 flex flex-col gap-gutter-lg"
+          aria-label="Edit authority"
+        >
+          {selectedAuth ? (
+            <>
+              <div className="bg-light-surface-container-low dark:bg-dark-surface-container-low border-2 border-light-outline dark:border-dark-outline rounded-sm p-gutter-lg md:p-gutter-xl flex flex-col gap-gutter-lg">
+                <div className="flex flex-wrap items-center justify-between gap-gutter-md">
+                  <div>
+                    <span className="font-mono text-label-sm text-electric-cobalt dark:text-dark-primary">
+                      Public Authority
+                    </span>
+                    <h2 className="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">
+                      {selectedAuth.name}
+                    </h2>
+                  </div>
+                  <span
+                    className={`px-gutter-sm py-1 font-label text-label-sm rounded-sm ${
+                      selectedAuth.active ? "bg-acid-lime text-on-acid-lime" : "bg-coral text-on-coral"
+                    }`}
+                  >
+                    {selectedAuth.active ? "Active · Accepting RTIs" : "Inactive"}
+                  </span>
+                </div>
+
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    void updateAuthority(selectedAuth._id, {
+                      name: editAuth.name,
+                      address: editAuth.address,
+                      subjectTags: editAuth.subjectTags.split(",").map((t) => t.trim()).filter(Boolean),
+                    });
+                  }}
+                  className="flex flex-col gap-gutter-md"
                 >
-                  <option value="">Select authority</option>
-                  {authorities
-                    .filter((a) => a.active)
-                    .map((a) => (
-                      <option key={a._id} value={a._id}>
-                        {a.name}
-                      </option>
+                  <label className="flex flex-col gap-gutter-xs">
+                    <span className="font-label text-label-md">Official authority name</span>
+                    <input
+                      type="text"
+                      required
+                      minLength={2}
+                      value={editAuth.name}
+                      onChange={(e) => setEditAuth({ ...editAuth, name: e.target.value })}
+                      className="min-h-[44px] px-gutter-md bg-light-surface-container-low dark:bg-dark-surface-container-low border-2 border-light-outline-variant dark:border-dark-outline-variant rounded-sm font-body text-body-md focus:border-electric-cobalt focus:ring-0 focus:outline-none"
+                    />
+                  </label>
+                  <label className="flex flex-col gap-gutter-xs">
+                    <span className="font-label text-label-md">Address</span>
+                    <input
+                      type="text"
+                      value={editAuth.address}
+                      onChange={(e) => setEditAuth({ ...editAuth, address: e.target.value })}
+                      className="min-h-[44px] px-gutter-md bg-light-surface-container-low dark:bg-dark-surface-container-low border-2 border-light-outline-variant dark:border-dark-outline-variant rounded-sm font-body text-body-md focus:border-electric-cobalt focus:ring-0 focus:outline-none"
+                    />
+                  </label>
+                  <label className="flex flex-col gap-gutter-xs">
+                    <span className="font-label text-label-md">Subject tags</span>
+                    <input
+                      type="text"
+                      value={editAuth.subjectTags}
+                      onChange={(e) => setEditAuth({ ...editAuth, subjectTags: e.target.value })}
+                      className="min-h-[44px] px-gutter-md bg-light-surface-container-low dark:bg-dark-surface-container-low border-2 border-light-outline-variant dark:border-dark-outline-variant rounded-sm font-body text-body-md focus:border-electric-cobalt focus:ring-0 focus:outline-none"
+                    />
+                  </label>
+
+                  <div className="flex flex-wrap items-center justify-end gap-gutter-md pt-gutter-sm border-t border-light-outline-variant dark:border-dark-outline-variant">
+                    <button
+                      type="button"
+                      onClick={() => void updateAuthority(selectedAuth._id, { active: !selectedAuth.active })}
+                      className="min-h-[44px] px-gutter-lg border-2 border-light-outline dark:border-dark-outline font-label text-label-lg rounded-sm hover:bg-light-surface-container dark:hover:bg-dark-surface-container"
+                    >
+                      {selectedAuth.active ? "Deactivate" : "Reactivate"}
+                    </button>
+                    <button
+                      type="submit"
+                      className="min-h-[44px] px-gutter-xl bg-electric-cobalt text-on-electric-cobalt font-label text-label-lg rounded-sm hover:opacity-90"
+                    >
+                      Save changes
+                    </button>
+                  </div>
+                </form>
+              </div>
+
+              {/* Departments for Selected Authority */}
+              <div className="bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant rounded-sm p-gutter-lg flex flex-col gap-gutter-md">
+                <h3 className="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface">
+                  Departments ({selectedDepartments.length})
+                </h3>
+
+                {selectedDepartments.length > 0 && (
+                  <div className="divide-y divide-light-outline-variant dark:divide-dark-outline-variant">
+                    {selectedDepartments.map((dept) => (
+                      <DepartmentRow key={dept._id} dept={dept} onSave={updateDepartment} />
                     ))}
-                </select>
-              </label>
-              <label className="label">
-                Department name
-                <Input className="mt-1" value={deptForm.name} onChange={(e) => setDeptForm({ ...deptForm, name: e.target.value })} required minLength={2} />
-              </label>
-              <label className="label">
-                Description
-                <Input className="mt-1" value={deptForm.description} onChange={(e) => setDeptForm({ ...deptForm, description: e.target.value })} />
-              </label>
-              <Button type="submit">Create department</Button>
-            </form>
-          </CardContent>
-        </Card>
-      </section>
+                  </div>
+                )}
 
-      <section className="card mt-7 overflow-hidden">
-        <div className="border-b p-5">
-          <h2 className="font-bold text-navy">Public Authorities</h2>
-        </div>
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
-            <thead className="bg-slate-50 text-xs uppercase text-slate-500">
-              <tr>
-                <th className="p-4">Name</th>
-                <th className="p-4">Address</th>
-                <th className="p-4">Subject tags</th>
-                <th className="p-4">Status</th>
-                <th className="p-4">Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {authorities.map((auth) => (
-                <AuthorityRow key={auth._id} auth={auth} onSave={updateAuthority} />
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </section>
-
-      <section className="card mt-7 overflow-hidden">
-        <div className="border-b p-5">
-          <h2 className="font-bold text-navy">Departments</h2>
-        </div>
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
-            <thead className="bg-slate-50 text-xs uppercase text-slate-500">
-              <tr>
-                <th className="p-4">Authority</th>
-                <th className="p-4">Name</th>
-                <th className="p-4">Description</th>
-                <th className="p-4">Status</th>
-                <th className="p-4">Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {departments.map((dept) => (
-                <DepartmentRow key={dept._id} dept={dept} onSave={updateDepartment} />
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </section>
-    </main>
-  );
-}
-
-function AuthorityRow({ auth, onSave }) {
-  const [name, setName] = useState(auth.name);
-  const [address, setAddress] = useState(auth.address || "");
-  const [tags, setTags] = useState((auth.subjectTags || []).join(", "));
-
-  return (
-    <tr className="border-t">
-      <td className="p-4">
-        <input className="rounded border p-2" value={name} onChange={(e) => setName(e.target.value)} />
-      </td>
-      <td className="p-4">
-        <input className="rounded border p-2" value={address} onChange={(e) => setAddress(e.target.value)} />
-      </td>
-      <td className="p-4">
-        <input className="rounded border p-2" value={tags} onChange={(e) => setTags(e.target.value)} />
-      </td>
-      <td className="p-4">
-        <Badge variant={auth.active ? "default" : "secondary"}>
-          {auth.active ? "Active" : "Inactive"}
-        </Badge>
-      </td>
-      <td className="flex gap-2 p-4">
-        <Button
-          size="sm"
-          onClick={() =>
-            onSave(auth._id, {
-              name,
-              address,
-              subjectTags: tags.split(",").map((t) => t.trim()).filter(Boolean),
-            })
-          }
-        >
-          Save
-        </Button>
-        <Button
-          size="sm"
-          variant="secondary"
-          onClick={() => onSave(auth._id, { active: !auth.active })}
-        >
-          {auth.active ? "Deactivate" : "Reactivate"}
-        </Button>
-      </td>
-    </tr>
+                <form onSubmit={createDepartment} className="pt-gutter-md border-t border-light-outline-variant dark:border-dark-outline-variant grid grid-cols-1 sm:grid-cols-3 gap-gutter-sm items-end">
+                  <label className="flex flex-col gap-gutter-xs">
+                    <span className="font-label text-label-sm">New department name</span>
+                    <input
+                      type="text"
+                      required
+                      minLength={2}
+                      value={deptForm.name}
+                      onChange={(e) => setDeptForm({ ...deptForm, authority: selectedAuth._id, name: e.target.value })}
+                      placeholder="Ward 14 Engineering"
+                      className="min-h-[44px] px-gutter-sm bg-light-surface dark:bg-dark-surface border-2 border-light-outline-variant dark:border-dark-outline-variant rounded-sm font-body text-body-md focus:border-electric-cobalt focus:ring-0 focus:outline-none"
+                    />
+                  </label>
+                  <label className="flex flex-col gap-gutter-xs">
+                    <span className="font-label text-label-sm">Description</span>
+                    <input
+                      type="text"
+                      value={deptForm.description}
+                      onChange={(e) => setDeptForm({ ...deptForm, authority: selectedAuth._id, description: e.target.value })}
+                      placeholder="Roads and drainage"
+                      className="min-h-[44px] px-gutter-sm bg-light-surface dark:bg-dark-surface border-2 border-light-outline-variant dark:border-dark-outline-variant rounded-sm font-body text-body-md focus:border-electric-cobalt focus:ring-0 focus:outline-none"
+                    />
+                  </label>
+                  <button
+                    type="submit"
+                    className="min-h-[44px] px-gutter-md bg-electric-cobalt text-on-electric-cobalt font-label text-label-md rounded-sm hover:opacity-90"
+                  >
+                    Add department
+                  </button>
+                </form>
+              </div>
+            </>
+          ) : (
+            <div className="bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant rounded-sm p-gutter-xl">
+              <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                Select an authority or create a new one to manage departments.
+              </p>
+            </div>
+          )}
+        </section>
+      </div>
+    </div>
   );
 }
 
@@ -313,27 +455,47 @@ function DepartmentRow({ dept, onSave }) {
   const [description, setDescription] = useState(dept.description || "");
 
   return (
-    <tr className="border-t">
-      <td className="p-4 text-slate-600">{dept.authority?.name || "—"}</td>
-      <td className="p-4">
-        <input className="rounded border p-2" value={name} onChange={(e) => setName(e.target.value)} />
-      </td>
-      <td className="p-4">
-        <input className="rounded border p-2" value={description} onChange={(e) => setDescription(e.target.value)} />
-      </td>
-      <td className="p-4">
-        <Badge variant={dept.active ? "default" : "secondary"}>
+    <div className="py-gutter-md flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-sm">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-sm flex-1">
+        <input
+          type="text"
+          aria-label="Department name"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          className="min-h-[44px] px-gutter-sm bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant rounded-sm font-body text-body-md"
+        />
+        <input
+          type="text"
+          aria-label="Department description"
+          value={description}
+          onChange={(e) => setDescription(e.target.value)}
+          placeholder="Description"
+          className="min-h-[44px] px-gutter-sm bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant rounded-sm font-body text-body-md"
+        />
+      </div>
+      <div className="flex items-center gap-gutter-xs shrink-0">
+        <span
+          className={`px-gutter-sm py-0.5 font-label text-label-sm rounded-sm ${
+            dept.active ? "bg-acid-lime text-on-acid-lime" : "bg-coral text-on-coral"
+          }`}
+        >
           {dept.active ? "Active" : "Inactive"}
-        </Badge>
-      </td>
-      <td className="flex gap-2 p-4">
-        <Button size="sm" onClick={() => onSave(dept._id, { name, description })}>
+        </span>
+        <button
+          type="button"
+          onClick={() => void onSave(dept._id, { name, description })}
+          className="min-h-[44px] px-gutter-md border border-light-outline-variant dark:border-dark-outline-variant rounded-sm font-label text-label-md hover:border-light-outline"
+        >
           Save
-        </Button>
-        <Button size="sm" variant="secondary" onClick={() => onSave(dept._id, { active: !dept.active })}>
+        </button>
+        <button
+          type="button"
+          onClick={() => void onSave(dept._id, { active: !dept.active })}
+          className="min-h-[44px] px-gutter-md border border-light-outline-variant dark:border-dark-outline-variant rounded-sm font-label text-label-md hover:border-light-outline"
+        >
           {dept.active ? "Deactivate" : "Reactivate"}
-        </Button>
-      </td>
-    </tr>
+        </button>
+      </div>
+    </div>
   );
 }

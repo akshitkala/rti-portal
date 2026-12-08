@@ -58,6 +58,9 @@ export default function Portal({ user, initialData }) {
   const [notice, setNotice] = useState("");
   const [trackRef, setTrackRef] = useState("");
   const [trackFeedback, setTrackFeedback] = useState("Format: RTI-YYYY-123456");
+  const [reqSearch, setReqSearch] = useState("");
+  const [reqFilter, setReqFilter] = useState("all");
+  const [docSearch, setDocSearch] = useState("");
 
   // New request form state (SCR-008)
   const [subject, setSubject] = useState("");
@@ -652,104 +655,303 @@ export default function Portal({ user, initialData }) {
             )}
 
             {/* Appeals view */}
-            {urlView === "appeals" ? (
-              <section className="flex flex-col gap-gutter-md">
-                <h1 className="font-display text-display-md-mobile md:text-display-md text-light-on-surface dark:text-dark-on-surface">
-                  First Appeals
-                </h1>
-                {appeals.length === 0 ? (
-                  <div className="bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant rounded-sm p-gutter-xl">
-                    <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                      No First Appeals filed yet. Open any replied or overdue application to file a First Appeal.
-                    </p>
-                  </div>
-                ) : (
-                  <div className="grid gap-gutter-md">
-                    {appeals.map((ap) => (
-                      <article
-                        key={ap._id}
-                        className="bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant rounded-sm p-gutter-lg flex flex-col gap-gutter-sm"
-                      >
-                        <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
-                          <span className="font-mono text-mono-md text-electric-cobalt dark:text-dark-primary">
-                            {ap.reference}
-                          </span>
-                          <span className="px-gutter-sm py-0.5 bg-cobalt-tint text-on-cobalt-tint font-label text-label-sm rounded-sm">
-                            {statusLabel(ap.status, lang)}
-                          </span>
-                        </div>
-                        <p className="font-body text-body-md text-light-on-surface dark:text-dark-on-surface">
-                          {ap.grounds}
-                        </p>
-                      </article>
-                    ))}
-                  </div>
-                )}
-              </section>
-            ) : urlView === "documents" ? (
-              <section className="flex flex-col gap-gutter-md">
-                <h1 className="font-display text-display-md-mobile md:text-display-md text-light-on-surface dark:text-dark-on-surface">
-                  Case documents
-                </h1>
-                <div className="bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant rounded-sm divide-y divide-light-outline-variant dark:divide-dark-outline-variant">
-                  {apps.flatMap((a) =>
-                    (a.documents || []).map((doc, idx) => ({ app: a, doc, idx }))
-                  ).length === 0 ? (
-                    <p className="p-gutter-lg font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                      No supporting files or officer records uploaded yet.
-                    </p>
-                  ) : (
-                    apps.flatMap((a) =>
-                      (a.documents || []).map((doc, idx) => (
-                        <div
-                          key={`${a._id}-${doc._id || idx}`}
-                          className="p-gutter-md flex flex-wrap items-center justify-between gap-gutter-sm"
-                        >
-                          <div>
-                            <p className="font-label text-label-lg text-light-on-surface dark:text-dark-on-surface">
-                              {doc.originalName}
-                            </p>
-                            <p className="font-mono text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                              {a.reference} · {doc.source === "officer" ? "Officer record" : "Citizen file"}
+            {urlView === "appeals" ? (() => {
+              const appealedIds = new Set(appeals.map((ap) => String(ap.applicationId?._id || ap.applicationId || "")));
+              const eligibleApps = apps.filter((a) => a.appealEligibility?.eligible && !appealedIds.has(String(a._id)));
+              return (
+                <section className="flex flex-col gap-section">
+                  <header className="flex flex-wrap items-end justify-between gap-gutter-lg border-b border-light-outline-variant dark:border-dark-outline-variant pb-gutter-lg">
+                    <div className="flex flex-col gap-gutter-xs">
+                      <span className="font-label text-label-sm uppercase tracking-wider text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                        {lang === "hi" ? "धारा 19(1) · प्रथम अपील" : "Section 19(1) · First Appeals"}
+                      </span>
+                      <h1 className="font-display text-display-md-mobile md:text-display-lg text-light-on-surface dark:text-dark-on-surface text-balance">
+                        {lang === "hi" ? "प्रथम अपील और पात्रता" : "First Appeals & eligibility"}
+                      </h1>
+                    </div>
+                  </header>
+
+                  <div className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-start">
+                    <div className="lg:col-span-8 flex flex-col gap-gutter-lg">
+                      {eligibleApps.map((a) => (
+                        <article key={a._id} className="bg-coral border-2 border-light-outline rounded-sm p-gutter-lg md:p-gutter-xl flex flex-col gap-gutter-md">
+                          <div className="flex items-start justify-between gap-gutter-md">
+                            <div className="flex flex-col gap-gutter-xs">
+                              <span className="inline-flex items-center gap-1 self-start px-gutter-sm py-0.5 bg-light-outline text-light-surface font-label text-label-sm rounded-sm">
+                                <span className="material-symbols-outlined shrink-0 text-label-md" aria-hidden="true">warning</span>
+                                <span>{a.deadline?.deemedRefusal ? "Eligible now · Deemed refusal" : "Eligible for First Appeal"}</span>
+                              </span>
+                              <p className="font-mono text-mono-md tabular-nums text-on-coral">
+                                {a.reference} · {a.department || a.recommendedDepartment || "Authority"}
+                              </p>
+                              <h2 className="font-headline text-headline-md text-on-coral">{a.subject}</h2>
+                            </div>
+                          </div>
+                          <div className="flex flex-wrap items-center gap-gutter-md pt-gutter-xs">
+                            <button
+                              type="button"
+                              onClick={() => setSelected(a)}
+                              className="inline-flex items-center justify-center gap-gutter-xs min-h-[44px] px-gutter-lg py-gutter-sm bg-light-outline text-light-surface font-label text-label-lg rounded-sm hover:opacity-90"
+                            >
+                              <span>{lang === "hi" ? "प्रथम अपील दर्ज करें" : "File First Appeal now"}</span>
+                              <span className="material-symbols-outlined text-label-lg" aria-hidden="true">arrow_forward</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setSelected(a)}
+                              className="inline-flex items-center min-h-[44px] px-gutter-sm font-label text-label-md text-on-coral underline"
+                            >
+                              Inspect original request
+                            </button>
+                          </div>
+                        </article>
+                      ))}
+
+                      <section className="flex flex-col gap-gutter-md" aria-labelledby="active-appeals-heading">
+                        <h2 id="active-appeals-heading" className="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">
+                          {lang === "hi" ? "दाखिल की गई अपीलें" : "Submitted appeals"}
+                        </h2>
+                        {appeals.length === 0 ? (
+                          <div className="bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant rounded-sm p-gutter-xl">
+                            <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                              No First Appeals filed yet. Open any replied or overdue application to file a First Appeal.
                             </p>
                           </div>
-                          {(doc._id || doc.gridfsId) && (
-                            <a
-                              href={`/api/applications/${a._id}/documents/${doc._id || doc.gridfsId}`}
-                              className="inline-flex items-center gap-1 min-h-[44px] px-gutter-md font-label text-label-md text-electric-cobalt dark:text-dark-primary hover:underline"
-                            >
-                              <span>Download</span>
-                              <span className="material-symbols-outlined text-label-md" aria-hidden="true">download</span>
-                            </a>
-                          )}
-                        </div>
-                      ))
-                    )
-                  )}
-                </div>
-              </section>
-            ) : (
-              /* Compact Request List (shown in both journey & list views) */
-              <section id="all-requests" aria-labelledby="requests-list-heading" className="flex flex-col gap-gutter-md">
-                <div className="flex flex-wrap items-baseline justify-between gap-gutter-md">
-                  <div className="flex items-center gap-gutter-sm">
-                    <h2 id="requests-list-heading" className="font-headline text-headline-lg-mobile md:text-headline-lg text-light-on-surface dark:text-dark-on-surface">
-                      All requests
-                    </h2>
-                    <span className="px-gutter-sm py-0.5 bg-light-surface-container dark:bg-dark-surface-container font-mono text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant rounded-sm">
-                      {apps.length}
-                    </span>
-                  </div>
-                  <Link
-                    href="/dashboard/citizen?view=new"
-                    className="inline-flex items-center gap-1 min-h-[44px] font-label text-label-lg text-electric-cobalt dark:text-acid-lime hover:underline"
-                  >
-                    <span>File another request</span>
-                    <span className="material-symbols-outlined text-label-lg" aria-hidden="true">add</span>
-                  </Link>
-                </div>
+                        ) : (
+                          <div className="grid gap-gutter-md">
+                            {appeals.map((ap) => (
+                              <article
+                                key={ap._id}
+                                className="bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant rounded-sm p-gutter-lg md:p-gutter-xl flex flex-col gap-gutter-md"
+                              >
+                                <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
+                                  <div className="flex flex-wrap items-center gap-gutter-sm">
+                                    <span className="inline-flex items-center gap-1 px-gutter-sm py-0.5 bg-acid-lime text-on-acid-lime font-label text-label-sm rounded-sm">
+                                      <span className="material-symbols-outlined shrink-0 text-label-md" aria-hidden="true">gavel</span>
+                                      <span>{statusLabel(ap.status, lang)}</span>
+                                    </span>
+                                    <span className="font-mono text-mono-md text-electric-cobalt dark:text-dark-primary">
+                                      {ap.reference}
+                                    </span>
+                                  </div>
+                                  {ap.hearingDate && (
+                                    <span className="font-mono text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                                      Hearing: {formatDateLocale(ap.hearingDate, lang)}
+                                    </span>
+                                  )}
+                                </div>
+                                <p className="font-body text-body-md text-light-on-surface dark:text-dark-on-surface">
+                                  {ap.grounds}
+                                </p>
+                                {ap.decisionOrder && (
+                                  <p className="p-gutter-sm bg-lime-tint text-on-lime-tint border border-light-outline-variant rounded-sm font-body text-body-md">
+                                    {ap.decisionOrder}
+                                  </p>
+                                )}
+                              </article>
+                            ))}
+                          </div>
+                        )}
+                      </section>
+                    </div>
 
-                <div className="bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant rounded-sm overflow-x-auto">
+                    <aside className="lg:col-span-4 flex flex-col gap-gutter-md" aria-label="First Appeal rules">
+                      <div className="bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant rounded-sm p-gutter-lg flex flex-col gap-gutter-md">
+                        <h2 className="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface">
+                          {lang === "hi" ? "आप कब अपील कर सकते हैं?" : "When can you appeal?"}
+                        </h2>
+                        <ul className="flex flex-col gap-gutter-sm font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                          <li>• No reply received after 30 days (deemed refusal).</li>
+                          <li>• Incomplete, misleading, or wrongly denied records.</li>
+                          <li>• Must be filed within 30 days of the reply or deadline.</li>
+                          <li>• Zero application fee for First Appeals.</li>
+                        </ul>
+                      </div>
+                    </aside>
+                  </div>
+                </section>
+              );
+            })() : urlView === "documents" ? (() => {
+              const allDocs = apps.flatMap((a) => (a.documents || []).map((doc, idx) => ({ app: a, doc, idx })));
+              const q = docSearch.trim().toLowerCase();
+              const filteredDocs = q
+                ? allDocs.filter(({ app: a, doc }) =>
+                    `${doc.originalName || ""} ${a.reference || ""} ${a.subject || ""}`.toLowerCase().includes(q)
+                  )
+                : allDocs;
+              return (
+                <section className="flex flex-col gap-section">
+                  <header className="flex flex-wrap items-end justify-between gap-gutter-lg border-b border-light-outline-variant dark:border-dark-outline-variant pb-gutter-lg">
+                    <div className="flex flex-col gap-gutter-xs">
+                      <span className="font-label text-label-sm uppercase tracking-wider text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                        {lang === "hi" ? "जारी किए गए रिकॉर्ड और रसीदें" : "Disclosed records & filing receipts"}
+                      </span>
+                      <h1 className="font-display text-display-md-mobile md:text-display-lg text-light-on-surface dark:text-dark-on-surface">
+                        {lang === "hi" ? "दस्तावेज़" : "Documents"}
+                      </h1>
+                    </div>
+                    <div className="relative flex items-center w-full sm:w-80">
+                      <span className="material-symbols-outlined absolute left-3 text-light-on-surface-variant pointer-events-none" aria-hidden="true">search</span>
+                      <input
+                        type="search"
+                        value={docSearch}
+                        onChange={(e) => setDocSearch(e.target.value)}
+                        placeholder="Search documents or case ID..."
+                        aria-label="Search documents"
+                        className="min-h-[44px] w-full pl-10 pr-gutter-md py-gutter-sm bg-light-surface-container-low dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface border-2 border-light-outline-variant dark:border-dark-outline-variant rounded-sm font-body text-body-md focus:border-electric-cobalt focus:ring-0 focus:outline-none"
+                      />
+                    </div>
+                  </header>
+
+                  <div className="bg-light-surface-container-low dark:bg-dark-surface-container-low border-2 border-light-outline dark:border-dark-outline rounded-sm overflow-x-auto">
+                    {filteredDocs.length === 0 ? (
+                      <p className="p-gutter-lg font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                        {allDocs.length === 0
+                          ? "No supporting files or officer records uploaded yet."
+                          : "No documents match your search."}
+                      </p>
+                    ) : (
+                      <table className="w-full text-left border-collapse min-w-[600px]">
+                        <thead>
+                          <tr className="border-b-2 border-light-outline dark:border-dark-outline bg-light-surface-container dark:bg-dark-surface-container">
+                            <th className="py-gutter-md px-gutter-lg font-label text-label-sm uppercase tracking-wider text-light-on-surface-variant dark:text-dark-on-surface-variant">Document</th>
+                            <th className="py-gutter-md px-gutter-lg font-label text-label-sm uppercase tracking-wider text-light-on-surface-variant dark:text-dark-on-surface-variant">Case Reference</th>
+                            <th className="py-gutter-md px-gutter-lg font-label text-label-sm uppercase tracking-wider text-light-on-surface-variant dark:text-dark-on-surface-variant">Source</th>
+                            <th className="py-gutter-md px-gutter-lg font-label text-label-sm uppercase tracking-wider text-light-on-surface-variant dark:text-dark-on-surface-variant text-right">Action</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-light-outline-variant dark:divide-dark-outline-variant">
+                          {filteredDocs.map(({ app: a, doc, idx }) => (
+                            <tr key={`${a._id}-${doc._id || idx}`} className="hover:bg-light-surface dark:hover:bg-dark-surface">
+                              <td className="py-gutter-md px-gutter-lg">
+                                <div className="flex items-center gap-gutter-sm">
+                                  <span className="material-symbols-outlined text-electric-cobalt dark:text-dark-primary shrink-0" aria-hidden="true">
+                                    {doc.source === "officer" ? "picture_as_pdf" : "receipt_long"}
+                                  </span>
+                                  <span className="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface">
+                                    {doc.originalName}
+                                  </span>
+                                </div>
+                              </td>
+                              <td className="py-gutter-md px-gutter-lg font-mono text-mono-md tabular-nums text-electric-cobalt dark:text-dark-primary whitespace-nowrap">
+                                {a.reference}
+                              </td>
+                              <td className="py-gutter-md px-gutter-lg font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                                {doc.source === "officer" ? "Officer record" : "Citizen file"}
+                              </td>
+                              <td className="py-gutter-md px-gutter-lg text-right">
+                                {(doc._id || doc.gridfsId) && (
+                                  <a
+                                    href={`/api/applications/${a._id}/documents/${doc._id || doc.gridfsId}`}
+                                    className="inline-flex items-center gap-1 min-h-[44px] px-gutter-md bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant rounded-sm font-label text-label-md hover:border-light-outline"
+                                  >
+                                    <span className="material-symbols-outlined text-label-md" aria-hidden="true">download</span>
+                                    <span>Download</span>
+                                  </a>
+                                )}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    )}
+                  </div>
+                </section>
+              );
+            })() : (() => {
+              const bucketOf = (a) => {
+                if (a.status === "closed") return "closed";
+                if (a.deadline?.deemedRefusal || a.appealEligibility?.eligible) return "overdue";
+                if (a.officialResponse?.body || a.status === "approved" || a.status === "response_published") return "reply";
+                return "review";
+              };
+              const counts = { all: apps.length, review: 0, reply: 0, overdue: 0, closed: 0 };
+              apps.forEach((a) => { counts[bucketOf(a)] += 1; });
+              const q = reqSearch.trim().toLowerCase();
+              const visibleApps = urlView === "list"
+                ? apps.filter((a) => {
+                    if (reqFilter !== "all" && bucketOf(a) !== reqFilter) return false;
+                    if (!q) return true;
+                    return `${a.reference || ""} ${a.subject || ""} ${a.department || ""} ${a.recommendedDepartment || ""}`.toLowerCase().includes(q);
+                  })
+                : apps;
+              const filterTabs = [
+                { key: "all", label: `All (${counts.all})` },
+                { key: "review", label: `Under review (${counts.review})` },
+                { key: "reply", label: `Reply ready (${counts.reply})` },
+                { key: "overdue", label: `Appeal eligible (${counts.overdue})` },
+                { key: "closed", label: `Closed (${counts.closed})` },
+              ];
+              return (
+              /* Compact Request List (journey) or Full Archive Table (list) */
+              <section id="all-requests" aria-labelledby="requests-list-heading" className="flex flex-col gap-gutter-md">
+                {urlView === "list" ? (
+                  <>
+                    <header className="flex flex-wrap items-end justify-between gap-gutter-lg border-b border-light-outline-variant dark:border-dark-outline-variant pb-gutter-lg">
+                      <div className="flex flex-col gap-gutter-xs">
+                        <span className="font-label text-label-sm uppercase tracking-wider text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                          Citizen archive · {apps.length} total filings
+                        </span>
+                        <h1 id="requests-list-heading" className="font-display text-display-md-mobile md:text-display-lg text-light-on-surface dark:text-dark-on-surface">
+                          All requests
+                        </h1>
+                      </div>
+                      <div className="relative flex items-center w-full sm:w-72">
+                        <span className="material-symbols-outlined absolute left-3 text-light-on-surface-variant pointer-events-none" aria-hidden="true">search</span>
+                        <input
+                          type="search"
+                          value={reqSearch}
+                          onChange={(e) => setReqSearch(e.target.value)}
+                          placeholder="Search reference or subject..."
+                          aria-label="Search requests"
+                          className="min-h-[44px] w-full pl-10 pr-gutter-md py-gutter-sm bg-light-surface-container-low dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface border-2 border-light-outline-variant dark:border-dark-outline-variant rounded-sm font-body text-body-md focus:border-electric-cobalt focus:ring-0 focus:outline-none"
+                        />
+                      </div>
+                    </header>
+
+                    <div className="flex flex-wrap items-center justify-between gap-gutter-md">
+                      <div className="flex flex-wrap items-center gap-gutter-xs" role="group" aria-label="Filter by status">
+                        {filterTabs.map((tab) => (
+                          <button
+                            key={tab.key}
+                            type="button"
+                            onClick={() => setReqFilter(tab.key)}
+                            className={`min-h-[44px] px-gutter-md font-label text-label-md rounded-sm ${
+                              reqFilter === tab.key
+                                ? "bg-light-outline text-light-surface dark:bg-dark-outline dark:text-dark-surface"
+                                : "bg-light-surface-container-low dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant hover:border-light-outline"
+                            }`}
+                          >
+                            {tab.label}
+                          </button>
+                        ))}
+                      </div>
+                      <p className="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                        Showing {visibleApps.length} {visibleApps.length === 1 ? "request" : "requests"}
+                      </p>
+                    </div>
+                  </>
+                ) : (
+                  <div className="flex flex-wrap items-baseline justify-between gap-gutter-md">
+                    <div className="flex items-center gap-gutter-sm">
+                      <h2 id="requests-list-heading" className="font-headline text-headline-lg-mobile md:text-headline-lg text-light-on-surface dark:text-dark-on-surface">
+                        All requests
+                      </h2>
+                      <span className="px-gutter-sm py-0.5 bg-light-surface-container dark:bg-dark-surface-container font-mono text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant rounded-sm">
+                        {apps.length}
+                      </span>
+                    </div>
+                    <Link
+                      href="/dashboard/citizen?view=new"
+                      className="inline-flex items-center gap-1 min-h-[44px] font-label text-label-lg text-electric-cobalt dark:text-acid-lime hover:underline"
+                    >
+                      <span>File another request</span>
+                      <span className="material-symbols-outlined text-label-lg" aria-hidden="true">add</span>
+                    </Link>
+                  </div>
+                )}
+
+                <div className="bg-light-surface-container-low dark:bg-dark-surface-container-low border-2 border-light-outline dark:border-dark-outline rounded-sm overflow-x-auto">
                   <table className="w-full text-left border-collapse min-w-[640px]">
                     <thead>
                       <tr className="border-b-2 border-light-outline dark:border-dark-outline bg-light-surface-container dark:bg-dark-surface-container">
@@ -768,7 +970,7 @@ export default function Portal({ user, initialData }) {
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-light-outline-variant dark:divide-dark-outline-variant">
-                      {apps.map((a) => {
+                      {visibleApps.map((a) => {
                         const timing = computeCaseTiming(a);
                         return (
                           <tr
@@ -810,7 +1012,8 @@ export default function Portal({ user, initialData }) {
                   </table>
                 </div>
               </section>
-            )}
+              );
+            })()}
           </>
         )}
       </div>
@@ -1471,14 +1674,23 @@ function OfficerDeskView({
   const [tpConsent, setTpConsent] = useState(false);
 
   const filteredApps = useMemo(() => {
-    if (scope === "urgent") return apps.filter((a) => a.lifeOrLiberty?.requested || a.deadline?.deemedRefusal);
+    if (scope === "urgent") {
+      return apps.filter((a) => {
+        if (a.status === "closed" || a.deadline?.completed) return false;
+        const timing = computeCaseTiming(a);
+        return Boolean(a.lifeOrLiberty?.requested || a.deadline?.deemedRefusal || timing.remainingDays <= 14);
+      });
+    }
     if (scope === "paused") return apps.filter((a) => a.deadline?.isPaused);
     if (scope === "transferred") return apps.filter((a) => Boolean(a.transfer?.transferredAt));
     if (scope === "closed") return apps.filter((a) => a.status === "closed" || a.status === "response_published");
     return apps;
   }, [apps, scope]);
 
-  const active = selected || filteredApps[0] || apps[0] || null;
+  const active =
+    (selected && filteredApps.some((a) => a._id === selected._id) ? selected : null) ||
+    filteredApps[0] ||
+    null;
 
   useEffect(() => {
     if (active) {
@@ -1501,11 +1713,34 @@ function OfficerDeskView({
       <div className="flex-1 min-w-0 w-full flex flex-col gap-gutter-xl">
         {/* Top Utility Bar */}
         <div className="flex flex-wrap items-center justify-between gap-gutter-md pb-gutter-md border-b border-light-outline-variant dark:border-dark-outline-variant">
-          <div className="inline-flex items-center gap-gutter-sm px-gutter-sm py-1 bg-light-surface-container dark:bg-dark-surface-container rounded-sm">
-            <span className="material-symbols-outlined text-label-lg" aria-hidden="true">info</span>
-            <span className="font-label text-label-md">
-              PIO Workbench · {filteredApps.length} cases in view
+          <div className="flex flex-col gap-gutter-xs">
+            <span className={`font-label text-label-sm uppercase tracking-wider ${scope === "urgent" ? "text-on-coral" : "text-light-on-surface-variant dark:text-dark-on-surface-variant"}`}>
+              {scope === "urgent"
+                ? "Priority statutory deadlines"
+                : scope === "paused"
+                  ? "Statutory clock tolled · Section 7(3) & Section 11"
+                  : scope === "transferred"
+                    ? "Section 6(3) inter-authority transfers"
+                    : scope === "closed"
+                      ? "Completed & archived cases"
+                      : "PIO Workbench"}
             </span>
+            <div className="flex flex-wrap items-center gap-gutter-sm">
+              <h1 className="font-display text-display-md-mobile md:text-display-md text-light-on-surface dark:text-dark-on-surface">
+                {scope === "urgent"
+                  ? "Urgent queue"
+                  : scope === "paused"
+                    ? "Paused cases"
+                    : scope === "transferred"
+                      ? "Transferred cases"
+                      : scope === "closed"
+                        ? "Closed cases"
+                        : "My queue"}
+              </h1>
+              <span className={`inline-flex items-center gap-1 px-gutter-sm py-0.5 font-label text-label-sm rounded-sm ${scope === "urgent" ? "bg-coral text-on-coral" : "bg-light-surface-container dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface"}`}>
+                {filteredApps.length} {filteredApps.length === 1 ? "case" : "cases"}
+              </span>
+            </div>
           </div>
 
           <button

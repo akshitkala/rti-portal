@@ -4,9 +4,23 @@ import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useLang } from "@/components/language-switcher";
-import { AuthModalTrigger } from "@/components/auth-modal";
+import { AuthModalTrigger, useAuthSession } from "@/components/auth-modal";
+import { WorkspaceShell } from "@/components/workspace-shell";
 import { CaseLine, computeCaseTiming } from "@/components/case-line";
 import { formatDateLocale, statusLabel } from "@/lib/i18n";
+
+function sampleDueAt() {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: "Asia/Kolkata",
+    year: "numeric",
+    month: "numeric",
+    day: "numeric",
+  }).formatToParts(new Date());
+  const date = Object.fromEntries(parts.map(({ type, value }) => [type, value]));
+
+  // Day 30 is the end of the 11th calendar day after Day 18; ceil() still shows 12 days left.
+  return new Date(Date.UTC(Number(date.year), Number(date.month) - 1, Number(date.day) + 11, 18, 29, 59, 999));
+}
 
 const SAMPLE_CASE = {
   reference: "RTI-2026-041892",
@@ -16,7 +30,7 @@ const SAMPLE_CASE = {
   createdAt: new Date(Date.now() - 18 * 86400000).toISOString(),
   deadline: {
     days: 30,
-    dueAt: new Date(Date.now() + 12 * 86400000).toISOString(),
+    dueAt: sampleDueAt().toISOString(),
     completed: false,
     deemedRefusal: false,
   },
@@ -25,6 +39,8 @@ const SAMPLE_CASE = {
 
 function TrackContent() {
   const { lang, setLang } = useLang();
+  const auth = useAuthSession();
+  const user = auth?.user;
   const searchParams = useSearchParams();
   const initialRef = searchParams?.get("ref") || "";
 
@@ -100,16 +116,182 @@ function TrackContent() {
   }, [initialRef]);
 
   const timing = computeCaseTiming(record);
+  const isHi = lang === "hi";
+  const statusText = record.officialResponse?.body
+    ? record.officialResponse.body
+    : record.isSample
+      ? isHi
+        ? "अभी अंतिम जवाब अपलोड नहीं हुआ है। जन सूचना अधिकारी आर. के. वर्मा (लोक निर्माण वार्ड 14) ने दिन 18 को लेखा विभाग से ठेकेदार बही मँगवाई है।"
+        : "No final reply uploaded yet. PIO R. K. Verma (PWD Ward 14) requested the contractor ledger from Accounts on Day 18."
+      : isHi
+        ? "आवेदन वर्तमान में संबंधित जन सूचना अधिकारी के पास विचाराधीन है।"
+        : "Application is currently with the assigned Public Information Officer.";
+
+  const mainContent = (
+    <div className="flex-1 min-w-0 px-gutter-md md:px-gutter-xl py-gutter-lg md:py-gutter-xl max-w-6xl mx-auto w-full flex flex-col gap-gutter-lg md:gap-section">
+      <header className="flex flex-col gap-gutter-md md:border-b md:border-light-outline-variant md:dark:border-dark-outline-variant md:pb-gutter-lg">
+        <div className="hidden md:flex flex-col gap-gutter-xs">
+          <span className="font-label text-label-sm uppercase tracking-wider text-light-on-surface-variant dark:text-dark-on-surface-variant">
+            {isHi ? "सार्वजनिक स्थिति खोज" : "Public status lookup"}
+          </span>
+          <h1 className="font-display text-display-lg text-light-on-surface dark:text-dark-on-surface text-balance">
+            {isHi ? "संदर्भ संख्या से ट्रैक करें" : "Track by reference number"}
+          </h1>
+        </div>
+
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            void lookup(refInput);
+          }}
+          className="flex flex-col gap-gutter-xs max-w-2xl"
+          role="search"
+        >
+          <label className="flex flex-col gap-gutter-xs">
+            <span className="md:hidden font-label text-label-md text-light-on-surface dark:text-dark-on-surface">
+              {isHi ? "RTI संदर्भ संख्या ट्रैक करें" : "Track RTI reference number"}
+            </span>
+            <div className="flex flex-wrap sm:flex-nowrap items-center gap-gutter-xs md:gap-gutter-md">
+              <div className="relative flex-1 min-w-[200px] flex items-center">
+                <span
+                  className="material-symbols-outlined absolute left-3 text-light-on-surface-variant pointer-events-none"
+                  aria-hidden="true"
+                >
+                  search
+                </span>
+                <input
+                  type="text"
+                  value={refInput}
+                  onChange={(e) => setRefInput(e.target.value)}
+                  placeholder="RTI-2026-041892"
+                  aria-label="RTI reference number"
+                  className="min-h-[44px] w-full pl-10 pr-gutter-sm py-gutter-sm bg-light-surface-container-low dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface border-2 border-light-outline-variant dark:border-dark-outline-variant rounded-sm font-mono text-mono-md tabular-nums focus:border-electric-cobalt focus:ring-0 focus:outline-none"
+                />
+              </div>
+              <button
+                type="submit"
+                disabled={loading}
+                className="min-h-[44px] px-gutter-md md:px-gutter-xl bg-electric-cobalt text-on-electric-cobalt font-label text-label-lg rounded-sm shrink-0 hover:opacity-90 disabled:opacity-60"
+              >
+                <span className="md:hidden">{loading ? "..." : isHi ? "जाँचें" : "Check"}</span>
+                <span className="hidden md:inline">{loading ? (isHi ? "खोज रहे हैं..." : "Looking up...") : (isHi ? "आवेदन खोजें" : "Look up case")}</span>
+              </button>
+            </div>
+          </label>
+          {error && <p role="alert" className="font-label text-label-sm text-on-coral">{error}</p>}
+        </form>
+      </header>
+
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-start">
+        <article className="lg:col-span-8 bg-light-surface-container-low dark:bg-dark-surface-container-low border-2 border-light-outline dark:border-dark-outline rounded-sm p-gutter-lg md:p-gutter-xl flex flex-col gap-gutter-lg">
+          <div className="flex items-start justify-between gap-gutter-sm">
+            <div className="flex flex-col gap-gutter-xs">
+              <div className="flex flex-wrap items-center gap-gutter-sm">
+                <span className="inline-flex items-center gap-1 self-start px-gutter-sm py-0.5 bg-acid-lime text-on-acid-lime font-label text-label-sm rounded-sm whitespace-nowrap shrink-0">
+                  <span className="material-symbols-outlined shrink-0 text-label-md" aria-hidden="true">
+                    schedule
+                  </span>
+                  <span>{statusLabel(record.status, lang)}</span>
+                </span>
+                <p className="font-mono text-mono-md tabular-nums text-electric-cobalt dark:text-dark-primary">
+                  {record.reference}
+                </p>
+              </div>
+              <h2 className="font-headline text-headline-lg-mobile md:text-headline-lg text-light-on-surface dark:text-dark-on-surface text-balance">
+                {lang === "hi" && record.isSample
+                  ? "स्टेशन रोड मरम्मत के बिल और भुगतान विवरण"
+                  : record.subject}
+              </h2>
+            </div>
+            <div className="text-right shrink-0">
+              <span className="font-display text-display-md-mobile md:text-display-md tabular-nums text-light-on-surface dark:text-dark-on-surface leading-none">
+                {timing.remainingDays}
+              </span>
+              <p className="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                {isHi ? "दिन शेष" : "days left"}
+              </p>
+            </div>
+          </div>
+
+          <CaseLine app={record} />
+
+          <div className="p-gutter-md md:p-gutter-lg bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant rounded-sm flex flex-col gap-gutter-xs">
+            <p className="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              {isHi ? "अधिकारी जवाब स्थिति" : "Officer response status"}
+            </p>
+            <p className="font-body text-body-md text-light-on-surface dark:text-dark-on-surface text-pretty">
+              {statusText}
+            </p>
+          </div>
+
+          <dl className="border-t border-light-outline-variant dark:border-dark-outline-variant pt-gutter-md grid grid-cols-1 sm:grid-cols-2 gap-gutter-sm">
+            <div className="flex items-baseline justify-between gap-gutter-sm">
+              <dt className="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                {isHi ? "लोक प्राधिकरण" : "Public Authority"}
+              </dt>
+              <dd className="font-body text-body-md text-light-on-surface dark:text-dark-on-surface text-right">
+                {record.department}
+              </dd>
+            </div>
+            <div className="flex items-baseline justify-between gap-gutter-sm">
+              <dt className="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                {isHi ? "अंतिम तिथि" : "Due date"}
+              </dt>
+              <dd className="font-body text-body-md text-light-on-surface dark:text-dark-on-surface text-right">
+                {formatDateLocale(timing.due, lang)}
+              </dd>
+            </div>
+          </dl>
+        </article>
+
+        <aside className="lg:col-span-4 flex flex-col gap-gutter-md" aria-label="Next step">
+          <div className="bg-coral border border-light-outline-variant rounded-sm p-gutter-lg flex flex-col gap-gutter-sm">
+            <div className="flex items-center gap-gutter-xs">
+              <span className="material-symbols-outlined shrink-0 text-on-coral" aria-hidden="true">
+                gavel
+              </span>
+              <h2 className="font-headline text-headline-sm text-on-coral">
+                {isHi ? "आपका अगला कदम" : "Your next step"}
+              </h2>
+            </div>
+            <p className="font-body text-body-md text-on-coral text-pretty">
+              {isHi
+                ? "दिन 30 तक प्रतीक्षा करें। यदि जवाब नहीं आता है, तो प्रथम अपील विंडो अपने-आप खुल जाएगी—बिना किसी अतिरिक्त शुल्क के।"
+                : "Deemed refusal opens your 30-day First Appeal window automatically if no reply arrives by Day 30—at zero extra fee."}
+            </p>
+            {user ? (
+              <Link
+                href="/dashboard/citizen?view=list"
+                className="inline-flex items-center justify-center min-h-[44px] px-gutter-md py-gutter-sm bg-light-outline text-light-surface font-label text-label-lg rounded-sm self-start"
+              >
+                {isHi ? "पूरे आवेदन देखें" : "Open my cases"}
+              </Link>
+            ) : (
+              <AuthModalTrigger
+                mode="login"
+                className="inline-flex items-center justify-center min-h-[44px] px-gutter-md py-gutter-sm bg-light-outline text-light-surface font-label text-label-lg rounded-sm self-start"
+              >
+                <span>{isHi ? "अलर्ट के लिए साइन इन करें" : "Sign in for alerts"}</span>
+              </AuthModalTrigger>
+            )}
+          </div>
+        </aside>
+      </div>
+    </div>
+  );
+
+  if (user) {
+    return <WorkspaceShell user={user}>{mainContent}</WorkspaceShell>;
+  }
 
   return (
-    <div className="min-h-screen flex flex-col justify-between max-w-[460px] mx-auto bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-body">
-      {/* Compact Mobile Header */}
-      <header className="px-gutter-md py-gutter-sm bg-light-surface-container-low dark:bg-dark-surface-container-low border-b border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-between gap-gutter-sm">
+    <div className="min-h-screen flex flex-col justify-between bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-body">
+      <header className="w-full max-w-6xl mx-auto px-gutter-md md:px-gutter-xl py-gutter-sm md:py-gutter-md bg-light-surface-container-low dark:bg-dark-surface-container-low border-b border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-between gap-gutter-sm">
         <Link
           href="/"
-          className="flex items-center gap-gutter-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electric-cobalt rounded-sm"
+          className="flex items-center gap-gutter-xs sm:gap-gutter-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electric-cobalt rounded-sm"
         >
-          <span className="inline-flex items-center justify-center w-8 h-8 bg-electric-cobalt text-on-electric-cobalt font-display text-headline-sm rounded-sm">
+          <span className="inline-flex items-center justify-center w-8 h-8 md:w-9 md:h-9 bg-electric-cobalt text-on-electric-cobalt font-display text-headline-sm rounded-sm">
             R
           </span>
           <span className="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface">
@@ -117,7 +299,7 @@ function TrackContent() {
           </span>
         </Link>
 
-        <div className="flex items-center gap-gutter-xs">
+        <div className="flex items-center gap-gutter-xs sm:gap-gutter-sm">
           <button
             type="button"
             onClick={() => setLang(lang === "en" ? "hi" : "en")}
@@ -143,124 +325,9 @@ function TrackContent() {
         </div>
       </header>
 
-      {/* Main Mobile Tracking Flow */}
-      <main className="flex-1 px-gutter-md py-gutter-lg flex flex-col gap-gutter-lg">
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            void lookup(refInput);
-          }}
-          className="flex flex-col gap-gutter-xs"
-          role="search"
-        >
-          <label className="flex flex-col gap-gutter-xs">
-            <span className="font-label text-label-md text-light-on-surface dark:text-dark-on-surface">
-              Track RTI reference number
-            </span>
-            <div className="flex items-center gap-gutter-xs">
-              <div className="relative flex-1 flex items-center">
-                <span
-                  className="material-symbols-outlined absolute left-3 text-light-on-surface-variant pointer-events-none"
-                  aria-hidden="true"
-                >
-                  search
-                </span>
-                <input
-                  type="text"
-                  value={refInput}
-                  onChange={(e) => setRefInput(e.target.value)}
-                  placeholder="RTI-2026-041892"
-                  className="min-h-[44px] w-full pl-10 pr-gutter-sm py-gutter-sm bg-light-surface-container-low dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface border-2 border-light-outline-variant dark:border-dark-outline-variant rounded-sm font-mono text-mono-md tabular-nums focus:border-electric-cobalt focus:ring-0 focus:outline-none"
-                />
-              </div>
-              <button
-                type="submit"
-                disabled={loading}
-                className="min-h-[44px] px-gutter-md bg-electric-cobalt text-on-electric-cobalt font-label text-label-lg rounded-sm shrink-0 hover:opacity-90 disabled:opacity-60"
-              >
-                <span>{loading ? "..." : "Check"}</span>
-              </button>
-            </div>
-          </label>
-          {error && <p className="font-label text-label-sm text-on-coral">{error}</p>}
-        </form>
+      <main className="flex-1 flex flex-col">{mainContent}</main>
 
-        {/* Featured Tracking Card with Case Line */}
-        <article className="bg-light-surface-container-low dark:bg-dark-surface-container-low border-2 border-light-outline dark:border-dark-outline rounded-sm p-gutter-lg flex flex-col gap-gutter-lg">
-          <div className="flex items-start justify-between gap-gutter-sm">
-            <div className="flex flex-col gap-gutter-xs">
-              <span className="inline-flex items-center gap-1 self-start px-gutter-sm py-0.5 bg-acid-lime text-on-acid-lime font-label text-label-sm rounded-sm whitespace-nowrap shrink-0">
-                <span className="material-symbols-outlined shrink-0 text-label-md" aria-hidden="true">
-                  schedule
-                </span>
-                <span>{statusLabel(record.status, lang)}</span>
-              </span>
-              <p className="font-mono text-mono-md tabular-nums text-electric-cobalt dark:text-dark-primary">
-                {record.reference}
-              </p>
-            </div>
-            <div className="text-right shrink-0">
-              <span className="font-display text-display-md-mobile tabular-nums text-light-on-surface dark:text-dark-on-surface leading-none">
-                {timing.remainingDays}
-              </span>
-              <p className="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                days left
-              </p>
-            </div>
-          </div>
-
-          <h1 className="font-headline text-headline-lg-mobile text-light-on-surface dark:text-dark-on-surface text-balance">
-            {lang === "hi" && record.isSample
-              ? "स्टेशन रोड मरम्मत के बिल और भुगतान विवरण"
-              : record.subject}
-          </h1>
-
-          <CaseLine app={record} compact />
-
-          <dl className="border-t border-light-outline-variant dark:border-dark-outline-variant pt-gutter-md flex flex-col gap-gutter-sm">
-            <div className="flex items-baseline justify-between gap-gutter-sm">
-              <dt className="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                Public Authority
-              </dt>
-              <dd className="font-body text-body-md text-light-on-surface dark:text-dark-on-surface text-right">
-                {record.department}
-              </dd>
-            </div>
-            <div className="flex items-baseline justify-between gap-gutter-sm">
-              <dt className="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                Due date
-              </dt>
-              <dd className="font-body text-body-md text-light-on-surface dark:text-dark-on-surface text-right">
-                {formatDateLocale(timing.due, lang)}
-              </dd>
-            </div>
-          </dl>
-        </article>
-
-        {/* Next Step Editorial Card */}
-        <article className="bg-coral border border-light-outline-variant rounded-sm p-gutter-lg flex flex-col gap-gutter-sm">
-          <div className="flex items-center gap-gutter-xs">
-            <span className="material-symbols-outlined shrink-0 text-on-coral" aria-hidden="true">
-              gavel
-            </span>
-            <h2 className="font-headline text-headline-sm text-on-coral">
-              If no reply by Day 30
-            </h2>
-          </div>
-          <p className="font-body text-body-md text-on-coral text-pretty">
-            Deemed refusal opens your 30-day First Appeal window automatically—at zero extra fee.
-          </p>
-          <AuthModalTrigger
-            mode="login"
-            className="inline-flex items-center justify-center min-h-[44px] px-gutter-md py-gutter-sm bg-light-outline text-light-surface font-label text-label-lg rounded-sm self-start"
-          >
-            <span>Sign in for alerts</span>
-          </AuthModalTrigger>
-        </article>
-      </main>
-
-      {/* Compact Mobile Footer */}
-      <footer className="px-gutter-md py-gutter-md border-t border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container-low flex items-center justify-between gap-gutter-sm">
+      <footer className="w-full max-w-6xl mx-auto px-gutter-md md:px-gutter-xl py-gutter-md border-t border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container-low flex items-center justify-between gap-gutter-sm">
         <p className="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
           {record.isSample ? "Sample civic record · RTI One" : "RTI One Tracking"}
         </p>
@@ -268,7 +335,7 @@ function TrackContent() {
           href="/"
           className="font-label text-label-sm text-electric-cobalt dark:text-dark-primary hover:underline min-h-[44px] inline-flex items-center"
         >
-          Home
+          {isHi ? "होम" : "Home"}
         </Link>
       </footer>
     </div>

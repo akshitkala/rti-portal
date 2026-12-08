@@ -70,6 +70,28 @@ function WorkspaceShellInner({ user, children }) {
     setDrawerOpen(false);
   }, [pathname, searchParams]);
 
+  useEffect(() => {
+    if (!drawerOpen) return undefined;
+
+    const desktop = window.matchMedia("(min-width: 1024px)");
+    const previousOverflow = document.body.style.overflow;
+    const closeOnEscape = (event) => {
+      if (event.key === "Escape") setDrawerOpen(false);
+    };
+    const closeOnDesktop = () => {
+      if (desktop.matches) setDrawerOpen(false);
+    };
+
+    if (!desktop.matches) document.body.style.overflow = "hidden";
+    window.addEventListener("keydown", closeOnEscape);
+    desktop.addEventListener("change", closeOnDesktop);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", closeOnEscape);
+      desktop.removeEventListener("change", closeOnDesktop);
+    };
+  }, [drawerOpen]);
+
   const toggleTheme = () => {
     const next = isDark ? "light" : "dark";
     setIsDark(!isDark);
@@ -105,6 +127,7 @@ function WorkspaceShellInner({ user, children }) {
             type="button"
             onClick={() => setDrawerOpen(true)}
             aria-label="Open navigation menu"
+            aria-controls="workspace-navigation"
             aria-expanded={drawerOpen}
             className="inline-flex items-center justify-center w-11 h-11 bg-light-surface-container-low dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electric-cobalt"
           >
@@ -132,6 +155,7 @@ function WorkspaceShellInner({ user, children }) {
 
       {/* Persistent Left Sidebar (260px on desktop, slide-over drawer on mobile) */}
       <aside
+        id="workspace-navigation"
         aria-label={`${menu.product} navigation`}
         className={`fixed inset-y-0 left-0 z-40 w-[260px] shrink-0 min-h-screen bg-light-surface-container-low dark:bg-dark-surface-container-low border-r border-light-outline-variant dark:border-dark-outline-variant flex flex-col justify-between p-gutter-lg lg:translate-x-0 lg:static transition-transform duration-surface-enter ease-surface-enter ${
           drawerOpen ? "translate-x-0" : "-translate-x-full"
@@ -160,6 +184,7 @@ function WorkspaceShellInner({ user, children }) {
           {role === "citizen" && (
             <Link
               href="/dashboard/citizen?view=new"
+              onClick={() => setDrawerOpen(false)}
               className="inline-flex items-center justify-center gap-gutter-sm min-h-[44px] w-full px-gutter-md py-gutter-sm bg-electric-cobalt text-on-electric-cobalt font-label text-label-lg rounded-sm hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-outline dark:focus-visible:ring-dark-outline focus-visible:ring-offset-2 transition-colors duration-state-change"
             >
               <span className="material-symbols-outlined" aria-hidden="true">add</span>
@@ -176,6 +201,7 @@ function WorkspaceShellInner({ user, children }) {
                   key={item.label}
                   href={item.href}
                   aria-current={isActive ? "page" : undefined}
+                  onClick={() => setDrawerOpen(false)}
                   className={
                     isActive
                       ? "flex items-center justify-between min-h-[44px] px-gutter-md py-gutter-sm rounded-sm bg-cobalt-tint dark:bg-dark-surface-container-high text-on-cobalt-tint dark:text-dark-on-surface border-l-4 border-electric-cobalt font-label text-label-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electric-cobalt"

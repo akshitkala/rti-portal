@@ -10,6 +10,7 @@ export default function LandingPage() {
   const { lang, setLang } = useLang();
   const { user, signOut } = useAuthSession();
   const [isDark, setIsDark] = useState(false);
+  const [drawerOpen, setDrawerOpen] = useState(false);
 
   useEffect(() => {
     setIsDark(
@@ -17,6 +18,20 @@ export default function LandingPage() {
         document.documentElement.dataset.theme === "dark"
     );
   }, []);
+
+  useEffect(() => {
+    if (!drawerOpen) return undefined;
+    const onKey = (e) => {
+      if (e.key === "Escape") setDrawerOpen(false);
+    };
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = prev;
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [drawerOpen]);
 
   const toggleTheme = () => {
     const next = isDark ? "light" : "dark";
@@ -33,6 +48,113 @@ export default function LandingPage() {
 
   return (
     <div className="min-h-screen flex flex-col bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-body">
+      {/* Mobile Nav Drawer (Mobile Landing) */}
+      {drawerOpen && (
+        <div
+          className="fixed inset-0 bg-dark-surface/60 z-40 md:hidden"
+          onClick={() => setDrawerOpen(false)}
+          aria-hidden="true"
+        />
+      )}
+      <aside
+        id="landing-mobile-drawer"
+        aria-label="Mobile navigation"
+        aria-hidden={!drawerOpen}
+        className={`fixed inset-y-0 left-0 w-[280px] max-w-[85vw] bg-light-surface-container-low dark:bg-dark-surface-container-low border-r-2 border-light-outline dark:border-dark-outline z-50 flex flex-col justify-between p-gutter-lg transition-transform duration-surface-enter md:hidden ${
+          drawerOpen ? "translate-x-0" : "-translate-x-full pointer-events-none"
+        }`}
+      >
+        <div className="flex flex-col gap-gutter-lg">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-gutter-sm">
+              <span className="inline-flex items-center justify-center w-9 h-9 bg-electric-cobalt text-on-electric-cobalt font-display text-headline-sm rounded-sm">
+                R
+              </span>
+              <span className="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface">
+                RTI One
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setDrawerOpen(false)}
+              aria-label="Close menu"
+              className="inline-flex items-center justify-center w-11 h-11 rounded-sm hover:bg-light-surface-container dark:hover:bg-dark-surface-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electric-cobalt"
+            >
+              <span className="material-symbols-outlined" aria-hidden="true">close</span>
+            </button>
+          </div>
+          <nav className="flex flex-col gap-gutter-xs" aria-label="Site links">
+            <a
+              href="#top"
+              onClick={() => setDrawerOpen(false)}
+              aria-current="page"
+              className="flex items-center gap-gutter-sm min-h-[44px] px-gutter-md rounded-sm bg-cobalt-tint dark:bg-dark-surface-container-high text-on-cobalt-tint dark:text-dark-on-surface border-l-4 border-electric-cobalt font-label text-label-lg"
+            >
+              {lang === "hi" ? "होम" : "Home"}
+            </a>
+            <a
+              href="#how-it-works"
+              onClick={() => setDrawerOpen(false)}
+              className="flex items-center gap-gutter-sm min-h-[44px] px-gutter-md rounded-sm text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container font-label text-label-lg"
+            >
+              {lang === "hi" ? "यह कैसे काम करता है" : "How it works"}
+            </a>
+            <Link
+              href="/track"
+              onClick={() => setDrawerOpen(false)}
+              className="flex items-center gap-gutter-sm min-h-[44px] px-gutter-md rounded-sm text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container font-label text-label-lg"
+            >
+              {lang === "hi" ? "आवेदन ट्रैक करें" : "Track a request"}
+            </Link>
+            <a
+              href="#faq"
+              onClick={() => setDrawerOpen(false)}
+              className="flex items-center gap-gutter-sm min-h-[44px] px-gutter-md rounded-sm text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container font-label text-label-lg"
+            >
+              {lang === "hi" ? "सामान्य प्रश्न" : "FAQ"}
+            </a>
+          </nav>
+        </div>
+        <div className="flex flex-col gap-gutter-sm pt-gutter-lg border-t border-light-outline-variant dark:border-dark-outline-variant">
+          {user ? (
+            <>
+              <Link
+                href={roleDashboardPath(user.role)}
+                onClick={() => setDrawerOpen(false)}
+                className="inline-flex items-center justify-center min-h-[44px] border-2 border-light-outline dark:border-dark-outline rounded-sm font-label text-label-lg"
+              >
+                {lang === "hi" ? "कार्यक्षेत्र" : "Workspace"}
+              </Link>
+              <Link
+                href={startHref}
+                onClick={() => setDrawerOpen(false)}
+                className="inline-flex items-center justify-center min-h-[44px] bg-electric-cobalt text-on-electric-cobalt rounded-sm font-label text-label-lg"
+              >
+                {lang === "hi" ? "आवेदन दर्ज करें" : "File a request"}
+              </Link>
+            </>
+          ) : (
+            <>
+              <AuthModalTrigger
+                mode="login"
+                onClick={() => setDrawerOpen(false)}
+                className="inline-flex items-center justify-center min-h-[44px] border-2 border-light-outline dark:border-dark-outline rounded-sm font-label text-label-lg"
+              >
+                {lang === "hi" ? "साइन इन" : "Sign in"}
+              </AuthModalTrigger>
+              <AuthModalTrigger
+                mode="register"
+                returnTo={startHref}
+                onClick={() => setDrawerOpen(false)}
+                className="inline-flex items-center justify-center min-h-[44px] bg-electric-cobalt text-on-electric-cobalt rounded-sm font-label text-label-lg"
+              >
+                {lang === "hi" ? "आवेदन दर्ज करें" : "File a request"}
+              </AuthModalTrigger>
+            </>
+          )}
+        </div>
+      </aside>
+
       {/* Dark Editorial Hero Band */}
       <div className="relative overflow-hidden bg-dark-surface text-dark-on-surface pb-36 md:pb-44">
         <img
@@ -47,18 +169,30 @@ export default function LandingPage() {
         />
 
         {/* Top Site Header */}
-        <header className="relative z-10 max-w-[1180px] mx-auto px-gutter-md md:px-gutter-xl py-gutter-md flex flex-wrap items-center justify-between gap-gutter-md">
-          <Link
-            href="#top"
-            className="flex items-center gap-gutter-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dark-primary rounded-sm"
-          >
-            <span className="inline-flex items-center justify-center w-9 h-9 bg-electric-cobalt text-on-electric-cobalt font-display text-headline-sm rounded-sm">
-              R
-            </span>
-            <span className="font-headline text-headline-sm text-dark-on-surface">
-              RTI One
-            </span>
-          </Link>
+        <header className="relative z-10 max-w-[1180px] mx-auto px-gutter-md md:px-gutter-xl py-gutter-md flex flex-wrap items-center justify-between gap-gutter-sm">
+          <div className="flex items-center gap-gutter-xs">
+            <button
+              type="button"
+              onClick={() => setDrawerOpen(true)}
+              aria-label="Open navigation menu"
+              aria-expanded={drawerOpen}
+              aria-controls="landing-mobile-drawer"
+              className="md:hidden inline-flex items-center justify-center w-11 h-11 border border-dark-outline-variant rounded-sm text-dark-on-surface hover:border-dark-outline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dark-primary"
+            >
+              <span className="material-symbols-outlined" aria-hidden="true">menu</span>
+            </button>
+            <Link
+              href="#top"
+              className="flex items-center gap-gutter-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dark-primary rounded-sm"
+            >
+              <span className="inline-flex items-center justify-center w-9 h-9 bg-electric-cobalt text-on-electric-cobalt font-display text-headline-sm rounded-sm">
+                R
+              </span>
+              <span className="font-headline text-headline-sm text-dark-on-surface">
+                RTI One
+              </span>
+            </Link>
+          </div>
 
           <nav aria-label="Primary navigation" className="hidden md:flex items-center gap-gutter-lg">
             <a
