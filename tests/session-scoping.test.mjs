@@ -38,13 +38,17 @@ function signUserToken(u) {
   );
 }
 
-test("server-preloaded dashboard and sessionUser() are strictly scoped per request and per user", async () => {
+test("server-preloaded dashboard and sessionUser() are strictly scoped per request and per user", async (t) => {
+  if (!process.env.TEST_BASE_URL) {
+    t.skip("TEST_BASE_URL not set; skipping live-server session scoping check (covered in Playwright E2E)");
+    return;
+  }
   await mongoose.connect(process.env.MONGODB_URI, { bufferCommands: false });
   const usersCol = mongoose.connection.db.collection("users");
-  const userA = await usersCol.findOne({ email: "akshitkala4@gmail.com" });
-  const userB = await usersCol.findOne({ email: "citizen.demo@rtiportal.local" });
-  assert.ok(userA, "Expected citizen akshitkala4@gmail.com to exist");
-  assert.ok(userB, "Expected citizen citizen.demo@rtiportal.local to exist");
+  const userA = await usersCol.findOne({ email: "citizen.demo@rtiportal.local" });
+  const userB = await usersCol.findOne({ email: "citizen.test2@rtiportal.local" });
+  assert.ok(userA, "Expected citizen.demo@rtiportal.local to exist");
+  assert.ok(userB, "Expected citizen.test2@rtiportal.local to exist");
 
   const tokenA = signUserToken(userA);
   const tokenB = signUserToken(userB);
@@ -71,7 +75,7 @@ test("server-preloaded dashboard and sessionUser() are strictly scoped per reque
     assert.ok(!refs.includes(forbiddenRef), `API must NOT include ${forbiddenRef}`);
   };
 
-  await checkUser(tokenA, userA.name, "RTI-2026-910001", "RTI-2026-900001");
-  await checkUser(tokenB, userB.name, "RTI-2026-900001", "RTI-2026-910001");
-  await checkUser(tokenA, userA.name, "RTI-2026-910001", "RTI-2026-900001");
+  await checkUser(tokenA, userA.name, "RTI-2026-900001", "RTI-2026-900006");
+  await checkUser(tokenB, userB.name, "RTI-2026-900006", "RTI-2026-900001");
+  await checkUser(tokenA, userA.name, "RTI-2026-900001", "RTI-2026-900006");
 });

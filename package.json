@@ -12,7 +12,9 @@
     "lint": "next lint",
     "seed": "node scripts/seed.mjs",
     "migrate:departments": "node scripts/migrate-departments.mjs",
-    "perf:guard": "node scripts/perf-guard.mjs"
+    "perf:guard": "node scripts/perf-guard.mjs",
+    "test:db": "node scripts/run-db-tests.mjs",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "@radix-ui/react-accordion": "^1.3.2",
@@ -35,9 +37,12 @@
     "zod": "^3.23.8"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.65.2",
     "autoprefixer": "^10.4.20",
     "eslint": "^8.57.1",
     "eslint-config-next": "^15.5.29",
+    "mongodb-memory-server": "^12.0.0",
     "postcss": "^8.4.49",
     "tailwindcss": "^3.4.16"
   }

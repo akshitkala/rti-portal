@@ -23,8 +23,14 @@ function loadEnvFile(filename) {
 loadEnvFile(".env.local");
 loadEnvFile(".env");
 
-function getPassword(envKey, fallbackKey) {
-  const value = process.env[envKey] || (fallbackKey && process.env[fallbackKey]) || process.env.SEED_PASSWORD;
+function getPassword(envKey, fallbackKey, localDefault) {
+  const uri = process.env.MONGODB_URI || "";
+  const isLocalDb = uri.includes("127.0.0.1") || uri.includes("localhost");
+  const value =
+    process.env[envKey] ||
+    (fallbackKey && process.env[fallbackKey]) ||
+    process.env.SEED_PASSWORD ||
+    (isLocalDb ? localDefault : "");
   if (!value || value.length < 10) {
     throw new Error(`Missing or too-short (<10 chars) ${envKey} (or SEED_PASSWORD) environment variable.`);
   }
@@ -99,10 +105,15 @@ export async function runSeed() {
     throw new Error("Refusing to run seed script in production (NODE_ENV=production).");
   }
 
-  const citizenHash = await bcrypt.hash(getPassword("SEED_CITIZEN_PASSWORD"), 12);
-  const officerHash = await bcrypt.hash(getPassword("SEED_OFFICER_PASSWORD"), 12);
-  const faaHash = await bcrypt.hash(getPassword("SEED_FAA_PASSWORD", "SEED_OFFICER_PASSWORD"), 12);
-  const adminHash = await bcrypt.hash(getPassword("SEED_ADMIN_PASSWORD"), 12);
+  const citizenPass = getPassword("SEED_CITIZEN_PASSWORD", null, "DemoCitizen!2026");
+  const officerPass = getPassword("SEED_OFFICER_PASSWORD", null, "DemoOfficer!2026");
+  const faaPass = getPassword("SEED_FAA_PASSWORD", "SEED_OFFICER_PASSWORD", "DemoFaaUser!2026");
+  const adminPass = getPassword("SEED_ADMIN_PASSWORD", null, "DemoAdmin!2026");
+
+  const citizenHash = await bcrypt.hash(citizenPass, 12);
+  const officerHash = await bcrypt.hash(officerPass, 12);
+  const faaHash = await bcrypt.hash(faaPass, 12);
+  const adminHash = await bcrypt.hash(adminPass, 12);
 
   await connectDb();
 
@@ -118,6 +129,14 @@ export async function runSeed() {
     name: "Test Citizen 2",
     email: "citizen.test2@rtiportal.local",
     mobile: "9876543211",
+    role: "citizen",
+    passwordHash: citizenHash,
+  });
+
+  const citizen3 = await upsertUser({
+    name: "Test Citizen 3",
+    email: "citizen.test3@rtiportal.local",
+    mobile: "9876543212",
     role: "citizen",
     passwordHash: citizenHash,
   });
@@ -183,9 +202,16 @@ export async function runSeed() {
   const eduHigh = targetsByDeptCode.get("edu-high");
   const eduSchool = targetsByDeptCode.get("edu-school");
   const hlthPub = targetsByDeptCode.get("hlth-pub");
+  const hlthMed = targetsByDeptCode.get("hlth-med");
+  const hlthDrug = targetsByDeptCode.get("hlth-drug");
+  const finBank = targetsByDeptCode.get("fin-bank");
   const rthNhai = targetsByDeptCode.get("rth-nhai");
   const rthVeh = targetsByDeptCode.get("rth-veh");
   const finFaa = faasByAuthCode.get("fin");
+  const eduFaa = faasByAuthCode.get("edu");
+  const hlthFaa = faasByAuthCode.get("hlth");
+  const rthFaa = faasByAuthCode.get("rth");
+  const agriFaa = faasByAuthCode.get("agri");
 
   let seededApps = 0;
   let seededAppeals = 0;
@@ -494,7 +520,184 @@ export async function runSeed() {
           { status: "closed", message: "Application closed", actor: eduSchool.pio._id, at: new Date(now - 8 * dayMs) },
         ],
       },
+      {
+        reference: "RTI-2026-900012",
+        applicantName: citizen3.name,
+        mobile: citizen3.mobile,
+        subject: "AIIMS New Delhi emergency ward ventilator allocation log",
+        description: "Seeking urgent ventilator allocation and availability records for emergency ward.",
+        body: "Seeking urgent ventilator allocation and availability records for emergency ward.",
+        category: hlthMed.dept.name,
+        authority: hlthMed.auth._id,
+        departmentId: hlthMed.dept._id,
+        department: hlthMed.dept.name,
+        status: "under_review",
+        citizen: citizen3._id,
+        assignedOfficer: hlthMed.pio._id,
+        receivedAt: new Date(now - 20 * 60 * 60 * 1000),
+        lifeOrLiberty: {
+          requested: true,
+          citizenReason: "Critical patient care dependency.",
+          decision: "approved",
+          decisionReason: "Approved 48-hour expedited track under Section 7(1) proviso.",
+          decidedBy: hlthMed.pio._id,
+          decidedAt: new Date(now - 18 * 60 * 60 * 1000),
+        },
+        timeline: [
+          { status: "submitted", message: "Application submitted (Life or Liberty requested)", actor: citizen3._id, at: new Date(now - 20 * 60 * 60 * 1000) },
+          { status: "under_review", message: "48-hour Life or Liberty track approved", actor: hlthMed.pio._id, at: new Date(now - 18 * 60 * 60 * 1000) },
+        ],
+      },
+      {
+        reference: "RTI-2026-900013",
+        applicantName: citizen.name,
+        mobile: citizen.mobile,
+        subject: "Public sector bank branch rural ATM uptime report Q1 2026",
+        description: "Requesting district-wise ATM uptime percentages and cash-out incident counts.",
+        body: "Requesting district-wise ATM uptime percentages and cash-out incident counts.",
+        category: finBank.dept.name,
+        authority: finBank.auth._id,
+        departmentId: finBank.dept._id,
+        department: finBank.dept.name,
+        status: "draft_ready",
+        citizen: citizen._id,
+        assignedOfficer: finBank.pio._id,
+        receivedAt: new Date(now - 4 * dayMs),
+        ai: {
+          summary: "Request seeks rural ATM uptime statistics.",
+          draft: "Preliminary draft: Rural ATM uptime averaged 94.2% across the reporting district in Q1 2026.",
+        },
+        timeline: [
+          { status: "submitted", message: "Application submitted", actor: citizen._id, at: new Date(now - 4 * dayMs) },
+          { status: "draft_ready", message: "AI preliminary draft generated for PIO review", actor: finBank.pio._id, at: new Date(now - 1 * dayMs) },
+        ],
+      },
+      {
+        reference: "RTI-2026-900014",
+        applicantName: citizen3.name,
+        mobile: citizen3.mobile,
+        subject: "CDSCO clinical trial adverse event quarterly summary",
+        description: "Requesting anonymized summary of clinical trial adverse events reported in 2025.",
+        body: "Requesting anonymized summary of clinical trial adverse events reported in 2025.",
+        category: hlthDrug.dept.name,
+        authority: hlthDrug.auth._id,
+        departmentId: hlthDrug.dept._id,
+        department: hlthDrug.dept.name,
+        status: "response_published",
+        citizen: citizen3._id,
+        assignedOfficer: hlthDrug.pio._id,
+        receivedAt: new Date(now - 22 * dayMs),
+        pioDecision: {
+          outcome: "refusal",
+          exemptionClauses: ["8(1)(d)"],
+          supportingFacts: "Requested raw trial dossiers contain proprietary formulation data.",
+          reasons: "Commercial confidence exemption under Section 8(1)(d) applies to unredacted trial dossiers.",
+          publicInterestAnalysis: "No overriding public interest established beyond published safety bulletins.",
+          decidingOfficerName: hlthDrug.pio.name,
+          decidingOfficerDesignation: "PIO",
+          appealParticulars: `First appeal lies with ${hlthFaa.faa.name} within 30 days.`,
+          decidedBy: hlthDrug.pio._id,
+          decidedAt: new Date(now - 6 * dayMs),
+        },
+        officialResponse: {
+          body: "Your request is refused under Section 8(1)(d) of the RTI Act, 2005. You may file a first appeal within 30 days.",
+          approvedBy: hlthDrug.pio._id,
+          approvedAt: new Date(now - 6 * dayMs),
+        },
+        timeline: [
+          { status: "submitted", message: "Application submitted", actor: citizen3._id, at: new Date(now - 22 * dayMs) },
+          { status: "response_published", message: "Official decision (refusal under Sec 8(1)(d)) issued", actor: hlthDrug.pio._id, at: new Date(now - 6 * dayMs) },
+        ],
+      },
+      {
+        reference: "RTI-2026-900015",
+        applicantName: citizen.name,
+        mobile: citizen.mobile,
+        subject: "UGC research grant utilization certificate status 2025",
+        description: "Seeking list of central universities with pending UGC utilization certificates.",
+        body: "Seeking list of central universities with pending UGC utilization certificates.",
+        category: eduHigh.dept.name,
+        authority: eduHigh.auth._id,
+        departmentId: eduHigh.dept._id,
+        department: eduHigh.dept.name,
+        status: "approved",
+        citizen: citizen._id,
+        assignedOfficer: eduHigh.pio._id,
+        receivedAt: new Date(now - 15 * dayMs),
+        bpl: { claimed: true, cardNumber: "BPL-UP-2025-11092", verified: true, verifiedBy: eduHigh.pio._id, verifiedAt: new Date(now - 12 * dayMs) },
+        officialResponse: {
+          body: "Approved record release: 14 central universities submitted utilization certificates in Q4 2025.",
+          approvedBy: eduHigh.pio._id,
+          approvedAt: new Date(now - 3 * dayMs),
+        },
+        timeline: [
+          { status: "submitted", message: "Application submitted", actor: citizen._id, at: new Date(now - 15 * dayMs) },
+          { status: "approved", message: "Response approved for disclosure", actor: eduHigh.pio._id, at: new Date(now - 3 * dayMs) },
+        ],
+      },
     ];
+
+    const extraSpecs = [
+      { ref: "RTI-2026-900016", c: citizen, t: finTax, status: "submitted", daysAgo: 1, manual: true, subj: "Multi-agency GST and customs border checkpoint coordination", body: "Seeking coordination minutes between customs and state tax checkposts." },
+      { ref: "RTI-2026-900017", c: citizen2, t: finGst, status: "assigned", daysAgo: 3, subj: "GST e-way bill server downtime log for January 2026", body: "Please provide scheduled and unscheduled e-way bill portal downtime hours." },
+      { ref: "RTI-2026-900018", c: citizen3, t: finBank, status: "under_review", daysAgo: 7, subj: "PMJDY zero-balance account closure count in 2025", body: "Requesting state-wise count of dormant Jan Dhan accounts closed in 2025." },
+      { ref: "RTI-2026-900019", c: citizen, t: eduSchool, status: "draft_ready", daysAgo: 9, subj: "CBSE board exam evaluation centre grievance count 2025", body: "Seeking total re-evaluation applications received and marks revised in 2025." },
+      { ref: "RTI-2026-900020", c: citizen2, t: hlthPub, status: "under_review", daysAgo: 38, subj: "Overdue hospital sanitation contract inspection reports", body: "Requesting monthly sanitation audit scores for central government hospitals." },
+      { ref: "RTI-2026-900021", c: citizen3, t: hlthMed, status: "assigned", daysAgo: 2, subj: "AIIMS PG seat allotment vacancy matrix round 3", body: "Seeking specialty-wise vacant PG seats after round 3 counselling." },
+      { ref: "RTI-2026-900022", c: citizen, t: rthNhai, status: "under_review", daysAgo: 33, subj: "Overdue NH-48 highway pothole repair work orders", body: "Requesting contractor work orders and penalty notices issued on NH-48." },
+      { ref: "RTI-2026-900023", c: citizen2, t: rthVeh, status: "closed", daysAgo: 28, subj: "VAHAN RC dispatch turnaround time summary 2025", body: "Seeking average days taken to dispatch printed RC smart cards in 2025." },
+      { ref: "RTI-2026-900024", c: citizen3, t: agriIns, status: "response_published", daysAgo: 19, subj: "PMFBY kharif 2025 claim settlement ratio by district", body: "Requesting district-level PMFBY kharif 2025 claim settlement percentages." },
+      { ref: "RTI-2026-900025", c: citizen, t: agriSoil, status: "under_review", daysAgo: 12, subj: "Subsidized urea allocation vs actual dispatch 2025", body: "Seeking state-wise monthly urea allocation and rail rake dispatch figures." },
+      { ref: "RTI-2026-900026", c: citizen2, t: eduHigh, status: "additional_information_required", daysAgo: 11, subj: "Certified copies of university NAAC peer team reports", body: "Requesting certified copies of 2025 NAAC peer team assessment reports." },
+      { ref: "RTI-2026-900027", c: citizen3, t: finTax, status: "closed", daysAgo: 40, subj: "Income tax appellate tribunal pending case count 2025", body: "Seeking year-end count of pending appeals before ITAT benches." },
+      { ref: "RTI-2026-900028", c: citizen, t: hlthDrug, status: "assigned", daysAgo: 5, subj: "CDSCO spurious drug recall notices issued in 2025", body: "Requesting list of batch numbers and manufacturer recall notices in 2025." },
+      { ref: "RTI-2026-900029", c: citizen2, t: rthNhai, status: "response_published", daysAgo: 16, subj: "NHAI electronic toll collection revenue summary Q4 2025", body: "Seeking plaza-wise FASTag toll revenue totals for Q4 2025." },
+      { ref: "RTI-2026-900030", c: citizen3, t: agriIns, status: "submitted", daysAgo: 0, manual: true, subj: "Unclassified agricultural relief fund coordination query", body: "Seeking records of flood relief coordination across agriculture and revenue." },
+      { ref: "RTI-2026-900031", c: citizen, t: finGst, status: "under_review", daysAgo: 14, subj: "GST anti-profiteering complaint disposal timeline 2025", body: "Requesting count of anti-profiteering complaints disposed within 6 months." },
+      { ref: "RTI-2026-900032", c: citizen2, t: eduSchool, status: "response_published", daysAgo: 21, subj: "Kendriya Vidyalaya teacher vacancy count by region", body: "Seeking region-wise sanctioned and vacant teaching posts as of Jan 2026." },
+      { ref: "RTI-2026-900033", c: citizen, t: finTax, status: "under_review", daysAgo: 4, subj: "CBDT e-filing portal scheduled maintenance windows Q1 2026", body: "Requesting dates and durations of scheduled CBDT e-filing portal maintenance in Q1 2026." },
+    ];
+
+    for (const e of extraSpecs) {
+      const base = {
+        reference: e.ref,
+        applicantName: e.c.name,
+        mobile: e.c.mobile,
+        subject: e.subj,
+        description: e.body,
+        body: e.body,
+        recommendedDepartment: e.manual ? "Other / Unclassified" : `${e.t.auth.name} — ${e.t.dept.name}`,
+        aiClassification: e.manual ? "Other / Unclassified" : e.t.dept.name,
+        aiConfidence: e.manual ? 0.38 : 0.88,
+        aiReason: e.manual ? "Ambiguous multi-agency scope; manual review required." : `Matched ${e.t.dept.name}.`,
+        manualDepartmentReview: Boolean(e.manual),
+        status: e.status,
+        citizen: e.c._id,
+        receivedAt: new Date(now - e.daysAgo * dayMs),
+        timeline: [{ status: "submitted", message: "Application submitted", actor: e.c._id, at: new Date(now - e.daysAgo * dayMs) }],
+      };
+      if (!e.manual) {
+        base.category = e.t.dept.name;
+        base.authority = e.t.auth._id;
+        base.departmentId = e.t.dept._id;
+        base.department = e.t.dept.name;
+        base.assignedOfficer = e.t.pio._id;
+      }
+      if (e.status === "draft_ready") {
+        base.ai = { summary: "AI summary generated", draft: `Preliminary draft for ${e.ref}: ${e.subj}` };
+      }
+      if (e.status === "response_published" || e.status === "closed") {
+        base.officialResponse = {
+          body: `Official response for ${e.ref}: Requested non-exempt records have been compiled and provided.`,
+          approvedBy: e.t.pio._id,
+          approvedAt: new Date(now - Math.max(1, e.daysAgo - 5) * dayMs),
+        };
+      }
+      if (e.status === "additional_information_required") {
+        base.feePauses = [{ amount: 30, note: "Copying fee for 15 pages.", noticeAt: new Date(now - 2 * dayMs), recordedBy: e.t.pio._id }];
+      }
+      samples.push(base);
+    }
 
     for (const sample of samples) {
       let appDoc = await Application.findOne({ reference: sample.reference });
@@ -531,7 +734,122 @@ export async function runSeed() {
           seededAppeals += 1;
         }
       }
+      if (sample.reference === "RTI-2026-900014" && hlthFaa) {
+        const existing = await Appeal.findOne({ reference: "APP-2026-900002" });
+        if (!existing) {
+          await Appeal.create({
+            reference: "APP-2026-900002",
+            application: appDoc._id,
+            citizen: citizen3._id,
+            authority: hlthFaa.auth._id,
+            assignedFaa: hlthFaa.faa._id,
+            grounds: "Challenging Section 8(1)(d) refusal; anonymized safety statistics are severable under Section 10.",
+            status: "filed",
+            filedAt: new Date(now - 1 * dayMs),
+            timeline: [{ status: "filed", message: "First appeal filed under Section 19(1)", actor: citizen3._id, at: new Date(now - 1 * dayMs) }],
+          });
+          seededAppeals += 1;
+        }
+      }
+      if (sample.reference === "RTI-2026-900024" && agriFaa) {
+        const existing = await Appeal.findOne({ reference: "APP-2026-900003" });
+        if (!existing) {
+          await Appeal.create({
+            reference: "APP-2026-900003",
+            application: appDoc._id,
+            citizen: citizen3._id,
+            authority: agriFaa.auth._id,
+            assignedFaa: agriFaa.faa._id,
+            grounds: "Delayed filing due to hospitalization; requesting condonation of delay.",
+            status: "late_pending_admission",
+            filedAt: new Date(now - 2 * dayMs),
+            lateFiling: { isLate: true, citizenCause: "Medical emergency prevented timely filing within 30 days.", admitted: false },
+            timeline: [{ status: "late_pending_admission", message: "Late appeal filed; pending FAA admission", actor: citizen3._id, at: new Date(now - 2 * dayMs) }],
+          });
+          seededAppeals += 1;
+        }
+      }
+      if (sample.reference === "RTI-2026-900029" && rthFaa) {
+        const existing = await Appeal.findOne({ reference: "APP-2026-900004" });
+        if (!existing) {
+          await Appeal.create({
+            reference: "APP-2026-900004",
+            application: appDoc._id,
+            citizen: citizen2._id,
+            authority: rthFaa.auth._id,
+            assignedFaa: rthFaa.faa._id,
+            grounds: "Toll plaza monthly split was omitted from summary.",
+            status: "decided",
+            filedAt: new Date(now - 12 * dayMs),
+            decision: {
+              outcome: "modified",
+              orderText: "PIO directed to furnish plaza-wise monthly breakdown within 10 working days.",
+              decidedBy: rthFaa.faa._id,
+              decidedAt: new Date(now - 3 * dayMs),
+            },
+            timeline: [
+              { status: "filed", message: "First appeal filed", actor: citizen2._id, at: new Date(now - 12 * dayMs) },
+              { status: "decided", message: "FAA issued appellate order (modified)", actor: rthFaa.faa._id, at: new Date(now - 3 * dayMs) },
+            ],
+          });
+          seededAppeals += 1;
+        }
+      }
+      if (sample.reference === "RTI-2026-900032" && eduFaa) {
+        const existing = await Appeal.findOne({ reference: "APP-2026-900005" });
+        if (!existing) {
+          await Appeal.create({
+            reference: "APP-2026-900005",
+            application: appDoc._id,
+            citizen: citizen2._id,
+            authority: eduFaa.auth._id,
+            assignedFaa: eduFaa.faa._id,
+            grounds: "Appeal filed after 60 days without supporting cause.",
+            status: "rejected_late",
+            filedAt: new Date(now - 8 * dayMs),
+            lateFiling: { isLate: true, citizenCause: "Oversight", admitted: false, admissionReason: "No sufficient cause shown under Section 19(1).", admittedBy: eduFaa.faa._id, admittedAt: new Date(now - 5 * dayMs) },
+            timeline: [
+              { status: "late_pending_admission", message: "Late appeal filed", actor: citizen2._id, at: new Date(now - 8 * dayMs) },
+              { status: "rejected_late", message: "Late appeal not admitted", actor: eduFaa.faa._id, at: new Date(now - 5 * dayMs) },
+            ],
+          });
+          seededAppeals += 1;
+        }
+      }
     }
+  }
+
+  if (process.env.WRITE_TEST_ACCOUNTS !== "0") {
+    const accountsDoc = [
+      "# Synthetic Test Accounts (Local / Non-Production Only)",
+      "",
+      "Generated by `scripts/seed.mjs`. This file is gitignored. Never use these credentials in production.",
+      "",
+      "## Citizens",
+      `- Demo Citizen: \`citizen.demo@rtiportal.local\` / \`${citizenPass}\``,
+      `- Test Citizen 2: \`citizen.test2@rtiportal.local\` / \`${citizenPass}\``,
+      `- Test Citizen 3: \`citizen.test3@rtiportal.local\` / \`${citizenPass}\``,
+      "",
+      "## Admin",
+      `- Demo Admin: \`admin.demo@rtiportal.local\` / \`${adminPass}\``,
+      "",
+      "## PIO / Officers (sample across departments)",
+      `- Finance (Direct Taxes & CBDT): \`pio.fin-tax@rtiportal.local\` / \`${officerPass}\``,
+      `- Finance (GST & Indirect Taxes): \`pio.fin-gst@rtiportal.local\` / \`${officerPass}\``,
+      `- Education (Higher Education): \`pio.edu-high@rtiportal.local\` / \`${officerPass}\``,
+      `- Health (Public Health & Hospitals): \`pio.hlth-pub@rtiportal.local\` / \`${officerPass}\``,
+      `- Road Transport (National Highways & Tolls): \`pio.rth-nhai@rtiportal.local\` / \`${officerPass}\``,
+      `- Agriculture (Crop Insurance & PMFBY): \`pio.agri-ins@rtiportal.local\` / \`${officerPass}\``,
+      "",
+      "## First Appellate Authorities (FAA)",
+      `- Finance FAA: \`faa.fin@rtiportal.local\` / \`${faaPass}\``,
+      `- Education FAA: \`faa.edu@rtiportal.local\` / \`${faaPass}\``,
+      `- Health FAA: \`faa.hlth@rtiportal.local\` / \`${faaPass}\``,
+      `- Road Transport FAA: \`faa.rth@rtiportal.local\` / \`${faaPass}\``,
+      `- Agriculture FAA: \`faa.agri@rtiportal.local\` / \`${faaPass}\``,
+      "",
+    ].join("\n");
+    fs.writeFileSync(path.join(process.cwd(), "TEST_ACCOUNTS.md"), accountsDoc, "utf8");
   }
 
   const summary = {
@@ -542,6 +860,7 @@ export async function runSeed() {
     citizens: [
       { id: String(citizen._id), email: citizen.email },
       { id: String(citizen2._id), email: citizen2.email },
+      { id: String(citizen3._id), email: citizen3.email },
     ],
     admin: { id: String(admin._id), email: admin.email },
     seededApplications: seededApps,
@@ -563,5 +882,6 @@ if (isCli) {
     })
     .finally(async () => {
       await mongoose.disconnect().catch(() => {});
+      process.exit(process.exitCode || 0);
     });
 }
