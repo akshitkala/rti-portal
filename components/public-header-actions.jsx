@@ -26,7 +26,7 @@ export function PublicHeaderActions() {
         </button>
       </>
     ) : (
-      <AuthModalTrigger mode="register" className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-primary px-4 font-semibold text-primary-foreground transition hover:-translate-y-px">{t("lpHeroStart")}</AuthModalTrigger>
+      <AuthModalTrigger mode="register" returnTo="/dashboard/citizen?view=new" className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-primary px-4 font-semibold text-primary-foreground transition hover:-translate-y-px">{t("lpHeroStart")}</AuthModalTrigger>
     )}
   </div>;
 }

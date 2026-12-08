@@ -6,13 +6,13 @@ import { Menu, Moon, Sun, X } from "lucide-react";
 import { useLang } from "@/components/language-switcher";
 import { HeaderAuthNav } from "@/components/auth-modal";
 
-export function ThemeToggle() {
+export function ThemeToggle({ compact = false }) {
   const { t } = useLang();
   const [theme, setTheme] = useState("light");
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
-    const current = document.documentElement.dataset.theme === "dark" ? "dark" : "light";
+    const current = document.documentElement.dataset.theme === "dark" || document.documentElement.classList.contains("dark") ? "dark" : "light";
     setTheme(current);
     setMounted(true);
   }, []);
@@ -21,6 +21,7 @@ export function ThemeToggle() {
     const next = theme === "dark" ? "light" : "dark";
     setTheme(next);
     document.documentElement.dataset.theme = next;
+    document.documentElement.classList.toggle("dark", next === "dark");
     document.documentElement.style.colorScheme = next;
     try {
       window.localStorage.setItem("rti_theme", next);
@@ -37,10 +38,13 @@ export function ThemeToggle() {
       aria-pressed={isDark}
       aria-label={label}
       title={label}
-      className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-xl border border-border bg-card px-2.5 text-sm font-semibold text-card-foreground transition hover:border-primary hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      className={compact
+        ? "inline-flex items-center justify-center w-11 h-11 bg-light-surface-container dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant rounded-sm hover:border-light-outline dark:hover:border-dark-outline transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electric-cobalt"
+        : "inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-sm border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container-low px-2.5 text-sm font-semibold text-light-on-surface dark:text-dark-on-surface transition hover:border-electric-cobalt focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electric-cobalt"
+      }
     >
       {isDark ? <Sun size={17} aria-hidden="true" /> : <Moon size={17} aria-hidden="true" />}
-      <span className="hidden lg:inline">{isDark ? t("themeLight") : t("themeDark")}</span>
+      {!compact && <span className="hidden lg:inline">{isDark ? t("themeLight") : t("themeDark")}</span>}
     </button>
   );
 }
@@ -77,6 +81,7 @@ export function PublicMobileMenu() {
           className="fixed inset-x-0 top-[69px] z-[var(--rti-z-overlay)] border-b border-[var(--rti-color-border)] bg-[var(--rti-color-surface)] p-5 shadow-[var(--rti-shadow-raised)]"
         >
           <nav aria-label={t("navMobileLabel")} className="flex flex-col gap-2">
+            <Link href="/dashboard" onClick={() => setOpen(false)} className="flex min-h-11 items-center rounded-xl px-3 text-base font-semibold text-foreground hover:bg-muted">{t("navTrack")}</Link>
             <Link
               href="/#how-it-works"
               onClick={() => setOpen(false)}

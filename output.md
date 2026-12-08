@@ -593,3 +593,37 @@ Applied the [unslop design review method by Damir Sokolovsky](https://github.com
 
 ### Remaining visual checks
 The browser could not load the app, so responsive widths, dark mode, Hindi, focus behavior and reduced-motion rendering were not re-inspected in this pass. Re-open the local preview and inspect at 360, 768 and 1440px in both themes and languages before considering the visual verification complete.
+
+## Forest and Teal Landing Page Implementation — 5 December 2026
+
+### Implemented
+- Rebuilt `/` around the supplied light/dark forest-and-teal references: split hero with the sample request status panel, broad/clear writing comparison, statutory response-time explainer, conditional first-appeal example, RTI suitability, FAQ accordion, and closing CTA.
+- Replaced the previous navy/amber semantic palette with the reference’s forest/teal light and dark tokens; added separate Write, Track, Appeal, and CTA panel tokens and Tailwind mappings.
+- Added section-reveal, hero entrance, timeline progress, and card/button hover/press motion with `motion/react`. Reduced-motion preference removes movement and makes content visible immediately.
+- Added a Track link to the public navigation. Tracking links continue to `/dashboard` (role-aware dashboard after sign-in; login when signed out).
+- Kept EN/HI content and updated the one illustrative case to remain coherent: RTI-2026-00412, Ward 14 street-light repair records for 1 April–31 October 2026; received 24 Nov, updated 5 Dec, 30-day window through 24 Dec.
+- Updated the intern task and `docs/design-system.md` to make the supplied HTML the current landing visual source and document the palette.
+
+### Files changed for this update
+`app/page.jsx`, `app/globals.css`, `app/layout.jsx`, `components/theme-toggle.jsx`, `components/landing/section-reveal.jsx`, `tailwind.config.js`, `lib/i18n.js`, `lib/demo-case.js`, `docs/design-system.md`, `task.md`, and this report in `output.md`.
+
+### Checks
+- `npm run lint` — PASS (exit 0). Five existing React hook dependency warnings remain in admin authorities, admin, auth modal, FAA portal, and citizen portal. `next lint` also prints its deprecation notice.
+- `npm run build` — PASS (exit 0). Next.js compiled and generated all 28 static pages/routes. Existing Node `punycode` deprecation notices appeared.
+- ChatGPT in-app browser at `http://localhost:3200` — visual inspection BLOCKED by `ERR_CONNECTION_TIMED_OUT` although `next start` reported ready. The temporary local server was stopped. No responsive/theme/language visual pass is claimed.
+- No tests were added or run. No API, database, authorization, auth, dashboard data, merge, push, or deploy behavior was changed for this update.
+
+## Landing Assets and Request Entry Fix — 5 December 2026
+
+### Changes
+- Added a custom RTI One brand mark at `public/brand/rti-one-mark.svg` and a local request-flow illustration at `public/illustrations/records-request.svg`; the landing page now uses purpose-made visual assets rather than relying only on text and generic iconography.
+- Fixed all public “File a request” entry points so a signed-out citizen can create an account and land on the new request form (`/dashboard/citizen?view=new`). After sign-in, the selected destination is honored for citizens, while staff roles go to their own dashboard.
+- Updated the citizen portal to open its new-request view when loaded with `?view=new`.
+- Kept the dashboard-based tracking location and made the appeal call-to-action label describe its destination.
+
+### Checks
+- `npm run lint` — PASS (exit 0); five existing React hook dependency warnings remain, plus the Next.js `next lint` deprecation notice.
+- `npm run build` — PASS (exit 0) after the asset and request-entry changes; all 28 routes generated. Existing Node `punycode` deprecation notices appeared.
+- `git diff --check` — PASS.
+- Browser click-through and visual review — blocked by the local preview. The in-app browser received server-rendered HTML from port 3000, but the Next CSS and JavaScript asset URLs timed out; the page therefore appeared unstyled and its controls could not be meaningfully tested. A fresh dev server on port 3100 also timed out from the in-app browser. Both local checks were closed afterward.
+- No API or database behavior was changed. No tests were added or run.

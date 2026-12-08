@@ -21,6 +21,7 @@ export const roleDashboardPath = (role) =>
 export function AuthModalProvider({ children }) {
   const { t } = useLang();
   const [mode, setMode] = useState(null);
+  const [returnTo, setReturnTo] = useState("");
   const [user, setUser] = useState(undefined);
   const router = useRouter();
   const pathname = usePathname();
@@ -55,8 +56,8 @@ export function AuthModalProvider({ children }) {
 
   useEffect(() => {
     const requested = new URLSearchParams(window.location.search).get("auth");
-    if (!user && (requested === "login" || requested === "register")) setMode(requested);
-  }, []);
+    if (user === null && (requested === "login" || requested === "register")) setMode(requested);
+  }, [user]);
 
   useEffect(() => {
     if (!mode) return;
@@ -82,7 +83,10 @@ export function AuthModalProvider({ children }) {
       setMode(null);
       setUser(data.user || null);
       window.dispatchEvent(new Event("rti-auth-changed"));
-      router.replace(mode === "login" ? roleDashboardPath(data.user.role) : "/dashboard/citizen");
+      const fallback = mode === "login" ? roleDashboardPath(data.user.role) : "/dashboard/citizen";
+      const safeReturnTo = returnTo.startsWith("/") && !returnTo.startsWith("//");
+      const destination = safeReturnTo && (data.user.role === "citizen" || mode === "register") ? returnTo : fallback;
+      router.replace(destination);
       router.refresh();
     } catch {
       setError("Something went wrong. Please try again.");
@@ -93,7 +97,7 @@ export function AuthModalProvider({ children }) {
 
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
-  const open = (nextMode) => { setError(""); setMode(nextMode); };
+  const open = (nextMode, destination = "") => { setError(""); setReturnTo(destination); setMode(nextMode); };
   const signOut = async () => {
     try {
       await fetch("/api/auth/logout", { method: "POST" });
@@ -120,7 +124,7 @@ export function AuthModalProvider({ children }) {
             {error && <p role="alert" className="rounded-xl border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">{error}</p>}
             <Button className="w-full" disabled={loading}>{loading ? (mode === "login" ? t("authSigningIn") : t("authCreating")) : (mode === "login" ? t("authSignInAction") : t("authCreateAction"))}</Button>
           </form>
-          <p className="text-center text-sm text-muted-foreground">{mode === "login" ? t("authNewHere") : t("authAlreadyRegistered")} {" "}<button type="button" onClick={() => open(mode === "login" ? "register" : "login")} className="font-semibold text-primary hover:underline">{mode === "login" ? t("authSwitchToRegister") : t("authSwitchToLogin")}</button></p>
+          <p className="text-center text-sm text-muted-foreground">{mode === "login" ? t("authNewHere") : t("authAlreadyRegistered")} {" "}<button type="button" onClick={() => open(mode === "login" ? "register" : "login", returnTo)} className="font-semibold text-primary hover:underline">{mode === "login" ? t("authSwitchToRegister") : t("authSwitchToLogin")}</button></p>
         </DialogContent>
       </Dialog>
     </AuthModalContext.Provider>
@@ -131,9 +135,9 @@ export function useAuthSession() {
   return useContext(AuthModalContext);
 }
 
-export function AuthModalTrigger({ mode, children, className = "", ...props }) {
+export function AuthModalTrigger({ mode, children, className = "", returnTo = "", ...props }) {
   const ctx = useContext(AuthModalContext);
-  return <button type="button" className={className} onClick={() => ctx?.open?.(mode)} {...props}>{children}</button>;
+  return <button type="button" className={className} onClick={() => ctx?.open?.(mode, returnTo)} {...props}>{children}</button>;
 }
 
 export function HeaderAuthNav() {
@@ -167,7 +171,7 @@ export function HeaderAuthNav() {
       <AuthModalTrigger mode="login" className="text-slate-700 transition hover:text-emerald-700">
         <NavText k="navSignIn" />
       </AuthModalTrigger>
-      <AuthModalTrigger mode="register" className="btn-primary !rounded-lg !px-3 !py-2 sm:!px-4">
+      <AuthModalTrigger mode="register" returnTo="/dashboard/citizen?view=new" className="btn-primary !rounded-lg !px-3 !py-2 sm:!px-4">
         <NavText k="navGetStarted" /> <ArrowUpRight size={15} />
       </AuthModalTrigger>
     </>

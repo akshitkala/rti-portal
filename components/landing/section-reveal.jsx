@@ -5,7 +5,7 @@ import { motion, useReducedMotion } from "motion/react";
 export function SectionReveal({ children, className = "", ...props }) {
   const reduced = useReducedMotion();
   return (
-    <motion.section
+    <motion.div
       className={className}
       initial={reduced ? false : { opacity: 0, y: 20 }}
       whileInView={{ opacity: 1, y: 0 }}
@@ -14,6 +14,6 @@ export function SectionReveal({ children, className = "", ...props }) {
       {...props}
     >
       {children}
-    </motion.section>
+    </motion.div>
   );
 }

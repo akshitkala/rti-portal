@@ -4,7 +4,7 @@ This document is the implementation reference for the public site and all role w
 
 ## Product direction
 
-Make RTI One feel like a calm, considered public-information product: warm paper in light mode, a deep ink-blue workspace in dark mode, restrained cobalt actions, and small amber highlights. Use whitespace, clear hierarchy, and real application data. Avoid government-template green, generic gradient decoration, piles of cards, stock graphs, and content that exists only to fill space.
+Use the Figma file as the visual source of truth: warm paper canvas, near-black ink, cobalt actions, restrained lime status accents, and coral for urgent or declined states. Dark mode uses charcoal surfaces and softened variants of the same accents. Use whitespace, clear hierarchy, and real application data. Avoid generic gradient decoration, piles of cards, stock graphs, and content that exists only to fill space.
 
 ### Visual review method
 
@@ -16,16 +16,27 @@ Use semantic shadcn CSS variables. Do not hard-code color values in UI component
 
 | Token | Light | Dark | Use |
 |---|---|---|---|
-| `background` | `#FAF8F3` | `#0B1220` | Page canvas |
-| `card` | `#FFFFFF` | `#131C2E` | Panels, forms, dialogs |
-| `foreground` | `#172033` | `#EEF2F8` | Primary text |
-| `muted-foreground` | `#545E70` | `#A7B1C2` | Supporting text |
-| `primary` | `#1E4D8C` | `#8AB4F8` | Main action, link, data series |
-| `primary-foreground` | `#FFFFFF` | `#0B1220` | Text on primary |
-| `accent` | `#F2A93B` | `#F6BD60` | Highlights only; pair with `#172033` |
-| `success` | `#1F7A4D` | `#6FCF97` | Completed/success states |
+| `background` | `#F7F6F1` | `#17181C` | Page canvas |
+| `card` | `#FFFFFF` | `#202126` | Panels, forms, dialogs |
+| `foreground` | `#171817` | `#F0F0EB` | Primary text |
+| `muted-foreground` | `#62635E` | `#B2B2AC` | Supporting text |
+| `primary` | `#2936D6` | `#8990FF` | Main action and links |
+| `primary-foreground` | `#FFFFFF` | `#151625` | Text on primary |
+| `accent` | `#D9F36A` | `#D9F36A` | Lime emphasis; use dark text |
+| `success` | `#487A35` | `#A6D28B` | Completed/success states |
 | `destructive` | `#B42318` | `#FF8A80` | Errors and dangerous actions |
-| `border` | `#E6E1D6` | `#26324A` | Dividers and control outlines |
+| `border` | `#DEDDD6` | `#3B3C41` | Dividers and control outlines |
+
+### Landing stage colors
+
+Use these only to distinguish the three stages in the public request explainer. Keep a visible text label and icon beside every stage color.
+
+| Stage | Light tint / ink | Dark tint / ink |
+|---|---|---|
+| Write | `#ECEEFF` / `#2936D6` | `#292A43` / `#A7ACFF` |
+| Track | `#F5EBD6` / `#8B6423` | `#3D3424` / `#E6C27D` |
+| Appeal | `#EAF1DF` / `#487A35` | `#29372B` / `#A6D28B` |
+| Final callout | `#191A1E` with white text | `#101115` with white text |
 
 ### Contrast and status
 
@@ -53,9 +64,9 @@ Respect `prefers-reduced-motion`: remove movement and continuous loops. Text, st
 
 ### Landing `/`
 
-Keep sections in this order: (1) header with brand, How it works, FAQ, language, theme, Sign in, and File a request; (2) centered hero with “Ask for public information. Follow every step.”, File a request, a Track link into the dashboard, and the practice-only note; (3) Write section with a short too-broad vs clearer RTI request example; (4) Track section with one status timeline and 30-day / 48-hour notes; (5) appeal guidance for a missing or incomplete response; (6) two-column “Is RTI right for you?” guidance; (7) FAQ, final CTA, footer.
+Use the Figma sequence: (1) photographic dark hero with brand/navigation, language and theme controls, Sign in, and File a request; (2) four compact example cards that preview drafting, an in-review request, an appeal, and the case line; (3) paired “can” and “cannot” RTI guidance; (4) FAQ; (5) final CTA and footer. Sign in and File a request open the existing auth popups; the Figma Sign In and Register frames are their visual references, not standalone routes.
 
-The hero can use up to four small floating status cards at desktop edges and one on mobile. Use shadcn components for controls and panels; Aceternity effects only here. Use the single synthetic sample `RTI-2026-00412` / “Street-light repair records” wherever an example is needed. Keep the practice banner, hero practice note, and submission notice. Avoid repeated “simulated” labels and duplicate timelines.
+Use the local city image asset as the hero background and keep its copy legible over the photo. Use the single synthetic sample `RTI-2026-00412` / “Street-light repair records” in examples. Keep the practice-only note visible. Avoid repeated practice labels and duplicate timelines.
 
 ### Request tracking
 

@@ -284,3 +284,19 @@ The worktree already contains uncommitted changes. Before editing any expected f
 4. Check every visible link and FAQ control. Confirm no broken links, no unmarked example data, no misleading real-filing claim, no horizontal overflow, and no new untranslated string. If a dedicated help page does not exist, do not invent a route or leave a dead link; use an existing in-page anchor and report the missing page as follow-up.
 5. Append `## RTI One Design System and Citizen Landing — 5 December 2026` (or actual local date) to `output.md`. List token families and both theme values, role/nav patterns documented, exact files changed, landing-page sections implemented, responsive/localization/accessibility findings, motion and reduced-motion checks, exact commands and results, exact taste gate result, known limitations, and any follow-up routes/policies needed. Preserve all previous reports.
 6. Do not merge, push, deploy, change hosting, or access production/remote data. After reporting, stop and wait for the lead's review.
+
+## Landing page visual source update — 5 December 2026
+
+The lead supplied `rti_one_variant_1_forest_teal.html` and `rti_one_variant_1_dark_forest_teal.html` as the latest visual references. Use their forest/teal tokens and composition instead of the earlier blue/amber direction wherever this landing redesign conflicts with older notes above.
+
+### Required landing page direction
+- Recreate the reference’s split hero: plain-language headline and two actions at left, the single `RTI-2026-00412` street-light records status mock at right. Keep the simulation note visible and label sample information as an example.
+- Keep the content flow: Hero, clear-request example, response timeline information, first-appeal example, RTI-fit guidance, FAQ, closing CTA. Use the reference’s broad/clear request and separated 48-hour and 30-day timeline visuals.
+- Use the same sample case across every visual: Ward 14 street-light repair records from 1 April–31 October 2026. Keep dates coherent: received 24 Nov 2026, review update 5 Dec 2026, response window through 24 Dec 2026.
+- The reference HTML is static. Port the visual system into the existing Next.js/React page; do not replace the route, auth actions, API, or dashboard behavior. The `Track a request` action must open the user dashboard, where tracking now lives.
+- Implement the paired forest/teal light and dark palette from the references in semantic CSS variables and Tailwind tokens. Use stage colors only for Write, Track, and Appeal, always alongside text labels/icons.
+- Keep the existing English/Hindi switch, theme persistence, role-aware signed-in destination, shadcn components and keyboard focus. Use `motion` (`motion/react`) for a restrained hero entrance, section reveals, timeline progress, and hover/press feedback. Respect `prefers-reduced-motion`; do not make meaning depend on motion.
+- Preserve existing unrelated workspace changes. Do not modify data logic, APIs, auth, routes, or dashboards for this landing-page assignment.
+
+### Current verification for this update
+Run `npm run lint` and `npm run build` after implementation. Inspect the page in the browser at 1440, 1024, 768 and 390px, in both themes and languages, if the local preview is reachable. Record any browser block accurately in `output.md`; a successful build alone does not establish responsive or visual correctness.

@@ -1,11 +1,23 @@
 "use client";
-import { useEffect, useState } from "react";
-import { LogOut, Scale, ShieldCheck } from "lucide-react";
+
+import { useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { useLang } from "@/components/language-switcher";
-import { formatDateLocale, outcomeLabel, statusLabel, translateApiMessage, translateTimelineMessage } from "@/lib/i18n";
+import { WorkspaceShell } from "@/components/workspace-shell";
+import { CaseLine } from "@/components/case-line";
+import {
+  formatDateLocale,
+  outcomeLabel,
+  statusLabel,
+  translateApiMessage,
+  translateTimelineMessage,
+} from "@/lib/i18n";
 
 export default function FaaPortal({ user, authorityName, authorityAddress }) {
   const { lang, t } = useLang();
+  const searchParams = useSearchParams();
+  const view = searchParams?.get("view") || "docket";
+
   const [appeals, setAppeals] = useState([]);
   const [selected, setSelected] = useState(null);
   const [notice, setNotice] = useState("");
@@ -23,7 +35,11 @@ export default function FaaPortal({ user, authorityName, authorityAddress }) {
         return;
       }
       const d = await r.json();
-      setAppeals(d.appeals || []);
+      const list = d.appeals || [];
+      setAppeals(list);
+      if (list.length && !selected) {
+        setSelected(list[0]);
+      }
     } catch {
       setNotice(translateApiMessage("Action failed", lang));
     }
@@ -48,335 +64,353 @@ export default function FaaPortal({ user, authorityName, authorityAddress }) {
       setExtendReason("");
       setOrderText("");
       setNotice(t("firstAppealUpdated"));
-      load();
+      void load();
     } catch {
       setNotice(translateApiMessage("Action failed", lang));
     }
   }
 
-  async function logout() {
-    try {
-      await fetch("/api/auth/logout", { method: "POST" });
-    } finally {
-      window.dispatchEvent(new Event("rti-auth-changed"));
-      location.href = "/";
-    }
-  }
+  const filteredAppeals = useMemo(() => {
+    if (view === "orders") return appeals.filter((a) => a.status === "decided" || a.status === "rejected_late");
+    if (view === "hearings") return appeals.filter((a) => a.status === "under_review" || a.status === "assigned");
+    return appeals;
+  }, [appeals, view]);
+
+  const active = selected || filteredAppeals[0] || appeals[0] || null;
+  const openCount = appeals.filter((a) => !["decided", "rejected_late"].includes(a.status)).length;
+  const remainingDays = active?.deadline?.dueAt
+    ? Math.max(0, Math.ceil((new Date(active.deadline.dueAt) - new Date()) / 86400000))
+    : active?.deadline?.days || 30;
 
   return (
-    <main className="mx-auto max-w-6xl px-5 py-8">
-      <div className="mb-8 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <span className="grid h-11 w-11 place-items-center rounded-xl bg-emerald-100 text-emerald-700">
-            <ShieldCheck size={22} />
-          </span>
-          <div>
-            <p className="text-xs font-bold tracking-widest text-teal">{t("faaTitle")}</p>
-            <h1 className="text-2xl font-bold text-navy">{t("hello")}, {user.name}</h1>
-            <p className="text-xs text-slate-600">
-              {authorityName || t("noAuthorityAssigned")}
-              {authorityAddress ? ` — ${authorityAddress}` : ""}
+    <WorkspaceShell user={user}>
+      <div className="flex flex-col gap-section max-w-6xl">
+        {/* Page Header */}
+        <header className="flex flex-wrap items-end justify-between gap-gutter-md border-b border-light-outline-variant dark:border-dark-outline-variant pb-gutter-lg">
+          <div className="flex flex-col gap-gutter-xs">
+            <span className="font-label text-label-sm uppercase tracking-wider text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              First Appellate Bench · Section 19(1) {authorityName ? `· ${authorityName}` : ""}
+            </span>
+            <h1 className="font-display text-display-lg-mobile md:text-display-lg text-light-on-surface dark:text-dark-on-surface text-balance">
+              {openCount} {openCount === 1 ? "appeal" : "appeals"} awaiting order
+            </h1>
+            {authorityAddress && (
+              <p className="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                {authorityAddress}
+              </p>
+            )}
+          </div>
+
+          <div className="flex items-center gap-gutter-md">
+            <div className="px-gutter-md py-gutter-sm bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant rounded-sm">
+              <p className="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                Statutory window
+              </p>
+              <p className="font-mono text-mono-md tabular-nums text-light-on-surface dark:text-dark-on-surface">
+                30–45 days
+              </p>
+            </div>
+          </div>
+        </header>
+
+        {notice && (
+          <div role="status" className="px-gutter-md py-gutter-sm bg-acid-lime text-on-acid-lime border border-light-outline-variant rounded-sm font-label text-label-md">
+            {notice}
+          </div>
+        )}
+
+        {!active ? (
+          <div className="bg-light-surface-container-low dark:bg-dark-surface-container-low border-2 border-light-outline dark:border-dark-outline rounded-sm p-gutter-xl">
+            <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              No appeals in this docket yet.
             </p>
           </div>
-        </div>
-        <button className="btn-secondary" onClick={logout}>
-          <LogOut size={16} />
-          {t("signOut")}
-        </button>
-      </div>
-
-      {notice && (
-        <div role="status" className="mb-5 rounded-lg border border-teal/20 bg-teal/10 px-4 py-3 text-sm text-navy">
-          {notice}
-        </div>
-      )}
-
-      <section className="card mb-6 p-5 sm:p-6" aria-label={lang === "hi" ? "अपील की स्थिति" : "Appeal status overview"}>
-        <div className="flex flex-wrap items-end justify-between gap-3"><div><p className="text-xs font-bold uppercase tracking-[.16em] text-primary">{lang === "hi" ? "कार्यभार" : "WORKLOAD"}</p><h2 className="mt-1 text-lg font-semibold">{t("appealsQueue")}</h2></div><p className="text-sm text-muted-foreground">{appeals.length} {lang === "hi" ? "कुल अपीलें" : "total appeals"}</p></div>
-        <div className="mt-5 grid gap-3 sm:grid-cols-3"><AppealMetric label={lang === "hi" ? "निर्णय लंबित" : "Awaiting decision"} value={appeals.filter((a) => !["decided", "rejected_late"].includes(a.status)).length} /><AppealMetric label={lang === "hi" ? "विलंबित" : "Overdue"} value={appeals.filter((a) => a.deadline?.isOverdue).length} /><AppealMetric label={lang === "hi" ? "निर्णीत" : "Decided"} value={appeals.filter((a) => a.status === "decided").length} /></div>
-      </section>
-
-      {!selected ? (
-        <section className="space-y-4">
-          <div className="flex items-center justify-between">
-            <h2 className="text-xl font-bold text-navy">{t("appealsQueue")}</h2>
-            <span className="rounded-full bg-white px-3 py-1 text-sm font-bold text-slate-500 shadow-sm">
-              {appeals.length}
-            </span>
-          </div>
-
-          {appeals.map((a) => (
-            <button
-              key={a._id}
-              onClick={() => setSelected(a)}
-              className="card w-full p-5 text-left transition hover:border-teal/40 hover:shadow-md"
-            >
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="font-mono text-xs font-bold text-teal">{a.reference}</span>
-                <div className="flex flex-wrap gap-2">
-                  {a.deadline?.isOverdue && (
-                    <span className="status bg-rose-100 text-rose-700">{t("overdue")}</span>
-                  )}
-                  <span className="status bg-slate-100 text-slate-700">
-                    {statusLabel(a.status, lang)}
-                  </span>
-                </div>
-              </div>
-              <h3 className="mt-2 font-bold text-navy">
-                {a.application?.reference} — {a.application?.subject}
-              </h3>
-              <p className="mt-1 line-clamp-2 text-sm text-slate-600">{a.grounds}</p>
-              <p className="mt-3 text-xs text-slate-500">
-                {a.deadline?.completed
-                  ? t("completed")
-                  : a.deadline?.dueAt
-                    ? `${t("duePrefix")} ${formatDateLocale(a.deadline.dueAt, lang)} (${a.deadline.days} ${t("daysShort")})`
-                    : ""}
-              </p>
-            </button>
-          ))}
-
-          {!appeals.length && (
-            <div className="card p-10 text-center text-slate-500">
-              {t("noAppealsYet")}
-            </div>
-          )}
-        </section>
-      ) : (
-        <section className="space-y-5">
-          <button className="text-sm font-medium text-teal" onClick={() => setSelected(null)}>
-            {t("backToAppeals")}
-          </button>
-
-          <article className="card space-y-4 p-6">
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div>
-                <p className="font-mono text-xs text-teal">{selected.reference}</p>
-                <h2 className="mt-1 text-xl font-bold text-navy">
-                  {selected.application?.reference}: {selected.application?.subject}
-                </h2>
-              </div>
-              <span className="rounded-full bg-slate-100 px-3 py-1 text-xs">
-                {statusLabel(selected.status, lang)}
-              </span>
-            </div>
-
-            <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-xs text-slate-700">
-              <p className="font-semibold text-navy">
-                {t("appealWindow")}: {selected.deadline?.days || 30} {t("appealDays")}
-                {selected.extendedTo45Days ? ` ${t("extendedWithReasons")}` : ""}
-              </p>
-              {selected.deadline?.dueAt && !selected.deadline?.completed && (
-                <p className="mt-1">
-                  {t("duePrefix")} {formatDateLocale(selected.deadline.dueAt, lang, true)}
-                  {selected.deadline.isOverdue ? ` ${t("overdueSuffix")}` : ""}
-                </p>
-              )}
-              {selected.extensionReason && (
-                <p className="mt-1">{selected.extensionReason}</p>
-              )}
-            </div>
-
-            <div>
-              <h3 className="text-sm font-semibold text-navy">{t("appellantGrounds")}</h3>
-              <p className="mt-1 whitespace-pre-wrap text-sm text-slate-700">{selected.grounds}</p>
-              {selected.lateFiling?.isLate && (
-                <p className="mt-2 rounded-lg bg-amber-50 p-3 text-xs text-amber-900">
-                  <strong>{t("lateFilingCause")}</strong> {selected.lateFiling.citizenCause}
-                  {selected.lateFiling.admissionReason
-                    ? ` | ${selected.lateFiling.admitted ? t("admitted") : t("rejected")} (${selected.lateFiling.admissionReason})`
-                    : ""}
-                </p>
-              )}
-            </div>
-
-            <div className="border-t border-slate-200 pt-4">
-              <h3 className="text-sm font-semibold text-navy">{t("originalRequest")}</h3>
-              <p className="mt-1 whitespace-pre-wrap text-sm text-slate-700">
-                {selected.application?.body}
-              </p>
-            </div>
-
-            <div className="border-t border-slate-200 pt-4">
-              <h3 className="text-sm font-semibold text-navy">{t("pioResponseLabel")}</h3>
-              <p className="mt-1 whitespace-pre-wrap text-sm text-slate-700">
-                {selected.application?.officialResponse?.body || t("noPioResponse")}
-              </p>
-            </div>
-
-            {(selected.application?.documents || []).length > 0 && (
-              <div className="border-t border-slate-200 pt-4">
-                <h3 className="text-sm font-semibold text-navy">{t("relevantFiles")}</h3>
-                <ul className="mt-2 space-y-2">
-                  {selected.application.documents.map((doc, idx) => {
-                    const docId = doc._id || doc.gridfsId;
-                    return (
-                      <li
-                        key={docId || idx}
-                        className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm"
-                      >
-                        <span>
-                          {doc.originalName}{" "}
-                          <span className="text-xs text-slate-500">
-                            ({doc.source === "officer" ? t("includedInReply") : t("citizenFile")})
-                          </span>
+        ) : (
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-start">
+            {/* Left 8 Cols: Active Appeal Case + Remaining Docket */}
+            <section className="lg:col-span-8 flex flex-col gap-gutter-lg" aria-labelledby="focal-appeal-title">
+              <article className="bg-light-surface-container-low dark:bg-dark-surface-container-low border-2 border-light-outline dark:border-dark-outline rounded-sm p-gutter-xl flex flex-col gap-gutter-lg">
+                <div className="flex flex-wrap items-start justify-between gap-gutter-md">
+                  <div className="flex flex-col gap-gutter-xs">
+                    <div className="flex flex-wrap items-center gap-gutter-sm">
+                      {active.deadline?.isOverdue ? (
+                        <span className="inline-flex items-center gap-1 px-gutter-sm py-0.5 bg-coral text-on-coral font-label text-label-sm rounded-sm">
+                          <span className="material-symbols-outlined shrink-0 text-label-md" aria-hidden="true">warning</span>
+                          <span>Overdue</span>
                         </span>
-                        {docId ? (
+                      ) : (
+                        <span className="inline-flex items-center gap-1 px-gutter-sm py-0.5 bg-cobalt-tint text-on-cobalt-tint font-label text-label-sm rounded-sm">
+                          <span>{statusLabel(active.status, lang)}</span>
+                        </span>
+                      )}
+                      <span className="font-mono text-mono-md tabular-nums text-electric-cobalt dark:text-dark-primary">
+                        {active.reference}
+                      </span>
+                      {active.application?.reference && (
+                        <span className="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                          Orig: {active.application.reference}
+                        </span>
+                      )}
+                    </div>
+                    <h2
+                      id="focal-appeal-title"
+                      className="font-headline text-headline-lg-mobile md:text-headline-lg text-light-on-surface dark:text-dark-on-surface text-balance"
+                    >
+                      {active.application?.subject || "First Appeal"}
+                    </h2>
+                  </div>
+
+                  <div className="text-right shrink-0">
+                    <span className="font-display text-display-md-mobile md:text-display-md tabular-nums text-on-coral leading-none">
+                      {remainingDays}
+                    </span>
+                    <p className="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                      days to order
+                    </p>
+                  </div>
+                </div>
+
+                {active.application && <CaseLine app={active.application} />}
+
+                {/* Appellant vs PIO Record Comparison */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-gutter-md border-t border-light-outline-variant dark:border-dark-outline-variant pt-gutter-lg">
+                  <div className="p-gutter-md bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant rounded-sm flex flex-col gap-gutter-xs">
+                    <p className="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                      {t("appellantGrounds")}
+                    </p>
+                    <p className="font-body text-body-md text-light-on-surface dark:text-dark-on-surface text-pretty whitespace-pre-wrap">
+                      {active.grounds}
+                    </p>
+                  </div>
+                  <div className="p-gutter-md bg-coral border border-light-outline-variant rounded-sm flex flex-col gap-gutter-xs">
+                    <p className="font-label text-label-sm text-on-coral">
+                      {t("pioResponseLabel")}
+                    </p>
+                    <p className="font-body text-body-md text-on-coral text-pretty whitespace-pre-wrap">
+                      {active.application?.officialResponse?.body || t("noPioResponse")}
+                    </p>
+                  </div>
+                </div>
+
+                {(active.application?.documents || []).length > 0 && (
+                  <div className="border-t border-light-outline-variant dark:border-dark-outline-variant pt-gutter-md">
+                    <p className="font-label text-label-sm text-light-on-surface-variant mb-2">
+                      {t("relevantFiles")}
+                    </p>
+                    <div className="flex flex-wrap gap-gutter-sm">
+                      {active.application.documents.map((doc, idx) => {
+                        const docId = doc._id || doc.gridfsId;
+                        return docId ? (
                           <a
-                            className="text-xs font-semibold text-teal underline"
-                            href={`/api/appeals/${selected._id}/documents/${docId}`}
+                            key={docId}
+                            href={`/api/appeals/${active._id}/documents/${docId}`}
+                            className="inline-flex items-center gap-1 px-gutter-sm py-1 bg-light-surface dark:bg-dark-surface border border-light-outline-variant rounded-sm font-label text-label-sm hover:border-light-outline"
                           >
-                            {t("download")}
+                            <span className="material-symbols-outlined text-label-md" aria-hidden="true">description</span>
+                            <span>{doc.originalName}</span>
                           </a>
-                        ) : null}
-                      </li>
-                    );
-                  })}
-                </ul>
-              </div>
-            )}
-          </article>
-
-          {selected.status !== "decided" && selected.status !== "rejected_late" && (
-            <article className="card space-y-4 p-6">
-              <div className="flex items-center gap-2">
-                <Scale size={18} className="text-teal" />
-                <h3 className="font-bold text-navy">{t("faaControls")}</h3>
-              </div>
-
-              {selected.status === "filed" && (
-                <button
-                  type="button"
-                  onClick={() => act(selected._id, { action: "assign" })}
-                  className="btn-secondary text-xs"
-                >
-                  {t("assignToMe")}
-                </button>
-              )}
-
-              {selected.status === "late_pending_admission" && (
-                <div className="space-y-2 rounded-lg border border-amber-200 bg-amber-50 p-3">
-                  <p className="text-xs font-semibold text-amber-900">
-                    {t("lateAdmissionTitle")}
-                  </p>
-                  <input
-                    className="field text-xs"
-                    value={lateReason}
-                    onChange={(e) => setLateReason(e.target.value)}
-                    placeholder={t("lateAdmissionReasonPlaceholder")}
-                  />
-                  <div className="flex flex-wrap gap-2">
-                    <button
-                      type="button"
-                      onClick={() =>
-                        act(selected._id, { action: "admit_late", admitted: true, reason: lateReason })
-                      }
-                      className="btn-primary text-xs"
-                    >
-                      {t("admitLate")}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        act(selected._id, { action: "admit_late", admitted: false, reason: lateReason })
-                      }
-                      className="btn-secondary text-xs"
-                    >
-                      {t("rejectLate")}
-                    </button>
+                        ) : (
+                          <span key={idx} className="font-label text-label-sm text-light-on-surface-variant">
+                            {doc.originalName}
+                          </span>
+                        );
+                      })}
+                    </div>
                   </div>
-                </div>
-              )}
+                )}
 
-              {!selected.extendedTo45Days && (
-                <div className="space-y-2 rounded-lg border border-slate-200 bg-slate-50 p-3">
-                  <p className="text-xs font-semibold text-navy">
-                    {t("extendTitle")}
-                  </p>
-                  <div className="flex flex-wrap gap-2">
-                    <input
-                      className="field flex-1 text-xs"
-                      value={extendReason}
-                      onChange={(e) => setExtendReason(e.target.value)}
-                      placeholder={t("extensionReasonPlaceholder")}
-                    />
+                {active.decision?.orderText && (
+                  <div className="p-gutter-md bg-acid-lime text-on-acid-lime border border-light-outline-variant rounded-sm">
+                    <p className="font-label text-label-sm uppercase">
+                      {t("issuedOrderTitle")} ({outcomeLabel(active.decision.outcome, lang)})
+                    </p>
+                    <p className="font-body text-body-md mt-1 whitespace-pre-wrap">{active.decision.orderText}</p>
+                  </div>
+                )}
+
+                {(active.timeline || []).length > 0 && (
+                  <div className="border-t border-light-outline-variant dark:border-dark-outline-variant pt-gutter-md">
+                    <p className="font-label text-label-sm text-light-on-surface-variant mb-2">
+                      {t("timeline")}
+                    </p>
+                    <ul className="space-y-1">
+                      {active.timeline.map((item, i) => (
+                        <li key={i} className="flex justify-between gap-2 font-label text-label-sm">
+                          <span>{translateTimelineMessage(item.message, lang)}</span>
+                          <span className="font-mono text-light-on-surface-variant shrink-0">
+                            {formatDateLocale(item.at, lang, true)}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+              </article>
+
+              {/* Next in Docket */}
+              <section className="flex flex-col gap-gutter-md" aria-labelledby="docket-heading">
+                <h2 id="docket-heading" className="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">
+                  Docket ({filteredAppeals.length})
+                </h2>
+                <div className="bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant rounded-sm divide-y divide-light-outline-variant dark:divide-dark-outline-variant">
+                  {filteredAppeals.map((a) => (
+                    <button
+                      key={a._id}
+                      type="button"
+                      onClick={() => setSelected(a)}
+                      className={`w-full text-left p-gutter-lg flex flex-wrap items-center justify-between gap-gutter-md hover:bg-light-surface dark:hover:bg-dark-surface transition-colors ${
+                        a._id === active._id ? "bg-cobalt-tint dark:bg-dark-surface-container-high border-l-4 border-electric-cobalt" : ""
+                      }`}
+                    >
+                      <div className="flex flex-col gap-gutter-xs">
+                        <div className="flex items-center gap-gutter-sm">
+                          <span className="font-mono text-mono-md tabular-nums text-electric-cobalt dark:text-dark-primary">
+                            {a.reference}
+                          </span>
+                          <span className="px-gutter-sm py-0.5 bg-light-surface-container dark:bg-dark-surface-container font-label text-label-sm rounded-sm">
+                            {statusLabel(a.status, lang)}
+                          </span>
+                        </div>
+                        <p className="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface">
+                          {a.application?.subject || a.grounds}
+                        </p>
+                      </div>
+                      <span className="font-mono text-label-md tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                        {a.deadline?.days || 30}d window
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </section>
+            </section>
+
+            {/* Right 4 Cols: Order Decision Composer */}
+            <aside className="lg:col-span-4 flex flex-col gap-gutter-lg" aria-label="Draft appellate order">
+              {active.status !== "decided" && active.status !== "rejected_late" ? (
+                <div className="bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant rounded-sm p-gutter-lg flex flex-col gap-gutter-md">
+                  <h2 className="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface">
+                    Issue appellate order
+                  </h2>
+
+                  {active.status === "filed" && (
                     <button
                       type="button"
-                      onClick={() => act(selected._id, { action: "extend", reason: extendReason })}
-                      className="btn-secondary text-xs"
+                      onClick={() => act(active._id, { action: "assign" })}
+                      className="min-h-[44px] w-full px-gutter-md border-2 border-light-outline rounded-sm font-label text-label-md hover:bg-light-surface-container"
                     >
-                      {t("extendBtn")}
+                      {t("assignToMe")}
                     </button>
-                  </div>
+                  )}
+
+                  {active.status === "late_pending_admission" && (
+                    <div className="p-gutter-sm bg-coral border border-light-outline-variant rounded-sm flex flex-col gap-2">
+                      <p className="font-label text-label-sm text-on-coral">{t("lateAdmissionTitle")}</p>
+                      <input
+                        type="text"
+                        value={lateReason}
+                        onChange={(e) => setLateReason(e.target.value)}
+                        placeholder={t("lateAdmissionReasonPlaceholder")}
+                        className="min-h-[40px] px-2 bg-light-surface-container-low border border-light-outline-variant rounded-sm text-xs"
+                      />
+                      <div className="flex gap-2">
+                        <button
+                          type="button"
+                          onClick={() => act(active._id, { action: "admit_late", admitted: true, reason: lateReason })}
+                          className="flex-1 min-h-[40px] bg-electric-cobalt text-on-electric-cobalt rounded-sm text-xs font-label"
+                        >
+                          {t("admitLate")}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => act(active._id, { action: "admit_late", admitted: false, reason: lateReason })}
+                          className="flex-1 min-h-[40px] bg-light-surface-container-low border border-light-outline-variant rounded-sm text-xs font-label"
+                        >
+                          {t("rejectLate")}
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
+                  {!active.extendedTo45Days && (
+                    <div className="p-gutter-sm bg-light-surface dark:bg-dark-surface border border-light-outline-variant rounded-sm flex flex-col gap-2">
+                      <p className="font-label text-label-sm">{t("extendTitle")}</p>
+                      <input
+                        type="text"
+                        value={extendReason}
+                        onChange={(e) => setExtendReason(e.target.value)}
+                        placeholder={t("extensionReasonPlaceholder")}
+                        className="min-h-[40px] px-2 bg-light-surface-container-low border border-light-outline-variant rounded-sm text-xs"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => act(active._id, { action: "extend", reason: extendReason })}
+                        className="min-h-[40px] border border-light-outline-variant rounded-sm text-xs font-label hover:border-light-outline"
+                      >
+                        {t("extendBtn")}
+                      </button>
+                    </div>
+                  )}
+
+                  {active.status !== "late_pending_admission" && (
+                    <>
+                      <fieldset className="flex flex-col gap-gutter-xs">
+                        <legend className="font-label text-label-md text-light-on-surface dark:text-dark-on-surface mb-gutter-xs">
+                          Decision
+                        </legend>
+                        {["upheld", "modified", "remanded", "dismissed"].map((val) => (
+                          <label
+                            key={val}
+                            className={`flex items-center gap-gutter-sm p-gutter-sm border rounded-sm cursor-pointer hover:border-light-outline ${
+                              outcome === val ? "border-2 border-electric-cobalt bg-cobalt-tint dark:bg-dark-surface-container-high" : "border-light-outline-variant"
+                            }`}
+                          >
+                            <input
+                              type="radio"
+                              name="order_decision"
+                              value={val}
+                              checked={outcome === val}
+                              onChange={() => setOutcome(val)}
+                              className="text-electric-cobalt focus:ring-electric-cobalt"
+                            />
+                            <span className="font-body text-body-md">{outcomeLabel(val, lang)}</span>
+                          </label>
+                        ))}
+                      </fieldset>
+
+                      <label className="flex flex-col gap-gutter-xs">
+                        <span className="font-label text-label-md">{t("issueOrderTitle")}</span>
+                        <textarea
+                          rows={5}
+                          value={orderText}
+                          onChange={(e) => setOrderText(e.target.value)}
+                          placeholder="Reasoned order under Section 19(1)..."
+                          className="w-full p-gutter-sm bg-light-surface dark:bg-dark-surface border border-light-outline-variant rounded-sm font-body text-body-md"
+                        />
+                      </label>
+
+                      <button
+                        type="button"
+                        onClick={() => act(active._id, { action: "decide", outcome, orderText })}
+                        className="inline-flex items-center justify-center gap-1 min-h-[44px] w-full px-gutter-lg py-gutter-sm bg-electric-cobalt text-on-electric-cobalt font-label text-label-lg rounded-sm hover:opacity-90"
+                      >
+                        <span className="material-symbols-outlined text-label-lg" aria-hidden="true">gavel</span>
+                        <span>Issue order</span>
+                      </button>
+                    </>
+                  )}
+                </div>
+              ) : (
+                <div className="bg-acid-lime text-on-acid-lime border border-light-outline-variant rounded-sm p-gutter-lg">
+                  <p className="font-headline text-headline-sm">Order issued</p>
+                  <p className="font-body text-body-md mt-1">
+                    This First Appeal has been disposed with status: {statusLabel(active.status, lang)}.
+                  </p>
                 </div>
               )}
-
-              {selected.status !== "late_pending_admission" && (
-                <div className="space-y-3 rounded-lg border border-slate-200 bg-slate-50 p-4">
-                  <p className="text-xs font-semibold text-navy">{t("issueOrderTitle")}</p>
-                  <select
-                    className="field text-sm"
-                    value={outcome}
-                    onChange={(e) => setOutcome(e.target.value)}
-                  >
-                    <option value="upheld">{outcomeLabel("upheld", lang)}</option>
-                    <option value="modified">{outcomeLabel("modified", lang)}</option>
-                    <option value="remanded">{outcomeLabel("remanded", lang)}</option>
-                    <option value="dismissed">{outcomeLabel("dismissed", lang)}</option>
-                  </select>
-                  <textarea
-                    className="field min-h-36 text-sm"
-                    value={orderText}
-                    onChange={(e) => setOrderText(e.target.value)}
-                    placeholder={t("faaOrderPlaceholder")}
-                  />
-                  <button
-                    type="button"
-                    onClick={() =>
-                      act(selected._id, { action: "decide", outcome, orderText })
-                    }
-                    className="btn-primary text-sm"
-                  >
-                    {t("issueOrderBtn")}
-                  </button>
-                </div>
-              )}
-            </article>
-          )}
-
-          {selected.decision?.orderText && (
-            <article className="card border-emerald-200 bg-emerald-50/40 p-6">
-              <h3 className="font-bold text-navy">
-                {t("issuedOrderTitle")} ({outcomeLabel(selected.decision.outcome, lang)})
-              </h3>
-              <p className="mt-2 whitespace-pre-wrap text-sm text-slate-700">
-                {selected.decision.orderText}
-              </p>
-              {selected.decision.decidedAt && (
-                <p className="mt-3 text-xs text-slate-500">
-                  {formatDateLocale(selected.decision.decidedAt, lang, true)}
-                </p>
-              )}
-            </article>
-          )}
-
-          <article className="card p-6">
-            <h3 className="font-bold text-navy">{t("appealTimeline")}</h3>
-            <ol className="mt-4 space-y-3 border-l border-slate-200 pl-4">
-              {selected.timeline?.map((tItem, i) => (
-                <li key={i}>
-                  <p className="text-sm font-medium">{translateTimelineMessage(tItem.message, lang)}</p>
-                  <p className="text-xs text-slate-500">{formatDateLocale(tItem.at, lang, true)}</p>
-                </li>
-              ))}
-            </ol>
-          </article>
-        </section>
-      )}
-    </main>
+            </aside>
+          </div>
+        )}
+      </div>
+    </WorkspaceShell>
   );
-}
-
-function AppealMetric({ label, value }) {
-  return <div className="rounded-xl border border-border bg-muted/40 p-4"><p className="text-sm text-muted-foreground">{label}</p><p className="mt-1 text-2xl font-semibold tabular-nums">{value}</p></div>;
 }

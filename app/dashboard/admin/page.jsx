@@ -146,65 +146,279 @@ export default function Admin() {
     }
   }
 
+  const overdueCount = stats?.overdueCount ?? 0;
+  const pausedCount = stats?.pausedCount ?? 0;
+  const appealsPending = stats?.appealsPending ?? 0;
+  const totalApps = stats?.total ?? apps.length;
+  const deptRows = (stats?.byDepartment || []).slice(0, 5);
+  const maxDeptCount = Math.max(1, ...deptRows.map((d) => d.count || 0));
+
   return (
-    <main className="mx-auto max-w-7xl px-5 py-8">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <a href="/dashboard" className="text-sm font-medium text-teal">
-          {t("backPortal")}
-        </a>
-        <div className="flex flex-wrap items-center gap-3">
-          <a href="/dashboard/admin/authorities" className="btn-secondary">
-            <Building2 size={16} /> {t("manageAuthorities")}
+    <div className="flex flex-col gap-section max-w-[1180px]">
+      {/* Top Utility Strip */}
+      <div className="flex flex-wrap items-center justify-between gap-gutter-md pb-gutter-md border-b border-light-outline-variant dark:border-dark-outline-variant">
+        <div className="inline-flex items-center gap-gutter-sm px-gutter-sm py-1 bg-light-surface-container dark:bg-dark-surface-container rounded-sm">
+          <span className="material-symbols-outlined text-label-lg" aria-hidden="true">info</span>
+          <span className="font-label text-label-md">
+            State Nodal Office · Simulated practice workspace
+          </span>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-gutter-sm">
+          <a
+            href="/dashboard/admin/authorities"
+            className="inline-flex items-center gap-1 min-h-[44px] px-gutter-md py-gutter-xs bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant rounded-sm font-label text-label-md hover:border-light-outline"
+          >
+            <Building2 size={16} />
+            <span>{t("manageAuthorities")}</span>
           </a>
-          <button type="button" onClick={logout} className="btn-secondary">
-            <LogOut size={16} /> {t("signOut")}
+          <button
+            type="button"
+            onClick={runDeadlineCheck}
+            className="inline-flex items-center justify-center gap-gutter-xs min-h-[44px] px-gutter-lg py-gutter-sm bg-electric-cobalt text-on-electric-cobalt font-label text-label-lg rounded-sm hover:opacity-90"
+          >
+            <span className="material-symbols-outlined text-label-lg" aria-hidden="true">schedule_send</span>
+            <span>{t("runDeadlineCheck")}</span>
           </button>
         </div>
       </div>
-      <h1 className="mt-3 text-3xl font-bold text-navy">{t("adminTitle")}</h1>
-      <p className="mt-1 text-slate-600">
-        {t("adminSub")}
-      </p>
+
       {error && (
-        <p role="alert" className="mt-5 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+        <p role="alert" className="px-gutter-md py-gutter-sm bg-coral text-on-coral border border-light-outline-variant rounded-sm font-label text-label-md">
           {error}
         </p>
       )}
       {notice && (
-        <p role="status" className="mt-5 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">
+        <p role="status" className="px-gutter-md py-gutter-sm bg-acid-lime text-on-acid-lime border border-light-outline-variant rounded-sm font-label text-label-md">
           {notice}
         </p>
       )}
-      <section className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Metric icon={BarChart3} label="Applications" value={stats?.total} />
-        <Metric icon={Users} label="Registered users" value={stats?.users} />
-        <Metric icon={Shield} label="Overdue / Deemed Refusal" value={stats?.overdueCount ?? 0} />
-        <Metric icon={Building2} label="Open First Appeals" value={stats?.appealsPending ?? 0} />
+
+      {/* Editorial Headline */}
+      <header id="overview" className="flex flex-col gap-gutter-sm">
+        <div className="flex items-center gap-gutter-sm">
+          <span className="inline-flex items-center gap-1 px-gutter-sm py-0.5 bg-coral text-on-coral border border-light-outline-variant font-label text-label-sm rounded-sm">
+            <span className="material-symbols-outlined text-label-md" aria-hidden="true">priority_high</span>
+            <span>Daily triage</span>
+          </span>
+        </div>
+        <h1 className="font-display text-display-lg-mobile md:text-display-lg text-light-on-surface dark:text-dark-on-surface text-balance max-w-4xl">
+          {overdueCount} overdue {overdueCount === 1 ? "case" : "cases"} and {reviewQueue.length} unassigned {reviewQueue.length === 1 ? "request" : "requests"} need action today
+        </h1>
+      </header>
+
+      {/* Asymmetric Metrics Row: 6-col Coral Overdue Block + 3-col Paused + 3-col Appeals */}
+      <section aria-label="Key portal metrics" className="grid grid-cols-1 md:grid-cols-12 gap-gutter-lg items-stretch">
+        <article className="md:col-span-6 bg-coral border-2 border-light-outline rounded-sm p-gutter-lg flex flex-col justify-between gap-gutter-lg">
+          <div className="flex items-start justify-between gap-gutter-md">
+            <div className="flex flex-col gap-gutter-xs">
+              <span className="inline-flex items-center gap-1 font-label text-label-md text-on-coral">
+                <span className="material-symbols-outlined text-label-lg" aria-hidden="true">warning</span>
+                <span>Overdue statutory replies</span>
+              </span>
+              <p className="font-body text-body-md text-on-coral text-pretty">
+                Past the 30-day or 48-hour clock without an issued order. Reassign or escalate to the First Appellate Authority.
+              </p>
+            </div>
+            <span className="font-display text-display-lg-mobile md:text-display-lg tabular-nums text-on-coral leading-none shrink-0">
+              {overdueCount}
+            </span>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-gutter-sm pt-gutter-sm border-t border-light-outline-variant">
+            <span className="font-label text-label-md text-on-coral">{totalApps} total applications</span>
+            <a
+              href="#assignments"
+              className="inline-flex items-center gap-1 min-h-[44px] font-label text-label-lg text-on-coral hover:underline"
+            >
+              <span>Review assignments</span>
+              <span className="material-symbols-outlined text-label-lg" aria-hidden="true">arrow_forward</span>
+            </a>
+          </div>
+        </article>
+
+        <article className="md:col-span-3 bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant rounded-sm p-gutter-lg flex flex-col justify-between gap-gutter-md">
+          <div className="flex items-center gap-gutter-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
+            <span className="material-symbols-outlined text-label-lg" aria-hidden="true">pause_circle</span>
+            <h2 className="font-label text-label-md">Paused for fee</h2>
+          </div>
+          <div className="flex flex-col gap-gutter-xs">
+            <span className="font-display text-display-md-mobile md:text-display-md tabular-nums text-light-on-surface dark:text-dark-on-surface leading-none">
+              {pausedCount}
+            </span>
+            <p className="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              Awaiting Sec 7(3) copying fee
+            </p>
+          </div>
+        </article>
+
+        <article className="md:col-span-3 bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant rounded-sm p-gutter-lg flex flex-col justify-between gap-gutter-md">
+          <div className="flex items-center gap-gutter-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
+            <span className="material-symbols-outlined text-label-lg" aria-hidden="true">gavel</span>
+            <h2 className="font-label text-label-md">Active appeals</h2>
+          </div>
+          <div className="flex flex-col gap-gutter-xs">
+            <span className="font-display text-display-md-mobile md:text-display-md tabular-nums text-light-on-surface dark:text-dark-on-surface leading-none">
+              {appealsPending}
+            </span>
+            <p className="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              {stats?.appealsTotal ?? appeals.length} total first appeals
+            </p>
+          </div>
+        </article>
       </section>
-      <section className="mt-6 grid gap-4 lg:grid-cols-2" aria-label={lang === "hi" ? "आवेदन स्थिति सारांश" : "Application status summary"}>
-        <StatusChart title={lang === "hi" ? "स्थिति के अनुसार आवेदन" : "Applications by status"} rows={(stats?.byStatus || []).map((row) => ({ label: statusLabel(row._id, lang), value: row.count }))} empty={lang === "hi" ? "अभी कोई आवेदन नहीं" : "No applications yet"} />
-        <StatusChart title={lang === "hi" ? "विभाग के अनुसार आवेदन" : "Applications by department"} rows={(stats?.byDepartment || []).slice(0, 5).map((row) => ({ label: row._id, value: row.count }))} empty={lang === "hi" ? "अभी विभागीय डेटा नहीं" : "No department data yet"} />
+
+      {/* Charts Row: Status Breakdown (5 cols) + Department Workload (7 cols) */}
+      <section aria-label="Portal workload charts" className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-stretch">
+        <div className="lg:col-span-5 bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant rounded-sm p-gutter-lg flex flex-col justify-between gap-gutter-lg">
+          <div className="flex items-baseline justify-between gap-gutter-sm">
+            <h2 className="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface">
+              Case status
+            </h2>
+            <span className="font-mono text-label-md tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              {totalApps} total
+            </span>
+          </div>
+
+          <div className="grid grid-cols-2 gap-gutter-sm">
+            {(stats?.byStatus || []).map((row) => (
+              <div
+                key={row._id}
+                className="flex items-center justify-between px-gutter-sm py-gutter-xs bg-cobalt-tint dark:bg-dark-surface-container rounded-sm"
+              >
+                <span className="font-label text-label-md text-on-cobalt-tint dark:text-dark-on-surface truncate">
+                  {statusLabel(row._id, lang)}
+                </span>
+                <span className="font-mono text-label-md tabular-nums text-on-cobalt-tint dark:text-dark-on-surface">
+                  {row.count}
+                </span>
+              </div>
+            ))}
+            {(!stats?.byStatus || stats.byStatus.length === 0) && (
+              <p className="col-span-2 font-body text-body-md text-light-on-surface-variant">
+                No applications yet.
+              </p>
+            )}
+          </div>
+        </div>
+
+        <div className="lg:col-span-7 bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant rounded-sm p-gutter-lg flex flex-col justify-between gap-gutter-md">
+          <div className="flex items-baseline justify-between gap-gutter-sm">
+            <h2 className="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface">
+              Department workload
+            </h2>
+            <span className="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              Open cases by wing
+            </span>
+          </div>
+
+          <div className="flex flex-col gap-gutter-sm">
+            {deptRows.map((row) => (
+              <div key={row._id} className="grid grid-cols-12 items-center gap-gutter-sm">
+                <span className="col-span-5 font-label text-label-md text-light-on-surface dark:text-dark-on-surface truncate">
+                  {row._id || "Unassigned"}
+                </span>
+                <div className="col-span-6 h-3 bg-light-surface-container dark:bg-dark-surface-container rounded-sm overflow-hidden">
+                  <div
+                    className="h-full bg-electric-cobalt"
+                    style={{ width: `${Math.round(((row.count || 0) / maxDeptCount) * 100)}%` }}
+                  />
+                </div>
+                <span className="col-span-1 text-right font-mono text-label-md tabular-nums text-light-on-surface dark:text-dark-on-surface">
+                  {row.count}
+                </span>
+              </div>
+            ))}
+            {deptRows.length === 0 && (
+              <p className="font-body text-body-md text-light-on-surface-variant">No department data yet.</p>
+            )}
+          </div>
+        </div>
       </section>
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-        <p className="text-xs text-slate-500">
-          Paused on fee notice: {stats?.pausedCount ?? 0} · Total first appeals: {stats?.appealsTotal ?? 0}
-        </p>
-        <button type="button" onClick={runDeadlineCheck} className="btn-secondary text-xs">
-          {t("runDeadlineCheck")}
-        </button>
-      </div>
-      <section className="mt-7 grid gap-7 lg:grid-cols-[380px_1fr]">
+
+      {/* Assignment Table */}
+      <section id="assignments" aria-labelledby="assignments-heading" className="flex flex-col gap-gutter-md">
+        <div className="flex flex-wrap items-center justify-between gap-gutter-md">
+          <h2 id="assignments-heading" className="font-headline text-headline-lg-mobile md:text-headline-lg text-light-on-surface dark:text-dark-on-surface">
+            {t("caseReassignTitle")}
+          </h2>
+
+          <div className="inline-flex items-center bg-light-surface-container dark:bg-dark-surface-container p-1 rounded-sm border border-light-outline-variant dark:border-dark-outline-variant" role="tablist">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={caseScope === "review"}
+              onClick={() => setCaseScope("review")}
+              className={`min-h-[44px] px-gutter-md rounded-sm font-label text-label-md ${
+                caseScope === "review"
+                  ? "bg-light-surface-container-low dark:bg-dark-surface-container-high text-light-on-surface dark:text-dark-on-surface border border-light-outline"
+                  : "text-light-on-surface-variant"
+              }`}
+            >
+              {t("needsAssignment")} ({reviewQueue.length})
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={caseScope === "all_open"}
+              onClick={() => setCaseScope("all_open")}
+              className={`min-h-[44px] px-gutter-md rounded-sm font-label text-label-md ${
+                caseScope === "all_open"
+                  ? "bg-light-surface-container-low dark:bg-dark-surface-container-high text-light-on-surface dark:text-dark-on-surface border border-light-outline"
+                  : "text-light-on-surface-variant"
+              }`}
+            >
+              {t("allOpenCases")} ({openCases.length})
+            </button>
+          </div>
+        </div>
+
+        <div className="bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant rounded-sm overflow-x-auto">
+          <table className="w-full text-left border-collapse min-w-[780px]">
+            <thead>
+              <tr className="border-b-2 border-light-outline dark:border-dark-outline bg-light-surface-container dark:bg-dark-surface-container">
+                <th className="p-4 font-label text-label-md">Case</th>
+                <th className="p-4 font-label text-label-md">AI recommendation</th>
+                <th className="p-4 font-label text-label-md">Department</th>
+                <th className="p-4 font-label text-label-md">PIO (Officer)</th>
+                <th className="p-4 font-label text-label-md">Assign</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-light-outline-variant dark:divide-dark-outline-variant">
+              {displayedCases.map((app) => (
+                <AssignRow
+                  key={app._id}
+                  app={app}
+                  departments={departments.filter((d) => d.active)}
+                  officers={officers}
+                  onAssign={assignApplication}
+                />
+              ))}
+              {!displayedCases.length && (
+                <tr>
+                  <td colSpan={5} className="p-6 text-center text-light-on-surface-variant">
+                    No applications match this filter.
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      {/* Staff & Users Section */}
+      <section id="staff" className="grid gap-gutter-lg lg:grid-cols-[380px_1fr]">
         <CreateStaff authorities={authorities} departments={departments} onCreate={createStaff} />
-        <section className="card overflow-hidden">
-          <div className="border-b p-5">
-            <h2 className="font-bold text-navy">{t("usersPiosFaas")}</h2>
-            <p className="mt-1 text-sm text-slate-500">
+        <section className="bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant rounded-sm overflow-hidden">
+          <div className="border-b border-light-outline-variant p-gutter-lg">
+            <h2 className="font-headline text-headline-sm">{t("usersPiosFaas")}</h2>
+            <p className="mt-1 font-body text-body-md text-light-on-surface-variant">
               {lang === "hi" ? "भूमिकाएं, सार्वजनिक प्राधिकरण और विभाग आवंटित करें।" : "Assign roles, public authorities, and departments."}
             </p>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
-              <thead className="bg-slate-50 text-xs uppercase text-slate-500">
+              <thead className="bg-light-surface-container dark:bg-dark-surface-container text-xs uppercase">
                 <tr>
                   <th className="p-4">User</th>
                   <th className="p-4">Role</th>
@@ -228,73 +442,18 @@ export default function Admin() {
           </div>
         </section>
       </section>
-      <section className="card mt-7 overflow-hidden">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b p-5">
-          <div>
-            <h2 className="font-bold text-navy">{t("caseReassignTitle")}</h2>
-            <p className="mt-1 text-sm text-slate-500">
-              Assign manual-review cases or reassign open applications across active departments and PIOs.
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              onClick={() => setCaseScope("review")}
-              className={caseScope === "review" ? "btn-primary text-xs" : "btn-secondary text-xs"}
-            >
-              {t("needsAssignment")} ({reviewQueue.length})
-            </button>
-            <button
-              type="button"
-              onClick={() => setCaseScope("all_open")}
-              className={caseScope === "all_open" ? "btn-primary text-xs" : "btn-secondary text-xs"}
-            >
-              {t("allOpenCases")} ({openCases.length})
-            </button>
-          </div>
-        </div>
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
-            <thead className="bg-slate-50 text-xs uppercase text-slate-500">
-              <tr>
-                <th className="p-4">Case</th>
-                <th className="p-4">AI recommendation</th>
-                <th className="p-4">Department</th>
-                <th className="p-4">PIO (Officer)</th>
-                <th className="p-4">Assign</th>
-              </tr>
-            </thead>
-            <tbody>
-              {displayedCases.map((app) => (
-                <AssignRow
-                  key={app._id}
-                  app={app}
-                  departments={departments.filter((d) => d.active)}
-                  officers={officers}
-                  onAssign={assignApplication}
-                />
-              ))}
-              {!displayedCases.length && (
-                <tr>
-                  <td colSpan={5} className="p-6 text-center text-slate-500">
-                    No applications match this filter.
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-      </section>
-      <section className="card mt-7 overflow-hidden">
-        <div className="border-b p-5">
-          <h2 className="font-bold text-navy">{t("firstAppealsOverview")}</h2>
-          <p className="mt-1 text-sm text-slate-500">
+
+      {/* First Appeals Overview */}
+      <section className="bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant rounded-sm overflow-hidden">
+        <div className="border-b border-light-outline-variant p-gutter-lg">
+          <h2 className="font-headline text-headline-sm">{t("firstAppealsOverview")}</h2>
+          <p className="mt-1 font-body text-body-md text-light-on-surface-variant">
             Operational visibility into Section 19 first appeals (decided exclusively by the authority&apos;s FAA).
           </p>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
-            <thead className="bg-slate-50 text-xs uppercase text-slate-500">
+            <thead className="bg-light-surface-container dark:bg-dark-surface-container text-xs uppercase">
               <tr>
                 <th className="p-4">Appeal</th>
                 <th className="p-4">Authority</th>
@@ -304,10 +463,10 @@ export default function Admin() {
             </thead>
             <tbody>
               {appeals.map((appeal) => (
-                <tr key={appeal._id} className="border-t">
+                <tr key={appeal._id} className="border-t border-light-outline-variant">
                   <td className="p-4">
-                    <p className="font-mono text-xs font-bold text-teal">{appeal.reference}</p>
-                    <p className="text-xs text-slate-600">{appeal.application?.reference}</p>
+                    <p className="font-mono text-xs font-bold text-electric-cobalt">{appeal.reference}</p>
+                    <p className="text-xs text-light-on-surface-variant">{appeal.application?.reference}</p>
                   </td>
                   <td className="p-4 text-xs">{appeal.authority?.name || "—"}</td>
                   <td className="p-4 text-xs">{statusLabel(appeal.status, lang)}</td>
@@ -315,14 +474,14 @@ export default function Admin() {
                     {appeal.deadline?.completed
                       ? "Completed"
                       : appeal.deadline?.isOverdue
-                        ? "Overdue"
-                        : `${appeal.deadline?.days || 30} days`}
+                      ? "Overdue"
+                      : `${appeal.deadline?.days || 30} days`}
                   </td>
                 </tr>
               ))}
               {!appeals.length && (
                 <tr>
-                  <td colSpan={4} className="p-6 text-center text-slate-500">
+                  <td colSpan={4} className="p-6 text-center text-light-on-surface-variant">
                     No first appeals filed yet.
                   </td>
                 </tr>
@@ -331,7 +490,7 @@ export default function Admin() {
           </table>
         </div>
       </section>
-    </main>
+    </div>
   );
 }
 
