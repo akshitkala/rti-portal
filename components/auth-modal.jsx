@@ -42,7 +42,7 @@ export function AuthModalProvider({ children }) {
 
   useEffect(() => {
     void refreshUser();
-  }, [pathname, refreshUser]);
+  }, [refreshUser]);
 
   useEffect(() => {
     const onAuthChanged = () => { void refreshUser(); };

@@ -13,13 +13,13 @@ import {
   translateTimelineMessage,
 } from "@/lib/i18n";
 
-export default function FaaPortal({ user, authorityName, authorityAddress }) {
+export default function FaaPortal({ user, authorityName, authorityAddress, initialAppeals }) {
   const { lang, t } = useLang();
   const searchParams = useSearchParams();
   const view = searchParams?.get("view") || "docket";
 
-  const [appeals, setAppeals] = useState([]);
-  const [selected, setSelected] = useState(null);
+  const [appeals, setAppeals] = useState(initialAppeals || []);
+  const [selected, setSelected] = useState(initialAppeals?.[0] || null);
   const [notice, setNotice] = useState("");
   const [lateReason, setLateReason] = useState("");
   const [extendReason, setExtendReason] = useState("");
@@ -46,6 +46,7 @@ export default function FaaPortal({ user, authorityName, authorityAddress }) {
   };
 
   useEffect(() => {
+    if (initialAppeals) return;
     void load();
   }, []);
 

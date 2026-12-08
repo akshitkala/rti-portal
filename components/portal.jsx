@@ -41,18 +41,20 @@ function StatusBadge({ app, lang }) {
   );
 }
 
-export default function Portal({ user }) {
+export default function Portal({ user, initialData }) {
   const { lang, t } = useLang();
   const router = useRouter();
   const searchParams = useSearchParams();
   const isOfficer = user?.role !== "citizen";
 
-  const [apps, setApps] = useState([]);
-  const [appeals, setAppeals] = useState([]);
-  const [notifications, setNotifications] = useState([]);
-  const [authorities, setAuthorities] = useState([]);
-  const [departments, setDepartments] = useState([]);
-  const [selected, setSelected] = useState(null);
+  const [apps, setApps] = useState(initialData?.applications || []);
+  const [appeals, setAppeals] = useState(initialData?.appeals || []);
+  const [notifications, setNotifications] = useState(initialData?.notifications || []);
+  const [authorities, setAuthorities] = useState(initialData?.authorities || []);
+  const [departments, setDepartments] = useState(initialData?.departments || []);
+  const [selected, setSelected] = useState(
+    isOfficer && initialData?.applications?.length ? initialData.applications[0] : null
+  );
   const [notice, setNotice] = useState("");
   const [trackRef, setTrackRef] = useState("");
   const [trackFeedback, setTrackFeedback] = useState("Format: RTI-YYYY-123456");
@@ -106,6 +108,7 @@ export default function Portal({ user }) {
   };
 
   useEffect(() => {
+    if (initialData) return;
     void load();
     void loadAppeals();
     void loadNotifications();
