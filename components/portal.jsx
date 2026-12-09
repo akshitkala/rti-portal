@@ -889,6 +889,7 @@ export default function Portal({ user, initialData }) {
                                 {(doc._id || doc.gridfsId) && (
                                   <a
                                     href={`/api/applications/${a._id}/documents/${doc._id || doc.gridfsId}`}
+                                    download={doc.originalName || undefined}
                                     className="inline-flex items-center gap-1 min-h-[44px] px-gutter-md bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant rounded-sm font-label text-label-md hover:border-light-outline"
                                   >
                                     <span className="material-symbols-outlined text-label-md" aria-hidden="true">download</span>
@@ -1550,6 +1551,7 @@ function RequestDetailView({ app, appeal, notice, onBack, onAppealCreated, onUpl
                       {docId && (
                         <a
                           href={`/api/applications/${app._id}/documents/${docId}`}
+                          download={doc.originalName || undefined}
                           className="font-label text-label-md text-electric-cobalt dark:text-dark-primary hover:underline"
                         >
                           {t("download")}
@@ -1704,6 +1706,7 @@ function RequestDetailView({ app, appeal, notice, onBack, onAppealCreated, onUpl
 
 /* SCR-005: Officer Desk */
 function OfficerDeskView({
+  user,
   apps,
   scope,
   selected,
