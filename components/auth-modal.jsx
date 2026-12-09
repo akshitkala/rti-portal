@@ -450,6 +450,7 @@ export function AuthModalTrigger({ mode, children, className = "", returnTo = ""
       {...props}
       onClick={(e) => {
         onClick?.(e);
+        if (ctx?.user) return;
         ctx?.open?.(mode, returnTo);
       }}
     >

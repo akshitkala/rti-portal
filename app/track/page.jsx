@@ -285,14 +285,14 @@ function TrackContent() {
               >
                 {isHi ? "पूरे आवेदन देखें" : "Open my cases"}
               </Link>
-            ) : (
+            ) : user === null ? (
               <AuthModalTrigger
                 mode="login"
                 className="inline-flex items-center justify-center min-h-[44px] px-gutter-md py-gutter-sm bg-light-outline text-light-surface font-label text-label-lg rounded-sm self-start"
               >
                 <span>{isHi ? "अलर्ट के लिए साइन इन करें" : "Sign in for alerts"}</span>
               </AuthModalTrigger>
-            )}
+            ) : <span role="status" className="text-sm text-on-coral">{isHi ? "खाता जाँचा जा रहा है…" : "Checking your account…"}</span>}
           </div>
         </aside>
       </div>
