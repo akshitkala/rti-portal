@@ -2,7 +2,11 @@
 import { useEffect, useState } from "react";
 import { BarChart3, Building2, LogOut, Shield, UserPlus, Users } from "lucide-react";
 import { useLang } from "@/components/language-switcher";
+import { AdminDashboardSkeleton } from "@/components/loading-states";
+import { InlineErrorBanner } from "@/components/error-states";
 import { statusLabel, translateApiMessage } from "@/lib/i18n";
+import { m, useReducedMotion } from "motion/react";
+import { motionTokens } from "@/lib/motion-tokens";
 
 export default function Admin() {
   const { lang, t } = useLang();
@@ -13,10 +17,13 @@ export default function Admin() {
   const [apps, setApps] = useState([]);
   const [appeals, setAppeals] = useState([]);
   const [caseScope, setCaseScope] = useState("review");
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
 
   const load = async () => {
+    setLoading(true);
+    setError("");
     try {
       const [u, a, p, au, dp, ap] = await Promise.all([
         fetch("/api/admin/users", { cache: "no-store" }),
@@ -26,7 +33,14 @@ export default function Admin() {
         fetch("/api/admin/departments", { cache: "no-store" }),
         fetch("/api/appeals", { cache: "no-store" }),
       ]);
-      if (!u.ok || !a.ok) return setError(translateApiMessage("Administrator access is required.", lang));
+      if (!u.ok || !a.ok) {
+        const isAuth = u.status === 401 || u.status === 403 || a.status === 401 || a.status === 403;
+        return setError(
+          isAuth
+            ? translateApiMessage("Administrator access is required.", lang)
+            : "Could not load administration data. Please try again."
+        );
+      }
       setUsers((await u.json()).users);
       setStats(await a.json());
       if (p.ok) setApps((await p.json()).applications || []);
@@ -35,6 +49,8 @@ export default function Admin() {
       if (ap.ok) setAppeals((await ap.json()).appeals || []);
     } catch {
       setError("Could not load administration data. Please refresh and try again.");
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -107,9 +123,7 @@ export default function Admin() {
   if (error && users.length === 0) {
     return (
       <div className="max-w-3xl mx-auto py-gutter-xl">
-        <div role="alert" className="bg-coral text-on-coral border-2 border-light-outline rounded-sm p-gutter-lg font-label text-label-lg">
-          {error}
-        </div>
+        <InlineErrorBanner message={error} onRetry={load} />
       </div>
     );
   }
@@ -185,17 +199,17 @@ export default function Admin() {
         </div>
       </div>
 
-      {error && (
-        <p role="alert" className="px-gutter-md py-gutter-sm bg-coral text-on-coral border border-light-outline-variant rounded-sm font-label text-label-md">
-          {error}
-        </p>
-      )}
+      <InlineErrorBanner message={error} onRetry={load} />
       {notice && (
         <p role="status" className="px-gutter-md py-gutter-sm bg-acid-lime text-on-acid-lime border border-light-outline-variant rounded-sm font-label text-label-md">
           {notice}
         </p>
       )}
 
+      {loading && !stats ? (
+        <AdminDashboardSkeleton embedded />
+      ) : (
+        <>
       {/* Editorial Headline */}
       <header id="overview" className="flex flex-col gap-gutter-sm">
         <div className="flex items-center gap-gutter-sm">
@@ -492,6 +506,8 @@ export default function Admin() {
           </table>
         </div>
       </section>
+        </>
+      )}
     </div>
   );
 }
@@ -634,13 +650,14 @@ function Metric({ icon: Icon, label, value }) {
 }
 
 function StatusChart({ title, rows, empty }) {
+  const reduced = useReducedMotion();
   const max = Math.max(1, ...rows.map((row) => row.value));
   return (
     <section className="card p-5 sm:p-6">
       <h2 className="font-semibold text-foreground">{title}</h2>
       {rows.length ? <ul className="mt-5 space-y-4">{rows.map((row) => <li key={row.label}>
         <div className="mb-1.5 flex items-center justify-between gap-3 text-sm"><span className="truncate text-muted-foreground">{row.label}</span><span className="font-semibold tabular-nums">{row.value}</span></div>
-        <div className="h-2.5 overflow-hidden rounded-full bg-muted" role="img" aria-label={`${row.label}: ${row.value}`}><div className="h-full rounded-full bg-primary transition-[width] duration-500" style={{ width: `${Math.max(3, (row.value / max) * 100)}%` }} /></div>
+        <div className="h-2.5 overflow-hidden rounded-full bg-muted" role="img" aria-label={`${row.label}: ${row.value}`}><m.div className="h-full origin-left rounded-full bg-primary" initial={reduced ? false : { scaleX: 0 }} animate={{ scaleX: Math.max(0.03, row.value / max) }} transition={motionTokens.deliberate} /></div>
       </li>)}</ul> : <p className="mt-5 text-sm text-muted-foreground">{empty}</p>}
       <p className="mt-4 border-t border-border pt-3 text-xs text-muted-foreground">{rows.reduce((sum, row) => sum + row.value, 0)} · {title}</p>
     </section>

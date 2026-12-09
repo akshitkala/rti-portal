@@ -5,6 +5,8 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useLang } from "@/components/language-switcher";
 import { AuthModalTrigger, useAuthSession } from "@/components/auth-modal";
+import { TrackResultSkeleton } from "@/components/loading-states";
+import { InlineErrorBanner } from "@/components/error-states";
 import { WorkspaceShell } from "@/components/workspace-shell";
 import { CaseLine, computeCaseTiming } from "@/components/case-line";
 import { formatDateLocale, statusLabel } from "@/lib/i18n";
@@ -182,10 +184,13 @@ function TrackContent() {
               </button>
             </div>
           </label>
-          {error && <p role="alert" className="font-label text-label-sm text-on-coral">{error}</p>}
+          <InlineErrorBanner message={error} onRetry={() => lookup(refInput)} />
         </form>
       </header>
 
+      {loading ? (
+        <TrackResultSkeleton />
+      ) : (
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-start">
         <article className="lg:col-span-8 bg-light-surface-container-low dark:bg-dark-surface-container-low border-2 border-light-outline dark:border-dark-outline rounded-sm p-gutter-lg md:p-gutter-xl flex flex-col gap-gutter-lg">
           <div className="flex items-start justify-between gap-gutter-sm">
@@ -260,8 +265,8 @@ function TrackContent() {
             </div>
             <p className="font-body text-body-md text-on-coral text-pretty">
               {isHi
-                ? "दिन 30 तक प्रतीक्षा करें। यदि जवाब नहीं आता है, तो प्रथम अपील विंडो अपने-आप खुल जाएगी—बिना किसी अतिरिक्त शुल्क के।"
-                : "Deemed refusal opens your 30-day First Appeal window automatically if no reply arrives by Day 30—at zero extra fee."}
+                ? "अपने खाते में साइन इन करके निजी केस विवरण और आवेदन अपडेट देखें।"
+                : "Sign in to view private case details and application updates."}
             </p>
             {user ? (
               <Link
@@ -281,6 +286,7 @@ function TrackContent() {
           </div>
         </aside>
       </div>
+      )}
     </div>
   );
 

@@ -3,6 +3,8 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useLang } from "@/components/language-switcher";
+import { AuthoritiesSkeleton } from "@/components/loading-states";
+import { InlineErrorBanner } from "@/components/error-states";
 import { translateApiMessage } from "@/lib/i18n";
 
 export default function AuthoritiesAdminPage() {
@@ -12,6 +14,7 @@ export default function AuthoritiesAdminPage() {
   const [selectedId, setSelectedId] = useState("");
   const [search, setSearch] = useState("");
   const [showCreate, setShowCreate] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
 
@@ -20,6 +23,8 @@ export default function AuthoritiesAdminPage() {
   const [editAuth, setEditAuth] = useState({ name: "", address: "", subjectTags: "" });
 
   async function load() {
+    setLoading(true);
+    setError("");
     try {
       const [aRes, dRes] = await Promise.all([
         fetch("/api/admin/authorities", { cache: "no-store" }),
@@ -38,6 +43,8 @@ export default function AuthoritiesAdminPage() {
       }
     } catch {
       setError(translateApiMessage("Could not load authorities and departments.", lang));
+    } finally {
+      setLoading(false);
     }
   }
 
@@ -181,11 +188,7 @@ export default function AuthoritiesAdminPage() {
         </button>
       </header>
 
-      {error && (
-        <p role="alert" className="px-gutter-md py-gutter-sm bg-coral text-on-coral border border-light-outline-variant rounded-sm font-label text-label-md">
-          {error}
-        </p>
-      )}
+      <InlineErrorBanner message={error} onRetry={load} />
       {notice && (
         <p role="status" className="px-gutter-md py-gutter-sm bg-acid-lime text-on-acid-lime border border-light-outline-variant rounded-sm font-label text-label-md">
           {notice}
@@ -243,6 +246,9 @@ export default function AuthoritiesAdminPage() {
       )}
 
       {/* Master-Detail Layout */}
+      {loading && authorities.length === 0 ? (
+        <AuthoritiesSkeleton embedded />
+      ) : (
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-start">
         {/* Left 5 Cols: Searchable Authority Tree */}
         <section
@@ -446,6 +452,7 @@ export default function AuthoritiesAdminPage() {
           )}
         </section>
       </div>
+      )}
     </div>
   );
 }
