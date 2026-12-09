@@ -378,7 +378,7 @@ export default function Portal({ user, initialData }) {
               info
             </span>
             <span className="font-label text-label-md text-light-on-surface dark:text-dark-on-surface">
-              Simulated practice workspace · {apps.length} {apps.length === 1 ? "case" : "cases"}
+              Citizen workspace · {apps.length} {apps.length === 1 ? "case" : "cases"}
             </span>
           </div>
 
@@ -408,7 +408,7 @@ export default function Portal({ user, initialData }) {
               Ask your first public record question
             </h1>
             <p className="font-body text-body-lg text-light-on-surface-variant dark:text-dark-on-surface-variant text-pretty">
-              Draft a practice RTI request in under 3 minutes, follow the 30-day statutory clock, and learn how First Appeals work.
+              Use guided prompts to write a clear request and track its statutory deadline.
             </p>
             <div className="flex flex-wrap items-center gap-gutter-md">
               <Link
@@ -496,7 +496,7 @@ export default function Portal({ user, initialData }) {
                           <span className="material-symbols-outlined text-label-lg" aria-hidden="true">arrow_forward</span>
                         </button>
                         <span className="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                          {primaryApp.bpl?.claimed ? "Fee: ₹0 (BPL claimed)" : "Fee: ₹10 practice fee"}
+                          {primaryApp.bpl?.claimed ? "Fee: ₹0 (BPL claimed)" : "Fee: ₹10 standard fee"}
                         </span>
                       </div>
                     </div>
@@ -512,7 +512,7 @@ export default function Portal({ user, initialData }) {
                         </h2>
                       </div>
                       <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                        Jump straight to any practice or active RTI application.
+                        Jump straight to any active or past RTI application.
                       </p>
                     </div>
 
@@ -587,8 +587,8 @@ export default function Portal({ user, initialData }) {
                         </h3>
                         <p className="font-body text-body-md text-on-coral text-pretty">
                           {overdueApp
-                            ? `${overdueApp.subject} passed the 30-day statutory clock. File a free First Appeal now.`
-                            : "If an authority misses the 30-day window or gives an incomplete reply, you can file a First Appeal at zero fee."}
+                            ? `${overdueApp.subject} is ready for your review. Check the reply history before preparing an appeal.`
+                            : "Review a response or deadline to decide whether an appeal is the right next step."}
                         </p>
                       </div>
                       <footer>
@@ -1317,10 +1317,10 @@ function NewRequestView({
           <div className="bg-acid-lime text-on-acid-lime border border-light-outline-variant rounded-sm p-gutter-lg flex flex-col gap-gutter-sm">
             <div className="flex items-center gap-gutter-xs">
               <span className="material-symbols-outlined shrink-0" aria-hidden="true">tips_and_updates</span>
-              <h2 className="font-headline text-headline-sm">Ask for records, not arguments</h2>
+              <h2 className="font-headline text-headline-sm">Make each request specific</h2>
             </div>
             <p className="font-body text-body-md text-pretty">
-              PIOs can reject &ldquo;Why&rdquo; questions. Ask for bills, measurement books, dates, or file notings that already exist on paper.
+              Focus on records an office can locate: bills, measurement books, dated correspondence, or file notings.
             </p>
           </div>
 

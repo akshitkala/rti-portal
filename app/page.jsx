@@ -2,11 +2,14 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { m, useReducedMotion } from "motion/react";
+import { motionTokens } from "@/lib/motion-tokens";
 import { LogOut } from "lucide-react";
 import { useLang } from "@/components/language-switcher";
 import { AuthModalTrigger, useAuthSession, roleDashboardPath } from "@/components/auth-modal";
 
 export default function LandingPage() {
+  const reduced = useReducedMotion();
   const { lang, setLang } = useLang();
   const { user, signOut } = useAuthSession();
   const [isDark, setIsDark] = useState(false);
@@ -264,14 +267,14 @@ export default function LandingPage() {
           id="top"
           className="relative z-10 max-w-4xl mx-auto px-gutter-md pt-gutter-xl pb-gutter-lg text-center flex flex-col items-center gap-gutter-lg"
         >
-          <h1 className="font-display text-display-lg-mobile md:text-display-lg text-dark-on-surface text-balance">
+          <m.h1 initial={reduced ? false : { opacity: 0.85, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={motionTokens.standard} className="font-display text-display-lg-mobile md:text-display-lg text-dark-on-surface text-balance">
             {lang === "hi"
               ? "सड़क टूटी है। पूछिए पैसा कहाँ गया।"
               : "The road is broken. Ask where the money went."}
-          </h1>
+          </m.h1>
 
           <p className="font-body text-body-lg text-dark-on-surface-variant max-w-2xl text-pretty">
-            India&apos;s Right to Information Act gives every citizen a 30-day legal clock to inspect public bills, contractor logs, and official decisions. Practice filing, tracking, and appealing—step by step.
+            Request public records, follow statutory response deadlines, and prepare an appeal with a guided RTI workspace.
           </p>
 
           <div className="flex flex-wrap items-center justify-center gap-gutter-md pt-gutter-xs">
@@ -281,23 +284,14 @@ export default function LandingPage() {
               <AuthModalTrigger mode="register" returnTo={startHref} className="inline-flex items-center justify-center gap-gutter-xs min-h-[44px] px-gutter-xl py-gutter-sm bg-electric-cobalt text-on-electric-cobalt font-label text-label-lg rounded-sm hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dark-outline"><span>Start a request</span><span className="material-symbols-outlined text-label-lg" aria-hidden="true">arrow_forward</span></AuthModalTrigger>
             )}
 
-            <Link
-              href="/track"
-              className="inline-flex items-center justify-center gap-gutter-xs min-h-[44px] px-gutter-xl py-gutter-sm bg-dark-surface-container text-dark-on-surface border border-dark-outline-variant font-label text-label-lg rounded-sm hover:border-dark-outline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dark-primary"
-            >
-              <span className="material-symbols-outlined text-label-lg" aria-hidden="true">
-                search
-              </span>
-              <span>Track a request</span>
-            </Link>
           </div>
         </section>
       </div>
 
-      {/* Overlapping 2x2 Story Showcase Frame */}
+      {/* Four-part story showcase */}
       <section
         id="how-it-works"
-        aria-label="Meera's 31-day RTI journey"
+        aria-label="A sample RTI request journey"
         className="max-w-[1140px] w-full mx-auto px-gutter-md md:px-gutter-xl -mt-28 md:-mt-32 relative z-10"
       >
         <div className="bg-light-surface-container-low dark:bg-dark-surface-container-low border-2 border-light-outline dark:border-dark-outline rounded-md p-gutter-md md:p-gutter-lg grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
@@ -313,7 +307,7 @@ export default function LandingPage() {
             </div>
 
             <h2 className="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface">
-              Ask for records, not arguments
+              Turn a concern into a records request
             </h2>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-sm">
@@ -393,20 +387,20 @@ export default function LandingPage() {
             </div>
           </article>
 
-          {/* Chapter 4 (Day 31) */}
+          {/* Appeal guidance */}
           <article className="bg-coral border border-light-outline-variant rounded-sm p-gutter-lg flex flex-col justify-between gap-gutter-md">
             <div className="flex items-center justify-between gap-gutter-sm">
               <span className="inline-flex items-center gap-1 px-gutter-sm py-0.5 bg-light-outline text-light-surface font-mono text-label-sm rounded-sm tabular-nums">
-                DAY 31 · SILENCE
+                IF A DEADLINE PASSES
               </span>
-              <span className="font-label text-label-sm text-on-coral">Zero appeal fee</span>
+              <span className="font-label text-label-sm text-on-coral">No appeal application fee</span>
             </div>
             <div className="flex flex-col gap-gutter-xs">
               <h2 className="font-headline text-headline-sm text-on-coral">
-                No reply by Day 30? File a First Appeal.
+                A missed deadline has a next step
               </h2>
               <p className="font-body text-body-md text-on-coral text-pretty">
-                Deemed refusal triggers your right to escalate to the First Appellate Authority within 30 days—with no extra fee.
+                Check your case timeline and appeal options in the citizen workspace. First Appeals have no application fee.
               </p>
             </div>
           </article>
@@ -541,10 +535,10 @@ export default function LandingPage() {
               id="faq-heading"
               className="font-headline text-headline-lg-mobile md:text-headline-lg text-light-on-surface dark:text-dark-on-surface"
             >
-              Frequently asked
+              Fees, timelines & filing
             </h2>
             <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant text-pretty">
-              Plain-language answers on fees, deadlines, and how this practice portal works.
+              Quick guidance on common filing questions and how the RTI workspace works.
             </p>
           </div>
 
@@ -599,13 +593,13 @@ export default function LandingPage() {
 
             <details className="group p-gutter-lg">
               <summary className="flex items-center justify-between gap-gutter-md cursor-pointer list-none min-h-[44px] font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electric-cobalt rounded-sm">
-                <span>5. Does RTI One send real legal applications?</span>
+                <span>5. How do I track my request or file a first appeal?</span>
                 <span className="material-symbols-outlined shrink-0 text-light-on-surface-variant" aria-hidden="true">
                   expand_more
                 </span>
               </summary>
               <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant pt-gutter-sm max-w-prose">
-                No. RTI One is a simulated practice workspace designed to help citizens, officers, and students learn the RTI workflow using sample Indian civic records.
+                You can track any application using its reference number on the tracking page, and file a Section 19 first appeal from your dashboard if no reply arrives within the statutory deadline.
               </p>
             </details>
           </div>
@@ -618,10 +612,10 @@ export default function LandingPage() {
         >
           <div className="flex flex-col gap-gutter-xs max-w-xl">
             <h2 className="font-headline text-headline-lg-mobile md:text-headline-lg text-light-on-surface dark:text-dark-on-surface text-balance">
-              Ready to draft your first practice request?
+              Start your RTI request
             </h2>
             <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
-              Start with a guided question, or inspect how we handle your practice data in our plain-language{" "}
+              Draft a request with guided prompts, or read how we handle your data in our{" "}
               <Link href="/privacy" className="text-electric-cobalt dark:text-dark-primary underline font-label">
                 Privacy notice
               </Link>
@@ -643,10 +637,10 @@ export default function LandingPage() {
         <div className="max-w-[1140px] mx-auto px-gutter-md md:px-gutter-xl py-gutter-lg flex flex-wrap items-center justify-between gap-gutter-md">
           <div className="flex items-center gap-gutter-sm">
             <span className="material-symbols-outlined shrink-0 text-light-on-surface-variant" aria-hidden="true">
-              science
+              account_balance
             </span>
             <p className="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
-              RTI One is a simulated practice workspace. Sample Indian civic records only—not an official government portal.
+              RTI One — Right to Information filing, tracking, and appeals workspace aligned with the RTI Act, 2005.
             </p>
           </div>
           <div className="flex items-center gap-gutter-lg">

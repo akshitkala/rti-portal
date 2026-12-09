@@ -138,10 +138,6 @@ function WorkspaceShellInner({ user, children }) {
             <span className="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface">RTI One</span>
           </Link>
         </div>
-        <span className="inline-flex items-center gap-1 px-gutter-sm py-1 bg-acid-lime text-on-acid-lime font-label text-label-sm rounded-sm">
-          <span className="material-symbols-outlined text-label-md" aria-hidden="true">science</span>
-          <span>Practice</span>
-        </span>
       </header>
 
       {/* Mobile Drawer Backdrop */}

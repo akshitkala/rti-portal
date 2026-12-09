@@ -176,7 +176,7 @@ export default function Admin() {
         <div className="inline-flex items-center gap-gutter-sm px-gutter-sm py-1 bg-light-surface-container dark:bg-dark-surface-container rounded-sm">
           <span className="material-symbols-outlined text-label-lg" aria-hidden="true">info</span>
           <span className="font-label text-label-md">
-            State Nodal Office · Simulated practice workspace
+            State Nodal Office · RTI One Workspace
           </span>
         </div>
 

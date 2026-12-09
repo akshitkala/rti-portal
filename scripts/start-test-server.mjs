@@ -5,10 +5,11 @@ import { MongoMemoryServer } from "mongodb-memory-server";
 
 const PORT = process.env.PORT || "3105";
 const BASE_URL = `http://localhost:${PORT}`;
+const BUILD_DIR = process.env.NEXT_DIST_DIR || ".next";
 
 async function main() {
-  if (!fs.existsSync(path.join(process.cwd(), ".next", "BUILD_ID"))) {
-    console.error("Missing .next production build. Run `npm run build` first.");
+  if (!fs.existsSync(path.join(process.cwd(), BUILD_DIR, "BUILD_ID"))) {
+    console.error("Missing " + BUILD_DIR + " production build. Run `npm run build` first.");
     process.exit(1);
   }
 

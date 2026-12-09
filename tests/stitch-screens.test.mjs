@@ -14,7 +14,8 @@ test("Landing, Auth, and Tracking routes implement Stitch desktop & mobile scree
 
   const auth = read("components/auth-modal.jsx");
   assert.match(auth, /export function AuthStandalonePage/);
-  assert.match(auth, /Quick fill a sample practice account/);
+  assert.doesNotMatch(auth, /Quick fill a sample account/);
+  assert.doesNotMatch(auth, /Citizen portal/);
   assert.match(auth, /pattern="\[6-9\]\[0-9\]\{9\}"/);
   assert.match(auth, /minLength=\{isLogin \? undefined : 10\}/);
 

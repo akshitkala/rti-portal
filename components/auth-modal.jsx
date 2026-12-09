@@ -4,6 +4,8 @@ import { createContext, useCallback, useContext, useEffect, useState } from "rea
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowUpRight, LayoutDashboard, LogOut } from "lucide-react";
+import { m, useReducedMotion } from "motion/react";
+import { motionTokens } from "@/lib/motion-tokens";
 import { NavText, useLang } from "@/components/language-switcher";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 
@@ -17,16 +19,8 @@ export const roleDashboardPath = (role) =>
         ? "/dashboard/faa"
         : "/dashboard/citizen";
 
-const SAMPLE_ACCOUNTS = [
-  { role: "Citizen", name: "Meera Sharma", email: "meera.sharma@civic.in" },
-  { role: "Officer (PIO)", name: "R. K. Verma", email: "rk.verma@pwd.gov.sim" },
-  { role: "Appellate Bench", name: "Justice K. Rao", email: "k.rao@faa.gov.sim" },
-  { role: "Admin", name: "Portal Ops", email: "admin@rtione.sim" },
-];
-
 function AuthFormCard({ mode, onSwitchMode, onSubmit, error, loading, lang, setLang, inModal = false }) {
   const [showPw, setShowPw] = useState(false);
-  const [email, setEmail] = useState("");
   const isHi = lang === "hi";
   const isLogin = mode === "login";
 
@@ -38,16 +32,14 @@ function AuthFormCard({ mode, onSwitchMode, onSubmit, error, loading, lang, setL
   return (
     <Wrapper aria-labelledby="auth-card-title" className={wrapperClass}>
       <div className={`flex flex-col gap-gutter-xs ${inModal ? "pr-10" : ""}`}>
-        <span className="inline-flex items-center gap-1 self-start px-gutter-sm py-0.5 bg-acid-lime text-on-acid-lime font-label text-label-sm rounded-sm">
-          <span className="material-symbols-outlined shrink-0 text-label-md" aria-hidden="true">
-            {isLogin ? "science" : "person_add"}
+        {!isLogin && (
+          <span className="inline-flex items-center gap-1 self-start px-gutter-sm py-0.5 bg-acid-lime text-on-acid-lime font-label text-label-sm rounded-sm">
+            <span className="material-symbols-outlined shrink-0 text-label-md" aria-hidden="true">
+              person_add
+            </span>
+            <span>{isHi ? "नागरिक खाता" : "Citizen account"}</span>
           </span>
-          <span>
-            {isLogin
-              ? isHi ? "अभ्यास पोर्टल" : "Practice portal"
-              : isHi ? "नागरिक अभ्यास खाता" : "Citizen practice account"}
-          </span>
-        </span>
+        )}
         <h1
           id="auth-card-title"
           className={`font-display text-light-on-surface dark:text-dark-on-surface text-balance ${
@@ -56,16 +48,16 @@ function AuthFormCard({ mode, onSwitchMode, onSubmit, error, loading, lang, setL
         >
           {isLogin
             ? isHi ? "RTI One में साइन इन करें" : "Sign in to RTI One"
-            : isHi ? "अपना अभ्यास खाता बनाएँ" : "Create your account"}
+            : isHi ? "अपना खाता बनाएँ" : "Create your account"}
         </h1>
         <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant text-pretty">
           {isLogin
             ? isHi
-              ? "अपने 30-दिन के आवेदन, अधिकारी के जवाब और अपील देखें।"
-              : "Pick up your active 30-day requests, officer replies, or appeal hearings."
+              ? "अपने मामले, अधिकारी के जवाब और अपील की जानकारी देखें।"
+              : "Return to your cases, read officer replies, and check appeal updates."
             : isHi
-              ? "RTI आवेदन लिखने, 30-दिन की समय-सीमा देखने और प्रथम अपील का अभ्यास करें।"
-              : "Draft practice RTI requests, follow the 30-day clock, and test First Appeals safely."}
+              ? "आरटीआई आवेदन सहेजने और उनकी प्रगति देखने के लिए खाता बनाएँ।"
+              : "Create an account to submit requests and follow their progress."}
         </p>
       </div>
 
@@ -94,8 +86,6 @@ function AuthFormCard({ mode, onSwitchMode, onSubmit, error, loading, lang, setL
             name="email"
             type="email"
             required
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
             placeholder={isLogin ? "meera.sharma@civic.in" : "aarav.deshmukh@civic.in"}
             className="min-h-[44px] w-full px-gutter-md py-gutter-sm bg-light-surface-container-low dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface border-2 border-light-outline-variant dark:border-dark-outline-variant rounded-sm font-body text-body-md placeholder:text-light-on-surface-variant focus:border-electric-cobalt focus:ring-0 focus:outline-none"
           />
@@ -198,40 +188,17 @@ function AuthFormCard({ mode, onSwitchMode, onSubmit, error, loading, lang, setL
                 : isHi ? "खाता बन रहा है..." : "Creating account..."
               : isLogin
                 ? isHi ? "साइन इन करें" : "Sign in"
-                : isHi ? "अभ्यास खाता बनाएँ" : "Create practice account"}
+                : isHi ? "खाता बनाएँ" : "Create account"}
           </span>
           <span className="material-symbols-outlined text-label-lg" aria-hidden="true">arrow_forward</span>
         </button>
       </form>
 
-      {isLogin ? (
-        <div className="border-t border-light-outline-variant dark:border-dark-outline-variant pt-gutter-md flex flex-col gap-gutter-sm">
-          <p className="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-            {isHi ? "नमूना अभ्यास खाता ईमेल चुनें" : "Quick fill a sample practice account"}
-          </p>
-          <div className="grid grid-cols-2 gap-gutter-xs">
-            {SAMPLE_ACCOUNTS.map((acct) => (
-              <button
-                key={acct.email}
-                type="button"
-                onClick={() => setEmail(acct.email)}
-                className="min-h-[44px] px-gutter-sm py-gutter-xs bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant rounded-sm text-left hover:border-light-outline dark:hover:border-dark-outline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electric-cobalt"
-              >
-                <span className="block font-label text-label-md text-light-on-surface dark:text-dark-on-surface">
-                  {acct.role}
-                </span>
-                <span className="block font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                  {acct.name}
-                </span>
-              </button>
-            ))}
-          </div>
-        </div>
-      ) : (
+      {!isLogin && (
         <p className="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant text-pretty">
           {isHi
-            ? "कोई आधार या सरकारी आईडी आवश्यक नहीं है। RTI One एक अभ्यास पोर्टल है।"
-            : "No Aadhaar or government ID required. RTI One is a simulated civic learning portal."}
+            ? "कोई आधार या सरकारी आईडी आवश्यक नहीं है।"
+            : "No Aadhaar or government ID required."}
         </p>
       )}
 
@@ -242,7 +209,7 @@ function AuthFormCard({ mode, onSwitchMode, onSubmit, error, loading, lang, setL
           onClick={onSwitchMode}
           className="font-label text-label-lg text-electric-cobalt dark:text-dark-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electric-cobalt rounded-sm"
         >
-          {isLogin ? (isHi ? "अभ्यास खाता बनाएँ" : "Create a practice account") : (isHi ? "साइन इन करें" : "Sign in")}
+          {isLogin ? (isHi ? "खाता बनाएँ" : "Create an account") : (isHi ? "साइन इन करें" : "Sign in")}
         </button>
       </p>
     </Wrapper>
@@ -445,8 +412,8 @@ export function AuthStandalonePage({ mode }) {
         <div className="max-w-[1140px] mx-auto px-gutter-md md:px-gutter-xl py-gutter-md flex flex-wrap items-center justify-between gap-gutter-sm">
           <p className="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
             {lang === "hi"
-              ? "अभ्यास कार्यक्षेत्र — केवल नमूना भारतीय नागरिक रिकॉर्ड।"
-              : "Simulated practice workspace — sample Indian civic records only."}
+              ? "RTI One — सूचना का अधिकार अधिनियम, 2005 के अनुरूप कार्यक्षेत्र।"
+              : "RTI One — Right to Information workspace aligned with the RTI Act, 2005."}
           </p>
           <Link
             href={isLogin ? "/track" : "/#faq"}
@@ -466,10 +433,13 @@ export function useAuthSession() {
 
 export function AuthModalTrigger({ mode, children, className = "", returnTo = "", onClick, ...props }) {
   const ctx = useContext(AuthModalContext);
+  const reduced = useReducedMotion();
   return (
-    <button
+    <m.button
       type="button"
       className={className}
+      whileTap={reduced ? undefined : { scale: 0.97 }}
+      transition={motionTokens.quick}
       {...props}
       onClick={(e) => {
         onClick?.(e);
@@ -477,7 +447,7 @@ export function AuthModalTrigger({ mode, children, className = "", returnTo = ""
       }}
     >
       {children}
-    </button>
+    </m.button>
   );
 }
 

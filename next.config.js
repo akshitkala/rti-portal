@@ -1,5 +1,6 @@
 
 const nextConfig = {
+  distDir: process.env.NEXT_DIST_DIR || ".next",
   serverExternalPackages: ["pdfkit"],
   outputFileTracingIncludes: {
     "/api/applications/[id]/response/pdf": ["./lib/fonts/**/*"],

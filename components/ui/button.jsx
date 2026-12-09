@@ -1,9 +1,13 @@
+"use client";
+
 import * as React from "react";
+import { m, useReducedMotion } from "motion/react";
 import { cva } from "class-variance-authority";
 import { cn } from "@/lib/utils";
+import { motionTokens } from "@/lib/motion-tokens";
 
 const buttonVariants = cva(
-  "inline-flex min-h-11 items-center justify-center gap-2 whitespace-nowrap rounded-sm px-5 py-2 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50",
+  "inline-flex min-h-11 items-center justify-center gap-2 whitespace-nowrap rounded-sm px-5 py-2 text-sm font-semibold transition-[color,background-color,border-color,transform] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50",
   {
     variants: {
       variant: {
@@ -28,12 +32,13 @@ const buttonVariants = cva(
 );
 
 const Button = React.forwardRef(({ className, variant, size, asChild = false, ...props }, ref) => {
+  const reduced = useReducedMotion();
   const classes = cn(buttonVariants({ variant, size, className }));
   if (asChild) {
     const child = React.Children.only(props.children);
     return React.cloneElement(child, { ...props, ref, className: cn(classes, child.props.className) });
   }
-  return <button ref={ref} className={classes} {...props} />;
+  return <m.button ref={ref} className={classes} whileTap={reduced || props.disabled ? undefined : { scale: 0.97 }} transition={motionTokens.quick} {...props} />;
 });
 Button.displayName = "Button";
 
