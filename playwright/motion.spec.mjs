@@ -22,5 +22,15 @@ test.describe("Motion accessibility", () => {
     const email = page.locator('input[name="email"]');
     await email.fill("motion@example.test");
     await expect(email).toHaveValue("motion@example.test");
+
+    await page.goto("/track");
+    const progress = page.locator("[data-case-progress]");
+    await expect(progress).toBeVisible();
+    const scale = await progress.evaluate((element) => {
+      const expected = Number(getComputedStyle(element).getPropertyValue("--motion-progress"));
+      const actual = new DOMMatrixReadOnly(getComputedStyle(element).transform).a;
+      return { expected, actual };
+    });
+    expect(scale.actual).toBeCloseTo(scale.expected, 2);
   });
 });

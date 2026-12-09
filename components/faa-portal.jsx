@@ -15,6 +15,7 @@ import {
 
 export default function FaaPortal({ user, authorityName, authorityAddress, initialAppeals }) {
   const { lang, t } = useLang();
+  const isHi = lang === "hi";
   const searchParams = useSearchParams();
   const view = searchParams?.get("view") || "docket";
 
@@ -100,7 +101,7 @@ export default function FaaPortal({ user, authorityName, authorityAddress, initi
           <header className="flex flex-wrap items-end justify-between gap-gutter-lg border-b border-light-outline-variant dark:border-dark-outline-variant pb-gutter-lg">
             <div className="flex flex-col gap-gutter-xs">
               <span className="font-label text-label-sm uppercase tracking-wider text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                {lang === "hi" ? "सुनवाई कैलेंडर" : "Hearing calendar"} · {filteredAppeals.length} {filteredAppeals.length === 1 ? "session" : "sessions"}
+                {isHi ? "सुनवाई कैलेंडर" : "Hearing calendar"} · {filteredAppeals.length} {isHi ? "सत्र" : filteredAppeals.length === 1 ? "session" : "sessions"}
               </span>
               <h1 className="font-display text-display-md-mobile md:text-display-lg text-light-on-surface dark:text-dark-on-surface text-balance">
                 {lang === "hi" ? "अपीलीय सुनवाई" : "Appellate hearings"}
@@ -123,8 +124,8 @@ export default function FaaPortal({ user, authorityName, authorityAddress, initi
                 type="search"
                 value={orderSearch}
                 onChange={(e) => setOrderSearch(e.target.value)}
-                placeholder="Search order ID or subject..."
-                aria-label="Search issued orders"
+                placeholder={isHi ? "आदेश संख्या या विषय खोजें..." : "Search order ID or subject..."}
+                aria-label={isHi ? "जारी आदेश खोजें" : "Search issued orders"}
                 className="min-h-[44px] w-full pl-10 pr-gutter-md py-gutter-sm bg-light-surface-container-low dark:bg-dark-surface-container-low border-2 border-light-outline-variant dark:border-dark-outline-variant rounded-sm font-body text-body-md focus:border-electric-cobalt focus:ring-0 focus:outline-none"
               />
             </div>
@@ -133,10 +134,12 @@ export default function FaaPortal({ user, authorityName, authorityAddress, initi
           <header className="flex flex-wrap items-end justify-between gap-gutter-md border-b border-light-outline-variant dark:border-dark-outline-variant pb-gutter-lg">
             <div className="flex flex-col gap-gutter-xs">
               <span className="font-label text-label-sm uppercase tracking-wider text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                First Appellate Bench · Section 19(1) {authorityName ? `· ${authorityName}` : ""}
+                {isHi ? "प्रथम अपीलीय पीठ · धारा 19(1)" : "First Appellate Bench · Section 19(1)"} {authorityName ? `· ${authorityName}` : ""}
               </span>
               <h1 className="font-display text-display-lg-mobile md:text-display-lg text-light-on-surface dark:text-dark-on-surface text-balance">
-                {openCount} {openCount === 1 ? "appeal" : "appeals"} awaiting order
+                {isHi
+                  ? `${openCount} ${openCount === 1 ? "अपील" : "अपीलें"} आदेश की प्रतीक्षा में`
+                  : `${openCount} ${openCount === 1 ? "appeal" : "appeals"} awaiting order`}
               </h1>
               {authorityAddress && (
                 <p className="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
@@ -148,10 +151,10 @@ export default function FaaPortal({ user, authorityName, authorityAddress, initi
             <div className="flex items-center gap-gutter-md">
               <div className="px-gutter-md py-gutter-sm bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant rounded-sm">
                 <p className="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                  Statutory window
+                  {isHi ? "वैधानिक अवधि" : "Statutory window"}
                 </p>
                 <p className="font-mono text-mono-md tabular-nums text-light-on-surface dark:text-dark-on-surface">
-                  30–45 days
+                  {isHi ? "30–45 दिन" : "30–45 days"}
                 </p>
               </div>
             </div>
@@ -175,16 +178,16 @@ export default function FaaPortal({ user, authorityName, authorityAddress, initi
             <div className="bg-light-surface-container-low dark:bg-dark-surface-container-low border-2 border-light-outline dark:border-dark-outline rounded-sm overflow-x-auto">
               {rows.length === 0 ? (
                 <p className="p-gutter-xl font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                  No issued orders yet.
+                  {isHi ? "अभी कोई आदेश जारी नहीं किया गया है।" : "No issued orders yet."}
                 </p>
               ) : (
                 <table className="w-full text-left border-collapse min-w-[600px]">
                   <thead>
                     <tr className="border-b-2 border-light-outline dark:border-dark-outline bg-light-surface-container dark:bg-dark-surface-container">
-                      <th className="py-gutter-md px-gutter-lg font-label text-label-sm uppercase tracking-wider text-light-on-surface-variant dark:text-dark-on-surface-variant">Order &amp; Appeal</th>
-                      <th className="py-gutter-md px-gutter-lg font-label text-label-sm uppercase tracking-wider text-light-on-surface-variant dark:text-dark-on-surface-variant">Outcome</th>
-                      <th className="py-gutter-md px-gutter-lg font-label text-label-sm uppercase tracking-wider text-light-on-surface-variant dark:text-dark-on-surface-variant">Issue Date</th>
-                      <th className="py-gutter-md px-gutter-lg font-label text-label-sm uppercase tracking-wider text-light-on-surface-variant dark:text-dark-on-surface-variant text-right">Actions</th>
+                      <th className="py-gutter-md px-gutter-lg font-label text-label-sm uppercase tracking-wider text-light-on-surface-variant dark:text-dark-on-surface-variant">{isHi ? "आदेश व अपील" : "Order & Appeal"}</th>
+                      <th className="py-gutter-md px-gutter-lg font-label text-label-sm uppercase tracking-wider text-light-on-surface-variant dark:text-dark-on-surface-variant">{isHi ? "निर्णय" : "Outcome"}</th>
+                      <th className="py-gutter-md px-gutter-lg font-label text-label-sm uppercase tracking-wider text-light-on-surface-variant dark:text-dark-on-surface-variant">{isHi ? "जारी तिथि" : "Issue Date"}</th>
+                      <th className="py-gutter-md px-gutter-lg font-label text-label-sm uppercase tracking-wider text-light-on-surface-variant dark:text-dark-on-surface-variant text-right">{isHi ? "कार्रवाई" : "Actions"}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-light-outline-variant dark:divide-dark-outline-variant">
@@ -208,7 +211,7 @@ export default function FaaPortal({ user, authorityName, authorityAddress, initi
                             onClick={() => { setSelected(a); setInspectOrder(a._id); }}
                             className="min-h-[44px] px-gutter-md border border-light-outline-variant dark:border-dark-outline-variant rounded-sm font-label text-label-md hover:border-light-outline"
                           >
-                            Open
+                            {isHi ? "खोलें" : "Open"}
                           </button>
                         </td>
                       </tr>
@@ -221,7 +224,7 @@ export default function FaaPortal({ user, authorityName, authorityAddress, initi
         })() : !active ? (
           <div className="bg-light-surface-container-low dark:bg-dark-surface-container-low border-2 border-light-outline dark:border-dark-outline rounded-sm p-gutter-xl">
             <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
-              No appeals in this docket yet.
+              {isHi ? "इस सूची में अभी कोई अपील नहीं है।" : "No appeals in this docket yet."}
             </p>
           </div>
         ) : (
@@ -235,7 +238,7 @@ export default function FaaPortal({ user, authorityName, authorityAddress, initi
                       {active.deadline?.isOverdue ? (
                         <span className="inline-flex items-center gap-1 px-gutter-sm py-0.5 bg-coral text-on-coral font-label text-label-sm rounded-sm">
                           <span className="material-symbols-outlined shrink-0 text-label-md" aria-hidden="true">warning</span>
-                          <span>Overdue</span>
+                          <span>{isHi ? "अवधि समाप्त" : "Overdue"}</span>
                         </span>
                       ) : (
                         <span className="inline-flex items-center gap-1 px-gutter-sm py-0.5 bg-cobalt-tint text-on-cobalt-tint font-label text-label-sm rounded-sm">
@@ -247,7 +250,7 @@ export default function FaaPortal({ user, authorityName, authorityAddress, initi
                       </span>
                       {active.application?.reference && (
                         <span className="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                          Orig: {active.application.reference}
+                          {isHi ? "मूल:" : "Orig:"} {active.application.reference}
                         </span>
                       )}
                     </div>
@@ -255,7 +258,7 @@ export default function FaaPortal({ user, authorityName, authorityAddress, initi
                       id="focal-appeal-title"
                       className="font-headline text-headline-lg-mobile md:text-headline-lg text-light-on-surface dark:text-dark-on-surface text-balance"
                     >
-                      {active.application?.subject || "First Appeal"}
+                      {active.application?.subject || (isHi ? "प्रथम अपील" : "First Appeal")}
                     </h2>
                   </div>
 
@@ -264,7 +267,7 @@ export default function FaaPortal({ user, authorityName, authorityAddress, initi
                       {remainingDays}
                     </span>
                     <p className="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                      days to order
+                      {isHi ? "आदेश हेतु शेष दिन" : "days to order"}
                     </p>
                   </div>
                 </div>
@@ -349,7 +352,7 @@ export default function FaaPortal({ user, authorityName, authorityAddress, initi
               {/* Next in Docket */}
               <section className="flex flex-col gap-gutter-md" aria-labelledby="docket-heading">
                 <h2 id="docket-heading" className="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">
-                  Docket ({filteredAppeals.length})
+                  {isHi ? "सूची" : "Docket"} ({filteredAppeals.length})
                 </h2>
                 <div className="bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant rounded-sm divide-y divide-light-outline-variant dark:divide-dark-outline-variant">
                   {filteredAppeals.map((a) => (
@@ -375,7 +378,7 @@ export default function FaaPortal({ user, authorityName, authorityAddress, initi
                         </p>
                       </div>
                       <span className="font-mono text-label-md tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                        {a.deadline?.days || 30}d window
+                        {a.deadline?.days || 30}{isHi ? " दिन की अवधि" : "d window"}
                       </span>
                     </button>
                   ))}
@@ -388,7 +391,7 @@ export default function FaaPortal({ user, authorityName, authorityAddress, initi
               {active.status !== "decided" && active.status !== "rejected_late" ? (
                 <div className="bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant rounded-sm p-gutter-lg flex flex-col gap-gutter-md">
                   <h2 className="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface">
-                    Issue appellate order
+                    {isHi ? "अपीलीय आदेश जारी करें" : "Issue appellate order"}
                   </h2>
 
                   {active.status === "filed" && (
@@ -454,7 +457,7 @@ export default function FaaPortal({ user, authorityName, authorityAddress, initi
                     <>
                       <fieldset className="flex flex-col gap-gutter-xs">
                         <legend className="font-label text-label-md text-light-on-surface dark:text-dark-on-surface mb-gutter-xs">
-                          Decision
+                          {isHi ? "निर्णय" : "Decision"}
                         </legend>
                         {["upheld", "modified", "remanded", "dismissed"].map((val) => (
                           <label
@@ -482,7 +485,7 @@ export default function FaaPortal({ user, authorityName, authorityAddress, initi
                           rows={5}
                           value={orderText}
                           onChange={(e) => setOrderText(e.target.value)}
-                          placeholder="Reasoned order under Section 19(1)..."
+                          placeholder={isHi ? "धारा 19(1) के अंतर्गत सकारण आदेश..." : "Reasoned order under Section 19(1)..."}
                           className="w-full p-gutter-sm bg-light-surface dark:bg-dark-surface border border-light-outline-variant rounded-sm font-body text-body-md"
                         />
                       </label>
@@ -493,16 +496,18 @@ export default function FaaPortal({ user, authorityName, authorityAddress, initi
                         className="inline-flex items-center justify-center gap-1 min-h-[44px] w-full px-gutter-lg py-gutter-sm bg-electric-cobalt text-on-electric-cobalt font-label text-label-lg rounded-sm hover:opacity-90"
                       >
                         <span className="material-symbols-outlined text-label-lg" aria-hidden="true">gavel</span>
-                        <span>Issue order</span>
+                        <span>{isHi ? "आदेश जारी करें" : "Issue order"}</span>
                       </button>
                     </>
                   )}
                 </div>
               ) : (
                 <div className="bg-acid-lime text-on-acid-lime border border-light-outline-variant rounded-sm p-gutter-lg">
-                  <p className="font-headline text-headline-sm">Order issued</p>
+                  <p className="font-headline text-headline-sm">{isHi ? "आदेश जारी किया गया" : "Order issued"}</p>
                   <p className="font-body text-body-md mt-1">
-                    This First Appeal has been disposed with status: {statusLabel(active.status, lang)}.
+                    {isHi
+                      ? `यह प्रथम अपील इस स्थिति के साथ निस्तारित की गई है: ${statusLabel(active.status, lang)}।`
+                      : `This First Appeal has been disposed with status: ${statusLabel(active.status, lang)}.`}
                   </p>
                 </div>
               )}

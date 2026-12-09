@@ -46,7 +46,7 @@ test("Citizen, Officer, FAA, and Admin views cover all Stitch screens and states
   assert.match(faa, /Issued orders/);
 
   const authorities = read("app/dashboard/admin/authorities/page.jsx");
-  assert.match(authorities, /Authorities &amp; departments/);
+  assert.match(authorities, /Authorities (&amp;|&) departments/);
   assert.match(authorities, /lg:grid-cols-12/);
   assert.doesNotMatch(authorities, /bg-slate-50|text-navy/);
 });

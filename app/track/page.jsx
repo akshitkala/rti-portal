@@ -9,7 +9,7 @@ import { TrackResultSkeleton } from "@/components/loading-states";
 import { InlineErrorBanner } from "@/components/error-states";
 import { WorkspaceShell } from "@/components/workspace-shell";
 import { CaseLine, computeCaseTiming } from "@/components/case-line";
-import { formatDateLocale, statusLabel } from "@/lib/i18n";
+import { formatDateLocale, statusLabel, translateApiMessage } from "@/lib/i18n";
 
 function sampleDueAt() {
   const parts = new Intl.DateTimeFormat("en-US", {
@@ -85,7 +85,13 @@ function TrackContent() {
           setRecord(SAMPLE_CASE);
           return;
         }
-        setError(d.error || "Application not found or sign-in required for private records.");
+        setError(
+          d.error
+            ? translateApiMessage(d.error, lang)
+            : lang === "hi"
+            ? "आवेदन नहीं मिला या निजी अभिलेखों के लिए साइन इन आवश्यक है।"
+            : "Application not found or sign-in required for private records."
+        );
         return;
       }
       setRecord({
@@ -105,7 +111,11 @@ function TrackContent() {
         isSample: false,
       });
     } catch {
-      setError("Could not look up reference right now.");
+      setError(
+        lang === "hi"
+          ? "अभी संदर्भ संख्या की जांच नहीं हो सकी।"
+          : "Could not look up reference right now."
+      );
     } finally {
       setLoading(false);
     }
@@ -339,7 +349,9 @@ function TrackContent() {
 
       <footer className="w-full max-w-6xl mx-auto px-gutter-md md:px-gutter-xl py-gutter-md border-t border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container-low flex items-center justify-between gap-gutter-sm">
         <p className="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-          {record.isSample ? "Sample civic record · RTI One" : "RTI One Tracking"}
+          {record.isSample
+            ? isHi ? "नमूना नागरिक अभिलेख · RTI One" : "Sample civic record · RTI One"
+            : isHi ? "RTI One ट्रैकिंग" : "RTI One Tracking"}
         </p>
         <Link
           href="/"

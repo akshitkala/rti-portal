@@ -9,7 +9,9 @@ import { m, useReducedMotion } from "motion/react";
 import { motionTokens } from "@/lib/motion-tokens";
 
 export default function Admin() {
+  const reduced = useReducedMotion();
   const { lang, t } = useLang();
+  const isHi = lang === "hi";
   const [users, setUsers] = useState([]);
   const [authorities, setAuthorities] = useState([]);
   const [departments, setDepartments] = useState([]);
@@ -38,6 +40,8 @@ export default function Admin() {
         return setError(
           isAuth
             ? translateApiMessage("Administrator access is required.", lang)
+            : isHi
+            ? "प्रशासन डेटा लोड नहीं हो सका। कृपया पुनः प्रयास करें।"
             : "Could not load administration data. Please try again."
         );
       }
@@ -48,7 +52,11 @@ export default function Admin() {
       if (dp.ok) setDepartments((await dp.json()).departments || []);
       if (ap.ok) setAppeals((await ap.json()).appeals || []);
     } catch {
-      setError("Could not load administration data. Please refresh and try again.");
+      setError(
+        isHi
+          ? "प्रशासन डेटा लोड नहीं हो सका। कृपया रीफ़्रेश करके पुनः प्रयास करें।"
+          : "Could not load administration data. Please refresh and try again."
+      );
     } finally {
       setLoading(false);
     }
@@ -73,11 +81,11 @@ export default function Admin() {
         }),
       });
       const d = await r.json().catch(() => ({}));
-      if (!r.ok) return setError(d.error || "Could not update the user.");
-      setNotice(`${user.name}'s access has been updated.`);
+      if (!r.ok) return setError(d.error ? translateApiMessage(d.error, lang) : (isHi ? "उपयोगकर्ता अपडेट नहीं हो सका।" : "Could not update the user."));
+      setNotice(isHi ? `${user.name} की पहुंच अपडेट हो गई है।` : `${user.name}'s access has been updated.`);
       void load();
     } catch {
-      setError("Could not update the user. Please try again.");
+      setError(isHi ? "उपयोगकर्ता अपडेट नहीं हो सका। कृपया पुनः प्रयास करें।" : "Could not update the user. Please try again.");
     }
   }
 
@@ -92,11 +100,15 @@ export default function Admin() {
         body: JSON.stringify(form),
       });
     } catch {
-      throw new Error("Could not create account. Please try again.");
+      throw new Error(isHi ? "खाता नहीं बन सका। कृपया पुनः प्रयास करें।" : "Could not create account. Please try again.");
     }
     const d = await r.json().catch(() => ({}));
-    if (!r.ok) throw new Error(d.error || "Could not create account.");
-    setNotice(`${d.user.name} has been added (${d.user.role === "faa" ? "FAA" : "PIO"}).`);
+    if (!r.ok) throw new Error(d.error ? translateApiMessage(d.error, lang) : (isHi ? "खाता नहीं बन सका।" : "Could not create account."));
+    setNotice(
+      isHi
+        ? `${d.user.name} को जोड़ा गया (${d.user.role === "faa" ? "FAA" : "PIO"})।`
+        : `${d.user.name} has been added (${d.user.role === "faa" ? "FAA" : "PIO"}).`
+    );
     void load();
   }
 
@@ -112,11 +124,11 @@ export default function Admin() {
         body: JSON.stringify(payload),
       });
       const d = await r.json().catch(() => ({}));
-      if (!r.ok) return setError(d.error || "Could not assign the application.");
-      setNotice(`${app.reference} has been assigned.`);
+      if (!r.ok) return setError(d.error ? translateApiMessage(d.error, lang) : (isHi ? "आवेदन आवंटित नहीं हो सका।" : "Could not assign the application."));
+      setNotice(isHi ? `${app.reference} आवंटित किया गया।` : `${app.reference} has been assigned.`);
       void load();
     } catch {
-      setError("Could not assign the application. Please try again.");
+      setError(isHi ? "आवेदन आवंटित नहीं हो सका। कृपया पुनः प्रयास करें।" : "Could not assign the application. Please try again.");
     }
   }
 
@@ -143,13 +155,15 @@ export default function Admin() {
     try {
       const r = await fetch("/api/admin/deadlines/check", { method: "POST" });
       const d = await r.json().catch(() => ({}));
-      if (!r.ok) return setError(d.error || "Could not run deadline check.");
+      if (!r.ok) return setError(d.error ? translateApiMessage(d.error, lang) : (isHi ? "समय-सीमा जांच नहीं चल सकी।" : "Could not run deadline check."));
       setNotice(
-        `Deadline check complete: ${d.checked} checked, ${d.sent} alerts sent, ${d.overdueCount} overdue (${d.emailStatus}).`
+        isHi
+          ? `समय-सीमा जांच पूर्ण: ${d.checked} जांचे गए, ${d.sent} अलर्ट भेजे गए, ${d.overdueCount} अवधि समाप्त (${d.emailStatus})।`
+          : `Deadline check complete: ${d.checked} checked, ${d.sent} alerts sent, ${d.overdueCount} overdue (${d.emailStatus}).`
       );
       void load();
     } catch {
-      setError("Could not run deadline check. Please try again.");
+      setError(isHi ? "समय-सीमा जांच नहीं चल सकी। कृपया पुनः प्रयास करें।" : "Could not run deadline check. Please try again.");
     }
   }
 
@@ -176,7 +190,7 @@ export default function Admin() {
         <div className="inline-flex items-center gap-gutter-sm px-gutter-sm py-1 bg-light-surface-container dark:bg-dark-surface-container rounded-sm">
           <span className="material-symbols-outlined text-label-lg" aria-hidden="true">info</span>
           <span className="font-label text-label-md">
-            State Nodal Office · RTI One Workspace
+            {isHi ? "राज्य नोडल कार्यालय · RTI One कार्यक्षेत्र" : "State Nodal Office · RTI One Workspace"}
           </span>
         </div>
 
@@ -215,11 +229,13 @@ export default function Admin() {
         <div className="flex items-center gap-gutter-sm">
           <span className="inline-flex items-center gap-1 px-gutter-sm py-0.5 bg-coral text-on-coral border border-light-outline-variant font-label text-label-sm rounded-sm">
             <span className="material-symbols-outlined text-label-md" aria-hidden="true">priority_high</span>
-            <span>Daily triage</span>
+            <span>{isHi ? "दैनिक प्राथमिकता" : "Daily triage"}</span>
           </span>
         </div>
         <h1 className="font-display text-display-lg-mobile md:text-display-lg text-light-on-surface dark:text-dark-on-surface text-balance max-w-4xl">
-          {overdueCount} overdue {overdueCount === 1 ? "case" : "cases"} and {reviewQueue.length} unassigned {reviewQueue.length === 1 ? "request" : "requests"} need action today
+          {isHi
+            ? `आज ${overdueCount} अवधि-समाप्त प्रकरण और ${reviewQueue.length} अनआवंटित अनुरोधों पर कार्रवाई आवश्यक है`
+            : `${overdueCount} overdue ${overdueCount === 1 ? "case" : "cases"} and ${reviewQueue.length} unassigned ${reviewQueue.length === 1 ? "request" : "requests"} need action today`}
         </h1>
       </header>
 
@@ -230,10 +246,12 @@ export default function Admin() {
             <div className="flex flex-col gap-gutter-xs">
               <span className="inline-flex items-center gap-1 font-label text-label-md text-on-coral">
                 <span className="material-symbols-outlined text-label-lg" aria-hidden="true">warning</span>
-                <span>Overdue statutory replies</span>
+                <span>{isHi ? "अवधि-समाप्त वैधानिक उत्तर" : "Overdue statutory replies"}</span>
               </span>
               <p className="font-body text-body-md text-on-coral text-pretty">
-                Past the 30-day or 48-hour clock without an issued order. Reassign or escalate to the First Appellate Authority.
+                {isHi
+                  ? "बिना आदेश जारी किए 30-दिन या 48-घंटे की अवधि समाप्त। पुनः आवंटित करें या प्रथम अपीलीय प्राधिकारी को भेजें।"
+                  : "Past the 30-day or 48-hour clock without an issued order. Reassign or escalate to the First Appellate Authority."}
               </p>
             </div>
             <span className="font-display text-display-lg-mobile md:text-display-lg tabular-nums text-on-coral leading-none shrink-0">
@@ -242,12 +260,14 @@ export default function Admin() {
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-gutter-sm pt-gutter-sm border-t border-light-outline-variant">
-            <span className="font-label text-label-md text-on-coral">{totalApps} total applications</span>
+            <span className="font-label text-label-md text-on-coral">
+              {isHi ? `${totalApps} कुल आवेदन` : `${totalApps} total applications`}
+            </span>
             <a
               href="#assignments"
               className="inline-flex items-center gap-1 min-h-[44px] font-label text-label-lg text-on-coral hover:underline"
             >
-              <span>Review assignments</span>
+              <span>{isHi ? "आवंटन देखें" : "Review assignments"}</span>
               <span className="material-symbols-outlined text-label-lg" aria-hidden="true">arrow_forward</span>
             </a>
           </div>
@@ -256,14 +276,14 @@ export default function Admin() {
         <article className="md:col-span-3 bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant rounded-sm p-gutter-lg flex flex-col justify-between gap-gutter-md">
           <div className="flex items-center gap-gutter-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
             <span className="material-symbols-outlined text-label-lg" aria-hidden="true">pause_circle</span>
-            <h2 className="font-label text-label-md">Paused for fee</h2>
+            <h2 className="font-label text-label-md">{isHi ? "शुल्क हेतु विराम" : "Paused for fee"}</h2>
           </div>
           <div className="flex flex-col gap-gutter-xs">
             <span className="font-display text-display-md-mobile md:text-display-md tabular-nums text-light-on-surface dark:text-dark-on-surface leading-none">
               {pausedCount}
             </span>
             <p className="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
-              Awaiting Sec 7(3) copying fee
+              {isHi ? "धारा 7(3) प्रतिलिपि शुल्क प्रतीक्षारत" : "Awaiting Sec 7(3) copying fee"}
             </p>
           </div>
         </article>
@@ -271,14 +291,16 @@ export default function Admin() {
         <article className="md:col-span-3 bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant rounded-sm p-gutter-lg flex flex-col justify-between gap-gutter-md">
           <div className="flex items-center gap-gutter-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
             <span className="material-symbols-outlined text-label-lg" aria-hidden="true">gavel</span>
-            <h2 className="font-label text-label-md">Active appeals</h2>
+            <h2 className="font-label text-label-md">{isHi ? "सक्रिय अपीलें" : "Active appeals"}</h2>
           </div>
           <div className="flex flex-col gap-gutter-xs">
             <span className="font-display text-display-md-mobile md:text-display-md tabular-nums text-light-on-surface dark:text-dark-on-surface leading-none">
               {appealsPending}
             </span>
             <p className="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
-              {stats?.appealsTotal ?? appeals.length} total first appeals
+              {isHi
+                ? `${stats?.appealsTotal ?? appeals.length} कुल प्रथम अपीलें`
+                : `${stats?.appealsTotal ?? appeals.length} total first appeals`}
             </p>
           </div>
         </article>
@@ -289,10 +311,10 @@ export default function Admin() {
         <div className="lg:col-span-5 bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant rounded-sm p-gutter-lg flex flex-col justify-between gap-gutter-lg">
           <div className="flex items-baseline justify-between gap-gutter-sm">
             <h2 className="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface">
-              Case status
+              {isHi ? "प्रकरण स्थिति" : "Case status"}
             </h2>
             <span className="font-mono text-label-md tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant">
-              {totalApps} total
+              {totalApps} {isHi ? "कुल" : "total"}
             </span>
           </div>
 
@@ -312,7 +334,7 @@ export default function Admin() {
             ))}
             {(!stats?.byStatus || stats.byStatus.length === 0) && (
               <p className="col-span-2 font-body text-body-md text-light-on-surface-variant">
-                No applications yet.
+                {t("noAppsYet")}
               </p>
             )}
           </div>
@@ -321,10 +343,10 @@ export default function Admin() {
         <div className="lg:col-span-7 bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant rounded-sm p-gutter-lg flex flex-col justify-between gap-gutter-md">
           <div className="flex items-baseline justify-between gap-gutter-sm">
             <h2 className="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface">
-              Department workload
+              {isHi ? "विभाग कार्यभार" : "Department workload"}
             </h2>
             <span className="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
-              Open cases by wing
+              {isHi ? "विभागानुसार खुले प्रकरण" : "Open cases by wing"}
             </span>
           </div>
 
@@ -332,12 +354,15 @@ export default function Admin() {
             {deptRows.map((row) => (
               <div key={row._id} className="grid grid-cols-12 items-center gap-gutter-sm">
                 <span className="col-span-5 font-label text-label-md text-light-on-surface dark:text-dark-on-surface truncate">
-                  {row._id || "Unassigned"}
+                  {row._id || (isHi ? "अनआवंटित" : "Unassigned")}
                 </span>
                 <div className="col-span-6 h-3 bg-light-surface-container dark:bg-dark-surface-container rounded-sm overflow-hidden">
                   <div
-                    className="h-full bg-electric-cobalt"
-                    style={{ width: `${Math.round(((row.count || 0) / maxDeptCount) * 100)}%` }}
+                    className="motion-progress-bar h-full origin-left bg-electric-cobalt"
+                    style={{ "--motion-progress": Math.max(0, (row.count || 0) / maxDeptCount) }}
+                    initial={reduced ? false : { scaleX: 0 }}
+                    animate={{ scaleX: Math.max(0, (row.count || 0) / maxDeptCount) }}
+                    transition={motionTokens.deliberate}
                   />
                 </div>
                 <span className="col-span-1 text-right font-mono text-label-md tabular-nums text-light-on-surface dark:text-dark-on-surface">
@@ -346,7 +371,9 @@ export default function Admin() {
               </div>
             ))}
             {deptRows.length === 0 && (
-              <p className="font-body text-body-md text-light-on-surface-variant">No department data yet.</p>
+              <p className="font-body text-body-md text-light-on-surface-variant">
+                {isHi ? "अभी कोई विभाग डेटा नहीं है।" : "No department data yet."}
+              </p>
             )}
           </div>
         </div>
@@ -393,11 +420,11 @@ export default function Admin() {
           <table className="w-full text-left border-collapse min-w-[780px]">
             <thead>
               <tr className="border-b-2 border-light-outline dark:border-dark-outline bg-light-surface-container dark:bg-dark-surface-container">
-                <th className="p-4 font-label text-label-md">Case</th>
-                <th className="p-4 font-label text-label-md">AI recommendation</th>
-                <th className="p-4 font-label text-label-md">Department</th>
-                <th className="p-4 font-label text-label-md">PIO (Officer)</th>
-                <th className="p-4 font-label text-label-md">Assign</th>
+                <th className="p-4 font-label text-label-md">{isHi ? "प्रकरण" : "Case"}</th>
+                <th className="p-4 font-label text-label-md">{isHi ? "AI अनुशंसा" : "AI recommendation"}</th>
+                <th className="p-4 font-label text-label-md">{isHi ? "विभाग" : "Department"}</th>
+                <th className="p-4 font-label text-label-md">{isHi ? "PIO (अधिकारी)" : "PIO (Officer)"}</th>
+                <th className="p-4 font-label text-label-md">{isHi ? "आवंटित करें" : "Assign"}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-light-outline-variant dark:divide-dark-outline-variant">
@@ -413,7 +440,7 @@ export default function Admin() {
               {!displayedCases.length && (
                 <tr>
                   <td colSpan={5} className="p-6 text-center text-light-on-surface-variant">
-                    No applications match this filter.
+                    {isHi ? "इस फ़िल्टर से कोई आवेदन मेल नहीं खाता।" : "No applications match this filter."}
                   </td>
                 </tr>
               )}
@@ -436,11 +463,11 @@ export default function Admin() {
             <table className="w-full text-left text-sm">
               <thead className="bg-light-surface-container dark:bg-dark-surface-container text-xs uppercase">
                 <tr>
-                  <th className="p-4">User</th>
-                  <th className="p-4">Role</th>
-                  <th className="p-4">Authority</th>
-                  <th className="p-4">Department</th>
-                  <th className="p-4">Save</th>
+                  <th className="p-4">{isHi ? "उपयोगकर्ता" : "User"}</th>
+                  <th className="p-4">{isHi ? "भूमिका" : "Role"}</th>
+                  <th className="p-4">{isHi ? "प्राधिकरण" : "Authority"}</th>
+                  <th className="p-4">{isHi ? "विभाग" : "Department"}</th>
+                  <th className="p-4">{isHi ? "सहेजें" : "Save"}</th>
                 </tr>
               </thead>
               <tbody>
@@ -464,17 +491,19 @@ export default function Admin() {
         <div className="border-b border-light-outline-variant p-gutter-lg">
           <h2 className="font-headline text-headline-sm">{t("firstAppealsOverview")}</h2>
           <p className="mt-1 font-body text-body-md text-light-on-surface-variant">
-            Operational visibility into Section 19 first appeals (decided exclusively by the authority&apos;s FAA).
+            {isHi
+              ? "धारा 19 प्रथम अपीलों की परिचालन स्थिति (प्राधिकरण के FAA द्वारा विशेष रूप से निर्णित)।"
+              : "Operational visibility into Section 19 first appeals (decided exclusively by the authority's FAA)."}
           </p>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead className="bg-light-surface-container dark:bg-dark-surface-container text-xs uppercase">
               <tr>
-                <th className="p-4">Appeal</th>
-                <th className="p-4">Authority</th>
-                <th className="p-4">Status</th>
-                <th className="p-4">Decision window</th>
+                <th className="p-4">{isHi ? "अपील" : "Appeal"}</th>
+                <th className="p-4">{isHi ? "प्राधिकरण" : "Authority"}</th>
+                <th className="p-4">{isHi ? "स्थिति" : "Status"}</th>
+                <th className="p-4">{isHi ? "निर्णय अवधि" : "Decision window"}</th>
               </tr>
             </thead>
             <tbody>
@@ -488,17 +517,17 @@ export default function Admin() {
                   <td className="p-4 text-xs">{statusLabel(appeal.status, lang)}</td>
                   <td className="p-4 text-xs">
                     {appeal.deadline?.completed
-                      ? "Completed"
+                      ? t("completed")
                       : appeal.deadline?.isOverdue
-                      ? "Overdue"
-                      : `${appeal.deadline?.days || 30} days`}
+                      ? t("overdue")
+                      : `${appeal.deadline?.days || 30} ${t("appealDays")}`}
                   </td>
                 </tr>
               ))}
               {!appeals.length && (
                 <tr>
                   <td colSpan={4} className="p-6 text-center text-light-on-surface-variant">
-                    No first appeals filed yet.
+                    {isHi ? "अभी तक कोई प्रथम अपील दायर नहीं हुई है।" : "No first appeals filed yet."}
                   </td>
                 </tr>
               )}
@@ -513,6 +542,8 @@ export default function Admin() {
 }
 
 function CreateStaff({ authorities, departments, onCreate }) {
+  const { lang } = useLang();
+  const isHi = lang === "hi";
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [role, setRole] = useState("officer");
@@ -557,13 +588,13 @@ function CreateStaff({ authorities, departments, onCreate }) {
           <UserPlus size={20} />
         </span>
         <div>
-          <h2 className="font-bold text-navy">Add PIO or FAA</h2>
-          <p className="text-sm text-slate-500">Creates an authorised officer or FAA account.</p>
+          <h2 className="font-bold text-navy">{isHi ? "PIO या FAA जोड़ें" : "Add PIO or FAA"}</h2>
+          <p className="text-sm text-slate-500">{isHi ? "अधिकृत अधिकारी या FAA खाता बनाता है।" : "Creates an authorised officer or FAA account."}</p>
         </div>
       </div>
       <form className="mt-6 space-y-4" onSubmit={submit}>
         <label className="label">
-          Role
+          {isHi ? "भूमिका" : "Role"}
           <select
             className="field"
             value={role}
@@ -572,20 +603,20 @@ function CreateStaff({ authorities, departments, onCreate }) {
               setDepartmentId("");
             }}
           >
-            <option value="officer">PIO (Officer)</option>
-            <option value="faa">FAA (First Appellate Authority)</option>
+            <option value="officer">{isHi ? "PIO (अधिकारी)" : "PIO (Officer)"}</option>
+            <option value="faa">{isHi ? "FAA (प्रथम अपीलीय प्राधिकारी)" : "FAA (First Appellate Authority)"}</option>
           </select>
         </label>
         <label className="label">
-          Full name
+          {isHi ? "पूरा नाम" : "Full name"}
           <input className="field" name="name" minLength="2" maxLength="100" required />
         </label>
         <label className="label">
-          Official email
+          {isHi ? "आधिकारिक ईमेल" : "Official email"}
           <input className="field" name="email" type="email" required />
         </label>
         <label className="label">
-          Public Authority
+          {isHi ? "सार्वजनिक प्राधिकरण" : "Public Authority"}
           <select
             className="field"
             value={authority}
@@ -595,7 +626,7 @@ function CreateStaff({ authorities, departments, onCreate }) {
             }}
             required
           >
-            <option value="">Select authority</option>
+            <option value="">{isHi ? "प्राधिकरण चुनें" : "Select authority"}</option>
             {activeAuthorities.map((a) => (
               <option key={a._id} value={a._id}>
                 {a.name}
@@ -605,14 +636,14 @@ function CreateStaff({ authorities, departments, onCreate }) {
         </label>
         {role === "officer" && (
           <label className="label">
-            Department
+            {isHi ? "विभाग" : "Department"}
             <select
               className="field"
               value={departmentId}
               onChange={(e) => setDepartmentId(e.target.value)}
               required
             >
-              <option value="">Select department</option>
+              <option value="">{isHi ? "विभाग चुनें" : "Select department"}</option>
               {matchingDepts.map((d) => (
                 <option key={d._id} value={d._id}>
                   {d.name}
@@ -622,7 +653,7 @@ function CreateStaff({ authorities, departments, onCreate }) {
           </label>
         )}
         <label className="label">
-          Temporary password
+          {isHi ? "अस्थायी पासवर्ड" : "Temporary password"}
           <input className="field" name="password" type="password" minLength="10" required />
         </label>
         {error && (
@@ -632,7 +663,7 @@ function CreateStaff({ authorities, departments, onCreate }) {
         )}
         <button className="btn-primary w-full" disabled={busy}>
           <UserPlus size={16} />
-          {busy ? "Creating…" : "Create account"}
+          {busy ? (isHi ? "बन रहा है…" : "Creating…") : (isHi ? "खाता बनाएं" : "Create account")}
         </button>
       </form>
     </section>
@@ -657,7 +688,7 @@ function StatusChart({ title, rows, empty }) {
       <h2 className="font-semibold text-foreground">{title}</h2>
       {rows.length ? <ul className="mt-5 space-y-4">{rows.map((row) => <li key={row.label}>
         <div className="mb-1.5 flex items-center justify-between gap-3 text-sm"><span className="truncate text-muted-foreground">{row.label}</span><span className="font-semibold tabular-nums">{row.value}</span></div>
-        <div className="h-2.5 overflow-hidden rounded-full bg-muted" role="img" aria-label={`${row.label}: ${row.value}`}><m.div className="h-full origin-left rounded-full bg-primary" initial={reduced ? false : { scaleX: 0 }} animate={{ scaleX: Math.max(0.03, row.value / max) }} transition={motionTokens.deliberate} /></div>
+        <div className="h-2.5 overflow-hidden rounded-full bg-muted" role="img" aria-label={`${row.label}: ${row.value}`}><m.div className="motion-progress-bar h-full origin-left rounded-full bg-primary" style={{ "--motion-progress": Math.max(0.03, row.value / max) }} initial={reduced ? false : { scaleX: 0 }} animate={{ scaleX: Math.max(0.03, row.value / max) }} transition={motionTokens.deliberate} /></div>
       </li>)}</ul> : <p className="mt-5 text-sm text-muted-foreground">{empty}</p>}
       <p className="mt-4 border-t border-border pt-3 text-xs text-muted-foreground">{rows.reduce((sum, row) => sum + row.value, 0)} · {title}</p>
     </section>
@@ -665,6 +696,8 @@ function StatusChart({ title, rows, empty }) {
 }
 
 function UserRow({ user, authorities, departments, save }) {
+  const { lang } = useLang();
+  const isHi = lang === "hi";
   const [role, setRole] = useState(user.role);
   const [authority, setAuthority] = useState(String(user.authority?._id || user.authority || ""));
   const [departmentId, setDepartmentId] = useState(String(user.departmentId?._id || user.departmentId || ""));
@@ -697,10 +730,10 @@ function UserRow({ user, authorities, departments, save }) {
             if (next !== "officer" && next !== "faa") setAuthority("");
           }}
         >
-          <option value="citizen">Citizen</option>
-          <option value="officer">PIO (Officer)</option>
+          <option value="citizen">{isHi ? "नागरिक" : "Citizen"}</option>
+          <option value="officer">{isHi ? "PIO (अधिकारी)" : "PIO (Officer)"}</option>
           <option value="faa">FAA</option>
-          <option value="admin">Admin</option>
+          <option value="admin">{isHi ? "प्रशासक" : "Admin"}</option>
         </select>
       </td>
       <td className="p-4">
@@ -714,7 +747,7 @@ function UserRow({ user, authorities, departments, save }) {
               setDepartmentId("");
             }}
           >
-            <option value="">Select authority</option>
+            <option value="">{isHi ? "प्राधिकरण चुनें" : "Select authority"}</option>
             {authorities.map((a) => (
               <option key={a._id} value={a._id}>
                 {a.name}
@@ -733,7 +766,7 @@ function UserRow({ user, authorities, departments, save }) {
             value={departmentId}
             onChange={(e) => setDepartmentId(e.target.value)}
           >
-            <option value="">Select department</option>
+            <option value="">{isHi ? "विभाग चुनें" : "Select department"}</option>
             {matchingDepts.map((d) => (
               <option key={d._id} value={d._id}>
                 {d.name}
@@ -749,7 +782,7 @@ function UserRow({ user, authorities, departments, save }) {
           onClick={() => save(user, role, authority, departmentId)}
           className="btn-primary !py-2"
         >
-          Save
+          {isHi ? "सहेजें" : "Save"}
         </button>
       </td>
     </tr>
@@ -757,6 +790,8 @@ function UserRow({ user, authorities, departments, save }) {
 }
 
 function AssignRow({ app, departments, officers, onAssign }) {
+  const { lang } = useLang();
+  const isHi = lang === "hi";
   const [departmentId, setDepartmentId] = useState(
     String(app.departmentId?._id || app.departmentId || "")
   );
@@ -778,12 +813,12 @@ function AssignRow({ app, departments, officers, onAssign }) {
       <td className="p-4">
         <p className="font-mono text-xs font-bold text-emerald-700">{app.reference}</p>
         <p className="font-medium text-navy">{app.subject}</p>
-        <p className="text-xs capitalize text-slate-500">{app.status.replaceAll("_", " ")}</p>
+        <p className="text-xs capitalize text-slate-500">{statusLabel(app.status, lang)}</p>
       </td>
       <td className="p-4 text-xs text-slate-600">
-        <p className="font-semibold">{app.recommendedDepartment || "None"}</p>
+        <p className="font-semibold">{app.recommendedDepartment || (isHi ? "कोई नहीं" : "None")}</p>
         {typeof app.aiConfidence === "number" && (
-          <p>{Math.round(app.aiConfidence * 100)}% confidence</p>
+          <p>{Math.round(app.aiConfidence * 100)}% {isHi ? "विश्वास" : "confidence"}</p>
         )}
       </td>
       <td className="p-4">
@@ -796,7 +831,7 @@ function AssignRow({ app, departments, officers, onAssign }) {
             setOfficerId("");
           }}
         >
-          <option value="">Select department</option>
+          <option value="">{isHi ? "विभाग चुनें" : "Select department"}</option>
           {departments.map((d) => (
             <option key={d._id} value={d._id}>
               {d.authority?.name ? `${d.authority.name} — ` : ""}
@@ -812,7 +847,7 @@ function AssignRow({ app, departments, officers, onAssign }) {
           value={officerId}
           onChange={(e) => setOfficerId(e.target.value)}
         >
-          <option value="">Unassigned</option>
+          <option value="">{isHi ? "अनआवंटित" : "Unassigned"}</option>
           {matchingOfficers.map((o) => (
             <option key={o._id} value={o._id}>
               {o.name}
@@ -826,7 +861,7 @@ function AssignRow({ app, departments, officers, onAssign }) {
           onClick={() => onAssign(app, departmentId, officerId)}
           className="btn-primary !py-2"
         >
-          Assign
+          {isHi ? "आवंटित करें" : "Assign"}
         </button>
       </td>
     </tr>

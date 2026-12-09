@@ -8,40 +8,40 @@ import { useAuthSession } from "@/components/auth-modal";
 
 const menus = {
   citizen: {
-    product: "Citizen Portal",
+    product: { en: "Citizen Portal", hi: "नागरिक पोर्टल" },
     links: [
-      { label: "My journey", href: "/dashboard/citizen", icon: "route", match: (p, q) => p === "/dashboard/citizen" && (!q || q === "journey") },
-      { label: "All requests", href: "/dashboard/citizen?view=list", icon: "folder_open", match: (p, q) => p === "/dashboard/citizen" && q === "list" },
-      { label: "Appeals", href: "/dashboard/citizen?view=appeals", icon: "gavel", match: (p, q) => p === "/dashboard/citizen" && q === "appeals" },
-      { label: "Track by number", href: "/track", icon: "tag", match: (p) => p === "/track" },
-      { label: "Documents", href: "/dashboard/citizen?view=documents", icon: "description", match: (p, q) => p === "/dashboard/citizen" && q === "documents" },
+      { label: { en: "My journey", hi: "मेरी यात्रा" }, href: "/dashboard/citizen", icon: "route", match: (p, q) => p === "/dashboard/citizen" && (!q || q === "journey") },
+      { label: { en: "All requests", hi: "सभी अनुरोध" }, href: "/dashboard/citizen?view=list", icon: "folder_open", match: (p, q) => p === "/dashboard/citizen" && q === "list" },
+      { label: { en: "Appeals", hi: "अपीलें" }, href: "/dashboard/citizen?view=appeals", icon: "gavel", match: (p, q) => p === "/dashboard/citizen" && q === "appeals" },
+      { label: { en: "Track by number", hi: "संख्या से ट्रैक करें" }, href: "/track", icon: "tag", match: (p) => p === "/track" },
+      { label: { en: "Documents", hi: "दस्तावेज़" }, href: "/dashboard/citizen?view=documents", icon: "description", match: (p, q) => p === "/dashboard/citizen" && q === "documents" },
     ],
   },
   officer: {
-    product: "Officer Desk",
+    product: { en: "Officer Desk", hi: "अधिकारी डेस्क" },
     links: [
-      { label: "My queue", href: "/dashboard/officer", icon: "assignment", match: (p, q) => p === "/dashboard/officer" && (!q || q === "queue") },
-      { label: "Urgent", href: "/dashboard/officer?scope=urgent", icon: "warning", match: (p, q) => p === "/dashboard/officer" && q === "urgent" },
-      { label: "Paused", href: "/dashboard/officer?scope=paused", icon: "pause_circle", match: (p, q) => p === "/dashboard/officer" && q === "paused" },
-      { label: "Transferred", href: "/dashboard/officer?scope=transferred", icon: "swap_horiz", match: (p, q) => p === "/dashboard/officer" && q === "transferred" },
-      { label: "Closed", href: "/dashboard/officer?scope=closed", icon: "check_circle", match: (p, q) => p === "/dashboard/officer" && q === "closed" },
+      { label: { en: "My queue", hi: "मेरी कतार" }, href: "/dashboard/officer", icon: "assignment", match: (p, q) => p === "/dashboard/officer" && (!q || q === "queue") },
+      { label: { en: "Urgent", hi: "अत्यावश्यक" }, href: "/dashboard/officer?scope=urgent", icon: "warning", match: (p, q) => p === "/dashboard/officer" && q === "urgent" },
+      { label: { en: "Paused", hi: "विराम पर" }, href: "/dashboard/officer?scope=paused", icon: "pause_circle", match: (p, q) => p === "/dashboard/officer" && q === "paused" },
+      { label: { en: "Transferred", hi: "स्थानांतरित" }, href: "/dashboard/officer?scope=transferred", icon: "swap_horiz", match: (p, q) => p === "/dashboard/officer" && q === "transferred" },
+      { label: { en: "Closed", hi: "बंद" }, href: "/dashboard/officer?scope=closed", icon: "check_circle", match: (p, q) => p === "/dashboard/officer" && q === "closed" },
     ],
   },
   faa: {
-    product: "Appeal Bench",
+    product: { en: "Appeal Bench", hi: "अपीलीय पीठ" },
     links: [
-      { label: "Active docket", href: "/dashboard/faa", icon: "gavel", match: (p, q) => p === "/dashboard/faa" && (!q || q === "docket") },
-      { label: "Hearings", href: "/dashboard/faa?view=hearings", icon: "event", match: (p, q) => p === "/dashboard/faa" && q === "hearings" },
-      { label: "Issued orders", href: "/dashboard/faa?view=orders", icon: "description", match: (p, q) => p === "/dashboard/faa" && q === "orders" },
+      { label: { en: "Active docket", hi: "सक्रिय सूची" }, href: "/dashboard/faa", icon: "gavel", match: (p, q) => p === "/dashboard/faa" && (!q || q === "docket") },
+      { label: { en: "Hearings", hi: "सुनवाई" }, href: "/dashboard/faa?view=hearings", icon: "event", match: (p, q) => p === "/dashboard/faa" && q === "hearings" },
+      { label: { en: "Issued orders", hi: "जारी आदेश" }, href: "/dashboard/faa?view=orders", icon: "description", match: (p, q) => p === "/dashboard/faa" && q === "orders" },
     ],
   },
   admin: {
-    product: "Admin Centre",
+    product: { en: "Admin Centre", hi: "प्रशासन केंद्र" },
     links: [
-      { label: "Overview", href: "/dashboard/admin", icon: "dashboard", match: (p) => p === "/dashboard/admin" },
-      { label: "Assignments", href: "/dashboard/admin#assignments", icon: "assignment_ind", match: () => false },
-      { label: "Staff", href: "/dashboard/admin#staff", icon: "group", match: () => false },
-      { label: "Authorities", href: "/dashboard/admin/authorities", icon: "account_balance", match: (p) => p.startsWith("/dashboard/admin/authorities") },
+      { label: { en: "Overview", hi: "अवलोकन" }, href: "/dashboard/admin", icon: "dashboard", match: (p) => p === "/dashboard/admin" },
+      { label: { en: "Assignments", hi: "आवंटन" }, href: "/dashboard/admin#assignments", icon: "assignment_ind", match: () => false },
+      { label: { en: "Staff", hi: "कर्मचारी" }, href: "/dashboard/admin#staff", icon: "group", match: () => false },
+      { label: { en: "Authorities", hi: "प्राधिकरण" }, href: "/dashboard/admin/authorities", icon: "account_balance", match: (p) => p.startsWith("/dashboard/admin/authorities") },
     ],
   },
 };
@@ -103,17 +103,19 @@ function WorkspaceShellInner({ user, children }) {
     } catch {}
   };
 
+  const isHi = lang === "hi";
   const role = user?.role in menus ? user.role : "citizen";
   const menu = menus[role];
-  const name = user?.name || "Account";
+  const productLabel = isHi ? menu.product.hi : menu.product.en;
+  const name = user?.name || (isHi ? "खाता" : "Account");
   const subtitle =
     role === "citizen"
-      ? "Citizen"
+      ? isHi ? "नागरिक" : "Citizen"
       : role === "officer"
       ? user?.department ? `PIO · ${user.department}` : "PIO"
       : role === "faa"
-      ? "First Appellate Authority"
-      : "Administrator";
+      ? isHi ? "प्रथम अपीलीय प्राधिकारी" : "First Appellate Authority"
+      : isHi ? "प्रशासक" : "Administrator";
   const initials = name.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join("").toUpperCase() || "A";
 
   const activeParam = searchParams?.get("view") || searchParams?.get("scope") || "";
@@ -126,7 +128,7 @@ function WorkspaceShellInner({ user, children }) {
           <button
             type="button"
             onClick={() => setDrawerOpen(true)}
-            aria-label="Open navigation menu"
+            aria-label={isHi ? "नेविगेशन मेनू खोलें" : "Open navigation menu"}
             aria-controls="workspace-navigation"
             aria-expanded={drawerOpen}
             className="inline-flex items-center justify-center w-11 h-11 bg-light-surface-container-low dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electric-cobalt"
@@ -152,8 +154,8 @@ function WorkspaceShellInner({ user, children }) {
       {/* Persistent Left Sidebar (260px on desktop, slide-over drawer on mobile) */}
       <aside
         id="workspace-navigation"
-        aria-label={`${menu.product} navigation`}
-        className={`fixed inset-y-0 left-0 z-40 w-[260px] shrink-0 min-h-screen bg-light-surface-container-low dark:bg-dark-surface-container-low border-r border-light-outline-variant dark:border-dark-outline-variant flex flex-col justify-between p-gutter-lg lg:translate-x-0 lg:static transition-transform duration-surface-enter ease-surface-enter ${
+        aria-label={`${productLabel} ${isHi ? "नेविगेशन" : "navigation"}`}
+        className={`fixed inset-y-0 left-0 z-40 w-[260px] shrink-0 h-screen overflow-y-auto bg-light-surface-container-low dark:bg-dark-surface-container-low border-r border-light-outline-variant dark:border-dark-outline-variant flex flex-col justify-between p-gutter-lg lg:translate-x-0 lg:!sticky lg:top-0 lg:left-auto transition-transform duration-surface-enter ease-surface-enter ${
           drawerOpen ? "translate-x-0" : "-translate-x-full"
         }`}
       >
@@ -164,13 +166,13 @@ function WorkspaceShellInner({ user, children }) {
               <span className="inline-flex items-center justify-center w-9 h-9 bg-electric-cobalt text-on-electric-cobalt font-display text-headline-sm rounded-sm">R</span>
               <div className="flex flex-col">
                 <span className="font-headline text-headline-sm leading-none text-light-on-surface dark:text-dark-on-surface">RTI One</span>
-                <span className="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">{menu.product}</span>
+                <span className="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">{productLabel}</span>
               </div>
             </Link>
             <button
               type="button"
               onClick={() => setDrawerOpen(false)}
-              aria-label="Close navigation menu"
+              aria-label={isHi ? "नेविगेशन मेनू बंद करें" : "Close navigation menu"}
               className="lg:hidden inline-flex items-center justify-center w-11 h-11 text-light-on-surface dark:text-dark-on-surface rounded-sm hover:bg-light-surface-container dark:hover:bg-dark-surface-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electric-cobalt"
             >
               <span className="material-symbols-outlined" aria-hidden="true">close</span>
@@ -184,7 +186,7 @@ function WorkspaceShellInner({ user, children }) {
               className="inline-flex items-center justify-center gap-gutter-sm min-h-[44px] w-full px-gutter-md py-gutter-sm bg-electric-cobalt text-on-electric-cobalt font-label text-label-lg rounded-sm hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-outline dark:focus-visible:ring-dark-outline focus-visible:ring-offset-2 transition-colors duration-state-change"
             >
               <span className="material-symbols-outlined" aria-hidden="true">add</span>
-              <span>New request</span>
+              <span>{isHi ? "नया अनुरोध" : "New request"}</span>
             </Link>
           )}
 
@@ -192,9 +194,10 @@ function WorkspaceShellInner({ user, children }) {
           <nav className="flex flex-col gap-gutter-xs" aria-label="Primary">
             {menu.links.map((item) => {
               const isActive = item.match(pathname, activeParam);
+              const itemLabel = isHi ? item.label.hi : item.label.en;
               return (
                 <Link
-                  key={item.label}
+                  key={item.href}
                   href={item.href}
                   aria-current={isActive ? "page" : undefined}
                   onClick={() => setDrawerOpen(false)}
@@ -206,7 +209,7 @@ function WorkspaceShellInner({ user, children }) {
                 >
                   <span className="flex items-center gap-gutter-sm">
                     <span className="material-symbols-outlined" aria-hidden="true">{item.icon}</span>
-                    <span>{item.label}</span>
+                    <span>{itemLabel}</span>
                   </span>
                 </Link>
               );
@@ -246,7 +249,7 @@ function WorkspaceShellInner({ user, children }) {
               <span className="material-symbols-outlined text-label-lg" aria-hidden="true">
                 {isDark ? "light_mode" : "dark_mode"}
               </span>
-              <span>{isDark ? "Light" : "Theme"}</span>
+              <span>{isDark ? (isHi ? "लाइट" : "Light") : (isHi ? "थीम" : "Theme")}</span>
             </button>
           </div>
 
@@ -256,13 +259,13 @@ function WorkspaceShellInner({ user, children }) {
             className="inline-flex items-center justify-start gap-gutter-sm min-h-[44px] px-gutter-md py-gutter-sm rounded-sm text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-coral-tint hover:text-on-coral-tint font-label text-label-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electric-cobalt transition-colors duration-state-change"
           >
             <span className="material-symbols-outlined" aria-hidden="true">logout</span>
-            <span>Sign out</span>
+            <span>{isHi ? "साइन आउट" : "Sign out"}</span>
           </button>
         </div>
       </aside>
 
       {/* Main Content Area */}
-      <main className="flex-1 min-w-0 px-gutter-md py-gutter-lg md:px-gutter-xl md:py-gutter-xl max-w-[1180px]">
+      <main className="flex-1 min-w-0 px-gutter-md py-gutter-lg md:px-gutter-xl md:py-gutter-xl">
         {children}
       </main>
     </div>

@@ -17,11 +17,12 @@ import {
 } from "@/lib/i18n";
 
 function StatusBadge({ app, lang }) {
+  const isHi = lang === "hi";
   if (app?.deadline?.deemedRefusal) {
     return (
       <span className="inline-flex items-center gap-1 px-gutter-sm py-1 bg-coral text-on-coral font-label text-label-md rounded-sm">
         <span className="material-symbols-outlined text-label-md" aria-hidden="true">warning</span>
-        <span>Appeal window open</span>
+        <span>{isHi ? "अपील अवधि खुली है" : "Appeal window open"}</span>
       </span>
     );
   }
@@ -43,6 +44,7 @@ function StatusBadge({ app, lang }) {
 
 export default function Portal({ user, initialData }) {
   const { lang, t } = useLang();
+  const isHi = lang === "hi";
   const router = useRouter();
   const searchParams = useSearchParams();
   const isOfficer = user?.role !== "citizen";
@@ -57,7 +59,7 @@ export default function Portal({ user, initialData }) {
   );
   const [notice, setNotice] = useState("");
   const [trackRef, setTrackRef] = useState("");
-  const [trackFeedback, setTrackFeedback] = useState("Format: RTI-YYYY-123456");
+  const [trackFeedback, setTrackFeedback] = useState("");
   const [reqSearch, setReqSearch] = useState("");
   const [reqFilter, setReqFilter] = useState("all");
   const [docSearch, setDocSearch] = useState("");
@@ -263,13 +265,13 @@ export default function Portal({ user, initialData }) {
     e.preventDefault();
     const cleaned = trackRef.trim().toUpperCase();
     if (!cleaned) {
-      setTrackFeedback("Enter a reference ID like RTI-2026-041892");
+      setTrackFeedback(isHi ? "RTI-2026-041892 जैसी संदर्भ संख्या दर्ज करें" : "Enter a reference ID like RTI-2026-041892");
       return;
     }
     const match = apps.find((a) => (a.reference || "").toUpperCase() === cleaned);
     if (match) {
       setSelected(match);
-      setTrackFeedback("Format: RTI-YYYY-123456");
+      setTrackFeedback("");
     } else {
       router.push(`/track?ref=${encodeURIComponent(cleaned)}`);
     }
@@ -359,6 +361,7 @@ export default function Portal({ user, initialData }) {
           runAssist={runAssist}
           onSubmit={submitApplication}
           notice={notice}
+          lang={lang}
           t={t}
         />
       </WorkspaceShell>
@@ -378,7 +381,9 @@ export default function Portal({ user, initialData }) {
               info
             </span>
             <span className="font-label text-label-md text-light-on-surface dark:text-dark-on-surface">
-              Citizen workspace · {apps.length} {apps.length === 1 ? "case" : "cases"}
+              {isHi
+                ? `नागरिक कार्यक्षेत्र · ${apps.length} प्रकरण`
+                : `Citizen workspace · ${apps.length} ${apps.length === 1 ? "case" : "cases"}`}
             </span>
           </div>
 
@@ -387,7 +392,7 @@ export default function Portal({ user, initialData }) {
             className="inline-flex items-center gap-1 min-h-[44px] px-gutter-md py-gutter-xs bg-electric-cobalt text-on-electric-cobalt font-label text-label-md rounded-sm hover:opacity-90"
           >
             <span className="material-symbols-outlined text-label-md" aria-hidden="true">add</span>
-            <span>New request</span>
+            <span>{isHi ? "नया अनुरोध" : "New request"}</span>
           </Link>
         </div>
 
@@ -402,27 +407,29 @@ export default function Portal({ user, initialData }) {
           <div className="bg-light-surface-container-low dark:bg-dark-surface-container-low border-2 border-light-outline dark:border-dark-outline rounded-sm p-gutter-xl max-w-2xl flex flex-col gap-gutter-lg">
             <span className="inline-flex items-center gap-1 self-start px-gutter-sm py-0.5 bg-acid-lime text-on-acid-lime font-label text-label-sm rounded-sm">
               <span className="material-symbols-outlined text-label-md" aria-hidden="true">edit_note</span>
-              <span>No applications yet</span>
+              <span>{isHi ? "अभी कोई आवेदन नहीं" : "No applications yet"}</span>
             </span>
             <h1 className="font-display text-display-lg-mobile md:text-display-lg text-light-on-surface dark:text-dark-on-surface text-balance">
-              Ask your first public record question
+              {isHi ? "अपना पहला सार्वजनिक अभिलेख प्रश्न पूछें" : "Ask your first public record question"}
             </h1>
             <p className="font-body text-body-lg text-light-on-surface-variant dark:text-dark-on-surface-variant text-pretty">
-              Use guided prompts to write a clear request and track its statutory deadline.
+              {isHi
+                ? "स्पष्ट अनुरोध लिखने और उसकी वैधानिक समय-सीमा ट्रैक करने के लिए निर्देशित संकेतों का उपयोग करें।"
+                : "Use guided prompts to write a clear request and track its statutory deadline."}
             </p>
             <div className="flex flex-wrap items-center gap-gutter-md">
               <Link
                 href="/dashboard/citizen?view=new"
                 className="inline-flex items-center justify-center gap-gutter-xs min-h-[44px] px-gutter-xl py-gutter-sm bg-electric-cobalt text-on-electric-cobalt font-label text-label-lg rounded-sm hover:opacity-90"
               >
-                <span>Start a request</span>
+                <span>{isHi ? "अनुरोध शुरू करें" : "Start a request"}</span>
                 <span className="material-symbols-outlined text-label-lg" aria-hidden="true">arrow_forward</span>
               </Link>
               <Link
                 href="/track"
                 className="inline-flex items-center justify-center gap-gutter-xs min-h-[44px] px-gutter-lg py-gutter-sm bg-light-surface-container-low dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface border-2 border-light-outline dark:border-dark-outline font-label text-label-lg rounded-sm hover:bg-light-surface-container"
               >
-                <span>Track by reference</span>
+                <span>{isHi ? "संदर्भ से ट्रैक करें" : "Track by reference"}</span>
               </Link>
             </div>
           </div>
@@ -435,7 +442,7 @@ export default function Portal({ user, initialData }) {
                   <div className="flex flex-wrap items-center gap-gutter-sm">
                     <span className="inline-flex items-center gap-1 px-gutter-sm py-1 bg-acid-lime text-on-acid-lime border border-light-outline font-label text-label-sm rounded-sm">
                       <span className="material-symbols-outlined text-label-md" aria-hidden="true">schedule</span>
-                      <span>Active journey</span>
+                      <span>{isHi ? "सक्रिय यात्रा" : "Active journey"}</span>
                     </span>
                     <span className="font-mono text-mono-md tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant">
                       {primaryApp.reference}
@@ -446,7 +453,9 @@ export default function Portal({ user, initialData }) {
                     className="font-display text-display-lg-mobile md:text-display-lg text-light-on-surface dark:text-dark-on-surface text-balance max-w-4xl"
                   >
                     {primaryApp.officialResponse?.body
-                      ? "Your RTI reply is ready to inspect"
+                      ? isHi ? "आपका आरटीआई उत्तर देखने के लिए तैयार है" : "Your RTI reply is ready to inspect"
+                      : isHi
+                      ? `आपके अनुरोध को ${primaryTiming.elapsedDays} दिन हो चुके हैं`
                       : `Your request is ${primaryTiming.elapsedDays} ${primaryTiming.elapsedDays === 1 ? "day" : "days"} in`}
                   </h1>
                 </section>
@@ -459,7 +468,7 @@ export default function Portal({ user, initialData }) {
                         <div className="inline-flex items-center gap-gutter-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
                           <span className="material-symbols-outlined text-label-lg" aria-hidden="true">account_balance</span>
                           <span className="font-label text-label-md">
-                            {primaryApp.department || primaryApp.recommendedDepartment || "Authority assignment pending"}
+                            {primaryApp.department || primaryApp.recommendedDepartment || (isHi ? "प्राधिकरण आवंटन लंबित" : "Authority assignment pending")}
                           </span>
                         </div>
                         <h2 className="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface text-balance">
@@ -474,14 +483,16 @@ export default function Portal({ user, initialData }) {
                         <span className="font-display text-display-md-mobile md:text-display-md tabular-nums leading-none">
                           {primaryTiming.remainingDays}
                         </span>
-                        <span className="font-label text-label-lg">days left</span>
+                        <span className="font-label text-label-lg">{isHi ? "दिन शेष" : "days left"}</span>
                       </div>
                     </div>
 
                     <div className="flex flex-col gap-gutter-sm">
                       <div className="flex items-center justify-between">
                         <span className="font-label text-label-md text-light-on-surface dark:text-dark-on-surface">
-                          Case line · {primaryTiming.totalDays}-day statutory clock
+                          {isHi
+                            ? `केस लाइन · ${primaryTiming.totalDays}-दिवसीय वैधानिक अवधि`
+                            : `Case line · ${primaryTiming.totalDays}-day statutory clock`}
                         </span>
                         <StatusBadge app={primaryApp} lang={lang} />
                       </div>
@@ -492,11 +503,13 @@ export default function Portal({ user, initialData }) {
                           onClick={() => setSelected(primaryApp)}
                           className="inline-flex items-center gap-1 font-label text-label-lg text-electric-cobalt dark:text-dark-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electric-cobalt rounded-sm min-h-[44px]"
                         >
-                          <span>Open full case file</span>
+                          <span>{isHi ? "पूरी केस फ़ाइल खोलें" : "Open full case file"}</span>
                           <span className="material-symbols-outlined text-label-lg" aria-hidden="true">arrow_forward</span>
                         </button>
                         <span className="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                          {primaryApp.bpl?.claimed ? "Fee: ₹0 (BPL claimed)" : "Fee: ₹10 standard fee"}
+                          {primaryApp.bpl?.claimed
+                            ? isHi ? "शुल्क: ₹0 (BPL दावा)" : "Fee: ₹0 (BPL claimed)"
+                            : isHi ? "शुल्क: ₹10 मानक शुल्क" : "Fee: ₹10 standard fee"}
                         </span>
                       </div>
                     </div>
@@ -508,18 +521,18 @@ export default function Portal({ user, initialData }) {
                       <div className="flex items-center gap-gutter-sm">
                         <span className="material-symbols-outlined text-light-on-surface dark:text-dark-on-surface" aria-hidden="true">qr_code_scanner</span>
                         <h2 className="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface">
-                          Track by number
+                          {isHi ? "संख्या से ट्रैक करें" : "Track by number"}
                         </h2>
                       </div>
                       <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                        Jump straight to any active or past RTI application.
+                        {isHi ? "किसी भी सक्रिय या पुराने आरटीआई आवेदन पर सीधे जाएं।" : "Jump straight to any active or past RTI application."}
                       </p>
                     </div>
 
                     <form onSubmit={handleQuickTrack} className="flex flex-col gap-gutter-md" noValidate>
                       <label className="flex flex-col gap-gutter-xs">
                         <span className="font-label text-label-md text-light-on-surface dark:text-dark-on-surface">
-                          Reference number
+                          {isHi ? "संदर्भ संख्या" : "Reference number"}
                         </span>
                         <div className="relative flex items-center">
                           <span className="material-symbols-outlined absolute left-3 text-light-on-surface-variant pointer-events-none" aria-hidden="true">
@@ -534,7 +547,7 @@ export default function Portal({ user, initialData }) {
                           />
                         </div>
                         <span className="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                          {trackFeedback}
+                          {trackFeedback || t("trackerReferenceHint")}
                         </span>
                       </label>
 
@@ -543,14 +556,14 @@ export default function Portal({ user, initialData }) {
                           type="submit"
                           className="flex-1 inline-flex items-center justify-center min-h-[44px] px-gutter-md py-gutter-sm bg-electric-cobalt text-on-electric-cobalt font-label text-label-lg rounded-sm hover:opacity-90"
                         >
-                          <span>Track request</span>
+                          <span>{isHi ? "अनुरोध ट्रैक करें" : "Track request"}</span>
                         </button>
                         <button
                           type="button"
                           onClick={() => setTrackRef(primaryApp.reference || "")}
                           className="inline-flex items-center justify-center min-h-[44px] px-gutter-md py-gutter-sm bg-light-surface-container-low dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-md rounded-sm hover:border-light-outline"
                         >
-                          <span>Fill active</span>
+                          <span>{isHi ? "सक्रिय भरें" : "Fill active"}</span>
                         </button>
                       </div>
                     </form>
@@ -561,10 +574,10 @@ export default function Portal({ user, initialData }) {
                 <section aria-labelledby="do-next-heading" className="flex flex-col gap-gutter-md">
                   <div className="flex items-baseline justify-between gap-gutter-md">
                     <h2 id="do-next-heading" className="font-headline text-headline-lg-mobile md:text-headline-lg text-light-on-surface dark:text-dark-on-surface">
-                      Do next
+                      {isHi ? "आगे क्या करें" : "Do next"}
                     </h2>
                     <span className="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                      Sized by urgency
+                      {isHi ? "तात्कालिकता के अनुसार" : "Sized by urgency"}
                     </span>
                   </div>
 
@@ -574,7 +587,11 @@ export default function Portal({ user, initialData }) {
                         <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
                           <span className="inline-flex items-center gap-1 px-gutter-sm py-0.5 bg-light-outline text-light-surface font-label text-label-sm rounded-sm">
                             <span className="material-symbols-outlined text-label-md" aria-hidden="true">warning</span>
-                            <span>{overdueApp ? "Urgent · Appeal window open" : "First Appeal right"}</span>
+                            <span>
+                              {overdueApp
+                                ? isHi ? "अत्यावश्यक · अपील अवधि खुली" : "Urgent · Appeal window open"
+                                : isHi ? "प्रथम अपील अधिकार" : "First Appeal right"}
+                            </span>
                           </span>
                           {overdueApp && (
                             <span className="font-mono text-mono-md tabular-nums text-on-coral">
@@ -583,11 +600,17 @@ export default function Portal({ user, initialData }) {
                           )}
                         </div>
                         <h3 className="font-headline text-headline-md text-on-coral">
-                          {overdueApp ? "Start a first appeal" : "Know when to escalate"}
+                          {overdueApp
+                            ? isHi ? "प्रथम अपील शुरू करें" : "Start a first appeal"
+                            : isHi ? "जानें कब अपील करनी है" : "Know when to escalate"}
                         </h3>
                         <p className="font-body text-body-md text-on-coral text-pretty">
                           {overdueApp
-                            ? `${overdueApp.subject} is ready for your review. Check the reply history before preparing an appeal.`
+                            ? isHi
+                              ? `${overdueApp.subject} आपकी समीक्षा के लिए तैयार है। अपील तैयार करने से पहले उत्तर इतिहास देखें।`
+                              : `${overdueApp.subject} is ready for your review. Check the reply history before preparing an appeal.`
+                            : isHi
+                            ? "अपील सही अगला कदम है या नहीं, यह तय करने के लिए उत्तर या समय-सीमा की समीक्षा करें।"
                             : "Review a response or deadline to decide whether an appeal is the right next step."}
                         </p>
                       </div>
@@ -598,7 +621,11 @@ export default function Portal({ user, initialData }) {
                           className="inline-flex items-center justify-center gap-gutter-xs min-h-[44px] px-gutter-lg py-gutter-sm bg-light-outline text-light-surface font-label text-label-lg rounded-sm hover:opacity-90"
                         >
                           <span className="material-symbols-outlined" aria-hidden="true">gavel</span>
-                          <span>{overdueApp ? "File first appeal" : "Inspect appeal rules"}</span>
+                          <span>
+                            {overdueApp
+                              ? isHi ? "प्रथम अपील दायर करें" : "File first appeal"
+                              : isHi ? "अपील नियम देखें" : "Inspect appeal rules"}
+                          </span>
                         </button>
                       </footer>
                     </article>
@@ -611,19 +638,28 @@ export default function Portal({ user, initialData }) {
                       <div className="flex flex-col gap-gutter-sm">
                         <span className="inline-flex items-center gap-1 self-start px-gutter-sm py-0.5 bg-light-surface-container-low text-light-on-surface border border-light-outline-variant font-label text-label-sm rounded-sm">
                           <span className="material-symbols-outlined text-label-md" aria-hidden="true">mark_email_read</span>
-                          <span>{repliedApp ? "Reply ready" : "Updates"}</span>
+                          <span>{repliedApp ? (isHi ? "उत्तर तैयार" : "Reply ready") : (isHi ? "अपडेट" : "Updates")}</span>
                         </span>
                         <h3 className="font-headline text-headline-sm text-on-acid-lime">
-                          {repliedApp ? "Read officer reply" : "No new replies yet"}
+                          {repliedApp
+                            ? isHi ? "अधिकारी का उत्तर पढ़ें" : "Read officer reply"
+                            : isHi ? "अभी कोई नया उत्तर नहीं" : "No new replies yet"}
                         </h3>
                         <p className="font-body text-body-md text-on-acid-lime text-pretty">
                           {repliedApp
                             ? `${repliedApp.reference} · ${repliedApp.subject}`
-                            : notifications[0]?.message || "Replies and status changes will appear here as soon as an officer responds."}
+                            : notifications[0]?.message ||
+                              (isHi
+                                ? "अधिकारी के उत्तर देते ही जवाब और स्थिति परिवर्तन यहां दिखाई देंगे।"
+                                : "Replies and status changes will appear here as soon as an officer responds.")}
                         </p>
                       </div>
                       <span className="inline-flex items-center gap-1 font-label text-label-lg text-on-acid-lime min-h-[44px]">
-                        <span>{repliedApp ? "Inspect records" : "View all cases"}</span>
+                        <span>
+                          {repliedApp
+                            ? isHi ? "अभिलेख देखें" : "Inspect records"
+                            : isHi ? "सभी प्रकरण देखें" : "View all cases"}
+                        </span>
                         <span className="material-symbols-outlined" aria-hidden="true">arrow_forward</span>
                       </span>
                     </button>
@@ -635,17 +671,17 @@ export default function Portal({ user, initialData }) {
                       <div className="flex flex-col gap-gutter-xs">
                         <span className="inline-flex items-center gap-1 text-light-on-surface-variant dark:text-dark-on-surface-variant font-label text-label-sm">
                           <span className="material-symbols-outlined text-label-md" aria-hidden="true">edit_document</span>
-                          <span>Draft</span>
+                          <span>{isHi ? "प्रारूप" : "Draft"}</span>
                         </span>
                         <h3 className="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface">
-                          New RTI
+                          {isHi ? "नया आरटीआई" : "New RTI"}
                         </h3>
                         <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                          Guided 3-step filing
+                          {isHi ? "निर्देशित 3-चरणीय आवेदन" : "Guided 3-step filing"}
                         </p>
                       </div>
                       <span className="inline-flex items-center gap-1 font-label text-label-md text-electric-cobalt dark:text-acid-lime min-h-[44px]">
-                        <span>Start</span>
+                        <span>{isHi ? "शुरू करें" : "Start"}</span>
                         <span className="material-symbols-outlined text-label-md" aria-hidden="true">arrow_forward</span>
                       </span>
                     </Link>
@@ -679,10 +715,14 @@ export default function Portal({ user, initialData }) {
                             <div className="flex flex-col gap-gutter-xs">
                               <span className="inline-flex items-center gap-1 self-start px-gutter-sm py-0.5 bg-light-outline text-light-surface font-label text-label-sm rounded-sm">
                                 <span className="material-symbols-outlined shrink-0 text-label-md" aria-hidden="true">warning</span>
-                                <span>{a.deadline?.deemedRefusal ? "Eligible now · Deemed refusal" : "Eligible for First Appeal"}</span>
+                                <span>
+                                  {a.deadline?.deemedRefusal
+                                    ? isHi ? "अभी पात्र · मानी गई अस्वीकृति" : "Eligible now · Deemed refusal"
+                                    : isHi ? "प्रथम अपील के लिए पात्र" : "Eligible for First Appeal"}
+                                </span>
                               </span>
                               <p className="font-mono text-mono-md tabular-nums text-on-coral">
-                                {a.reference} · {a.department || a.recommendedDepartment || "Authority"}
+                                {a.reference} · {a.department || a.recommendedDepartment || (isHi ? "प्राधिकरण" : "Authority")}
                               </p>
                               <h2 className="font-headline text-headline-md text-on-coral">{a.subject}</h2>
                             </div>
@@ -701,7 +741,7 @@ export default function Portal({ user, initialData }) {
                               onClick={() => setSelected(a)}
                               className="inline-flex items-center min-h-[44px] px-gutter-sm font-label text-label-md text-on-coral underline"
                             >
-                              Inspect original request
+                              {isHi ? "मूल अनुरोध देखें" : "Inspect original request"}
                             </button>
                           </div>
                         </article>
@@ -714,7 +754,9 @@ export default function Portal({ user, initialData }) {
                         {appeals.length === 0 ? (
                           <div className="bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant rounded-sm p-gutter-xl">
                             <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                              No First Appeals filed yet. Open any replied or overdue application to file a First Appeal.
+                              {isHi
+                                ? "अभी तक कोई प्रथम अपील दायर नहीं हुई है। प्रथम अपील दायर करने के लिए कोई भी उत्तरित या अवधि-समाप्त आवेदन खोलें।"
+                                : "No First Appeals filed yet. Open any replied or overdue application to file a First Appeal."}
                             </p>
                           </div>
                         ) : (
@@ -736,7 +778,7 @@ export default function Portal({ user, initialData }) {
                                   </div>
                                   {ap.hearingDate && (
                                     <span className="font-mono text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                                      Hearing: {formatDateLocale(ap.hearingDate, lang)}
+                                      {isHi ? "सुनवाई:" : "Hearing:"} {formatDateLocale(ap.hearingDate, lang)}
                                     </span>
                                   )}
                                 </div>
@@ -761,10 +803,10 @@ export default function Portal({ user, initialData }) {
                           {lang === "hi" ? "आप कब अपील कर सकते हैं?" : "When can you appeal?"}
                         </h2>
                         <ul className="flex flex-col gap-gutter-sm font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                          <li>• No reply received after 30 days (deemed refusal).</li>
-                          <li>• Incomplete, misleading, or wrongly denied records.</li>
-                          <li>• Must be filed within 30 days of the reply or deadline.</li>
-                          <li>• Zero application fee for First Appeals.</li>
+                          <li>{isHi ? "• 30 दिनों के बाद कोई उत्तर नहीं मिला (मानी गई अस्वीकृति)।" : "• No reply received after 30 days (deemed refusal)."}</li>
+                          <li>{isHi ? "• अधूरे, भ्रामक या गलत तरीके से अस्वीकृत अभिलेख।" : "• Incomplete, misleading, or wrongly denied records."}</li>
+                          <li>{isHi ? "• उत्तर या समय-सीमा के 30 दिनों के भीतर दायर की जानी चाहिए।" : "• Must be filed within 30 days of the reply or deadline."}</li>
+                          <li>{isHi ? "• प्रथम अपील के लिए कोई आवेदन शुल्क नहीं है।" : "• Zero application fee for First Appeals."}</li>
                         </ul>
                       </div>
                     </aside>
@@ -796,8 +838,8 @@ export default function Portal({ user, initialData }) {
                         type="search"
                         value={docSearch}
                         onChange={(e) => setDocSearch(e.target.value)}
-                        placeholder="Search documents or case ID..."
-                        aria-label="Search documents"
+                        placeholder={isHi ? "दस्तावेज़ या प्रकरण संख्या खोजें..." : "Search documents or case ID..."}
+                        aria-label={isHi ? "दस्तावेज़ खोजें" : "Search documents"}
                         className="min-h-[44px] w-full pl-10 pr-gutter-md py-gutter-sm bg-light-surface-container-low dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface border-2 border-light-outline-variant dark:border-dark-outline-variant rounded-sm font-body text-body-md focus:border-electric-cobalt focus:ring-0 focus:outline-none"
                       />
                     </div>
@@ -807,17 +849,17 @@ export default function Portal({ user, initialData }) {
                     {filteredDocs.length === 0 ? (
                       <p className="p-gutter-lg font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
                         {allDocs.length === 0
-                          ? "No supporting files or officer records uploaded yet."
-                          : "No documents match your search."}
+                          ? isHi ? "अभी तक कोई सहायक फ़ाइल या अधिकारी अभिलेख अपलोड नहीं हुआ है।" : "No supporting files or officer records uploaded yet."
+                          : isHi ? "आपकी खोज से कोई दस्तावेज़ मेल नहीं खाता।" : "No documents match your search."}
                       </p>
                     ) : (
                       <table className="w-full text-left border-collapse min-w-[600px]">
                         <thead>
                           <tr className="border-b-2 border-light-outline dark:border-dark-outline bg-light-surface-container dark:bg-dark-surface-container">
-                            <th className="py-gutter-md px-gutter-lg font-label text-label-sm uppercase tracking-wider text-light-on-surface-variant dark:text-dark-on-surface-variant">Document</th>
-                            <th className="py-gutter-md px-gutter-lg font-label text-label-sm uppercase tracking-wider text-light-on-surface-variant dark:text-dark-on-surface-variant">Case Reference</th>
-                            <th className="py-gutter-md px-gutter-lg font-label text-label-sm uppercase tracking-wider text-light-on-surface-variant dark:text-dark-on-surface-variant">Source</th>
-                            <th className="py-gutter-md px-gutter-lg font-label text-label-sm uppercase tracking-wider text-light-on-surface-variant dark:text-dark-on-surface-variant text-right">Action</th>
+                            <th className="py-gutter-md px-gutter-lg font-label text-label-sm uppercase tracking-wider text-light-on-surface-variant dark:text-dark-on-surface-variant">{isHi ? "दस्तावेज़" : "Document"}</th>
+                            <th className="py-gutter-md px-gutter-lg font-label text-label-sm uppercase tracking-wider text-light-on-surface-variant dark:text-dark-on-surface-variant">{isHi ? "प्रकरण संदर्भ" : "Case Reference"}</th>
+                            <th className="py-gutter-md px-gutter-lg font-label text-label-sm uppercase tracking-wider text-light-on-surface-variant dark:text-dark-on-surface-variant">{isHi ? "स्रोत" : "Source"}</th>
+                            <th className="py-gutter-md px-gutter-lg font-label text-label-sm uppercase tracking-wider text-light-on-surface-variant dark:text-dark-on-surface-variant text-right">{isHi ? "कार्रवाई" : "Action"}</th>
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-light-outline-variant dark:divide-dark-outline-variant">
@@ -837,7 +879,7 @@ export default function Portal({ user, initialData }) {
                                 {a.reference}
                               </td>
                               <td className="py-gutter-md px-gutter-lg font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                                {doc.source === "officer" ? "Officer record" : "Citizen file"}
+                                {doc.source === "officer" ? t("officerRecord") : t("citizenFile")}
                               </td>
                               <td className="py-gutter-md px-gutter-lg text-right">
                                 {(doc._id || doc.gridfsId) && (
@@ -846,7 +888,7 @@ export default function Portal({ user, initialData }) {
                                     className="inline-flex items-center gap-1 min-h-[44px] px-gutter-md bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant rounded-sm font-label text-label-md hover:border-light-outline"
                                   >
                                     <span className="material-symbols-outlined text-label-md" aria-hidden="true">download</span>
-                                    <span>Download</span>
+                                    <span>{t("download")}</span>
                                   </a>
                                 )}
                               </td>
@@ -876,11 +918,11 @@ export default function Portal({ user, initialData }) {
                   })
                 : apps;
               const filterTabs = [
-                { key: "all", label: `All (${counts.all})` },
-                { key: "review", label: `Under review (${counts.review})` },
-                { key: "reply", label: `Reply ready (${counts.reply})` },
-                { key: "overdue", label: `Appeal eligible (${counts.overdue})` },
-                { key: "closed", label: `Closed (${counts.closed})` },
+                { key: "all", label: isHi ? `सभी (${counts.all})` : `All (${counts.all})` },
+                { key: "review", label: isHi ? `समीक्षाधीन (${counts.review})` : `Under review (${counts.review})` },
+                { key: "reply", label: isHi ? `उत्तर तैयार (${counts.reply})` : `Reply ready (${counts.reply})` },
+                { key: "overdue", label: isHi ? `अपील पात्र (${counts.overdue})` : `Appeal eligible (${counts.overdue})` },
+                { key: "closed", label: isHi ? `बंद (${counts.closed})` : `Closed (${counts.closed})` },
               ];
               return (
               /* Compact Request List (journey) or Full Archive Table (list) */
@@ -890,10 +932,10 @@ export default function Portal({ user, initialData }) {
                     <header className="flex flex-wrap items-end justify-between gap-gutter-lg border-b border-light-outline-variant dark:border-dark-outline-variant pb-gutter-lg">
                       <div className="flex flex-col gap-gutter-xs">
                         <span className="font-label text-label-sm uppercase tracking-wider text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                          Citizen archive · {apps.length} total filings
+                          {isHi ? `नागरिक अभिलेख · ${apps.length} कुल आवेदन` : `Citizen archive · ${apps.length} total filings`}
                         </span>
                         <h1 id="requests-list-heading" className="font-display text-display-md-mobile md:text-display-lg text-light-on-surface dark:text-dark-on-surface">
-                          All requests
+                          {isHi ? "सभी अनुरोध" : "All requests"}
                         </h1>
                       </div>
                       <div className="relative flex items-center w-full sm:w-72">
@@ -902,15 +944,15 @@ export default function Portal({ user, initialData }) {
                           type="search"
                           value={reqSearch}
                           onChange={(e) => setReqSearch(e.target.value)}
-                          placeholder="Search reference or subject..."
-                          aria-label="Search requests"
+                          placeholder={isHi ? "संदर्भ या विषय खोजें..." : "Search reference or subject..."}
+                          aria-label={isHi ? "अनुरोध खोजें" : "Search requests"}
                           className="min-h-[44px] w-full pl-10 pr-gutter-md py-gutter-sm bg-light-surface-container-low dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface border-2 border-light-outline-variant dark:border-dark-outline-variant rounded-sm font-body text-body-md focus:border-electric-cobalt focus:ring-0 focus:outline-none"
                         />
                       </div>
                     </header>
 
                     <div className="flex flex-wrap items-center justify-between gap-gutter-md">
-                      <div className="flex flex-wrap items-center gap-gutter-xs" role="group" aria-label="Filter by status">
+                      <div className="flex flex-wrap items-center gap-gutter-xs" role="group" aria-label={isHi ? "स्थिति से फ़िल्टर करें" : "Filter by status"}>
                         {filterTabs.map((tab) => (
                           <button
                             key={tab.key}
@@ -927,7 +969,9 @@ export default function Portal({ user, initialData }) {
                         ))}
                       </div>
                       <p className="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                        Showing {visibleApps.length} {visibleApps.length === 1 ? "request" : "requests"}
+                        {isHi
+                          ? `${visibleApps.length} अनुरोध दिखाए जा रहे हैं`
+                          : `Showing ${visibleApps.length} ${visibleApps.length === 1 ? "request" : "requests"}`}
                       </p>
                     </div>
                   </>
@@ -935,7 +979,7 @@ export default function Portal({ user, initialData }) {
                   <div className="flex flex-wrap items-baseline justify-between gap-gutter-md">
                     <div className="flex items-center gap-gutter-sm">
                       <h2 id="requests-list-heading" className="font-headline text-headline-lg-mobile md:text-headline-lg text-light-on-surface dark:text-dark-on-surface">
-                        All requests
+                        {isHi ? "सभी अनुरोध" : "All requests"}
                       </h2>
                       <span className="px-gutter-sm py-0.5 bg-light-surface-container dark:bg-dark-surface-container font-mono text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant rounded-sm">
                         {apps.length}
@@ -945,7 +989,7 @@ export default function Portal({ user, initialData }) {
                       href="/dashboard/citizen?view=new"
                       className="inline-flex items-center gap-1 min-h-[44px] font-label text-label-lg text-electric-cobalt dark:text-acid-lime hover:underline"
                     >
-                      <span>File another request</span>
+                      <span>{isHi ? "एक और अनुरोध दर्ज करें" : "File another request"}</span>
                       <span className="material-symbols-outlined text-label-lg" aria-hidden="true">add</span>
                     </Link>
                   </div>
@@ -956,16 +1000,16 @@ export default function Portal({ user, initialData }) {
                     <thead>
                       <tr className="border-b-2 border-light-outline dark:border-dark-outline bg-light-surface-container dark:bg-dark-surface-container">
                         <th scope="col" className="px-gutter-md py-gutter-sm font-label text-label-md text-light-on-surface dark:text-dark-on-surface">
-                          Reference
+                          {t("referenceLabel")}
                         </th>
                         <th scope="col" className="px-gutter-md py-gutter-sm font-label text-label-md text-light-on-surface dark:text-dark-on-surface">
-                          Subject &amp; Department
+                          {isHi ? "विषय व विभाग" : "Subject & Department"}
                         </th>
                         <th scope="col" className="px-gutter-md py-gutter-sm font-label text-label-md text-light-on-surface dark:text-dark-on-surface">
-                          Status
+                          {t("statusLabelText")}
                         </th>
                         <th scope="col" className="px-gutter-md py-gutter-sm font-label text-label-md text-light-on-surface dark:text-dark-on-surface text-right">
-                          Deadline
+                          {isHi ? "समय-सीमा" : "Deadline"}
                         </th>
                       </tr>
                     </thead>
@@ -1000,10 +1044,10 @@ export default function Portal({ user, initialData }) {
                             </td>
                             <td className="px-gutter-md py-gutter-md align-middle text-right font-mono text-mono-md tabular-nums text-light-on-surface dark:text-dark-on-surface">
                               {a.deadline?.completed
-                                ? "Closed"
+                                ? t("closed") || (isHi ? "बंद" : "Closed")
                                 : timing.overdueDays > 0
-                                ? `${timing.overdueDays}d overdue`
-                                : `${timing.remainingDays}d left`}
+                                ? isHi ? `${timing.overdueDays} दिन शेष समाप्त` : `${timing.overdueDays}d overdue`
+                                : isHi ? `${timing.remainingDays} दिन शेष` : `${timing.remainingDays}d left`}
                             </td>
                           </tr>
                         );
@@ -1046,8 +1090,10 @@ function NewRequestView({
   runAssist,
   onSubmit,
   notice,
+  lang,
   t,
 }) {
+  const isHi = lang === "hi";
   return (
     <div className="flex flex-col gap-section max-w-5xl">
       <header className="flex flex-col gap-gutter-md border-b border-light-outline-variant dark:border-dark-outline-variant pb-gutter-lg">
@@ -1057,29 +1103,29 @@ function NewRequestView({
             className="inline-flex items-center gap-1 font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface min-h-[44px]"
           >
             <span className="material-symbols-outlined text-label-lg" aria-hidden="true">arrow_back</span>
-            <span>Back to My journey</span>
+            <span>{isHi ? "मेरी यात्रा पर लौटें" : "Back to My journey"}</span>
           </Link>
           <span className="font-mono text-label-sm tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant">
-            Guided Filing
+            {isHi ? "निर्देशित आवेदन" : "Guided Filing"}
           </span>
         </div>
 
         <h1 className="font-display text-display-lg-mobile md:text-display-lg text-light-on-surface dark:text-dark-on-surface text-balance">
-          Draft your RTI request
+          {isHi ? "अपना आरटीआई अनुरोध तैयार करें" : "Draft your RTI request"}
         </h1>
 
-        <ol className="grid grid-cols-3 gap-gutter-sm" aria-label="Filing steps">
+        <ol className="grid grid-cols-3 gap-gutter-sm" aria-label={isHi ? "आवेदन के चरण" : "Filing steps"}>
           <li className="p-gutter-sm bg-acid-lime text-on-acid-lime border border-light-outline-variant rounded-sm flex items-center gap-gutter-xs">
             <span className="material-symbols-outlined shrink-0 text-label-md" aria-hidden="true">check_circle</span>
-            <span className="font-label text-label-sm">1. Authority</span>
+            <span className="font-label text-label-sm">{isHi ? "1. प्राधिकरण" : "1. Authority"}</span>
           </li>
           <li className="p-gutter-sm bg-cobalt-tint text-on-cobalt-tint border-2 border-electric-cobalt rounded-sm flex items-center gap-gutter-xs">
             <span className="material-symbols-outlined shrink-0 text-label-md" aria-hidden="true">edit_note</span>
-            <span className="font-label text-label-sm">2. Records</span>
+            <span className="font-label text-label-sm">{isHi ? "2. अभिलेख" : "2. Records"}</span>
           </li>
           <li className="p-gutter-sm bg-light-surface-container-low dark:bg-dark-surface-container-low text-light-on-surface-variant dark:text-dark-on-surface-variant border border-light-outline-variant dark:border-dark-outline-variant rounded-sm flex items-center gap-gutter-xs">
             <span className="material-symbols-outlined shrink-0 text-label-md" aria-hidden="true">receipt_long</span>
-            <span className="font-label text-label-sm">3. Fee &amp; file</span>
+            <span className="font-label text-label-sm">{isHi ? "3. शुल्क व जमा" : "3. Fee & file"}</span>
           </li>
         </ol>
       </header>
@@ -1097,16 +1143,16 @@ function NewRequestView({
         >
           <div className="flex flex-col gap-gutter-xs">
             <span className="font-label text-label-sm text-electric-cobalt dark:text-dark-primary">
-              Section 6(1) Right to Information Act
+              {isHi ? "धारा 6(1) सूचना का अधिकार अधिनियम" : "Section 6(1) Right to Information Act"}
             </span>
             <h2 className="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">
-              Which specific records do you want to inspect?
+              {isHi ? "आप किन विशिष्ट अभिलेखों का निरीक्षण करना चाहते हैं?" : "Which specific records do you want to inspect?"}
             </h2>
           </div>
 
           <label className="flex flex-col gap-gutter-xs">
             <span className="font-label text-label-md text-light-on-surface dark:text-dark-on-surface">
-              Subject line (short title, min 10 chars)
+              {isHi ? "विषय पंक्ति (संक्षिप्त शीर्षक, न्यूनतम 10 अक्षर)" : "Subject line (short title, min 10 chars)"}
             </span>
             <input
               type="text"
@@ -1116,14 +1162,14 @@ function NewRequestView({
               minLength={10}
               maxLength={180}
               required
-              placeholder="Station Road resurfacing invoices & quality inspection"
+              placeholder={isHi ? "स्टेशन रोड मरम्मत चालान और गुणवत्ता निरीक्षण" : "Station Road resurfacing invoices & quality inspection"}
               className="min-h-[44px] w-full px-gutter-md py-gutter-sm bg-light-surface-container-low dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface border-2 border-light-outline-variant dark:border-dark-outline-variant rounded-sm font-body text-body-md focus:border-electric-cobalt focus:ring-0 focus:outline-none"
             />
           </label>
 
           <label className="flex flex-col gap-gutter-xs">
             <span className="font-label text-label-md text-light-on-surface dark:text-dark-on-surface">
-              Itemised questions (min 30 chars)
+              {isHi ? "बिंदुवार प्रश्न (न्यूनतम 30 अक्षर)" : "Itemised questions (min 30 chars)"}
             </span>
             <textarea
               name="body"
@@ -1133,14 +1179,14 @@ function NewRequestView({
               minLength={30}
               maxLength={12000}
               required
-              placeholder="1. Certified copy of the contractor work order and final bill..."
+              placeholder={isHi ? "1. ठेकेदार के कार्य आदेश और अंतिम बिल की प्रमाणित प्रति..." : "1. Certified copy of the contractor work order and final bill..."}
               className="w-full px-gutter-md py-gutter-sm bg-light-surface-container-low dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface border-2 border-light-outline-variant dark:border-dark-outline-variant rounded-sm font-body text-body-md focus:border-electric-cobalt focus:ring-0 focus:outline-none"
             />
           </label>
 
           <label className="flex flex-col gap-gutter-xs">
             <span className="font-label text-label-md text-light-on-surface dark:text-dark-on-surface">
-              Mobile number (optional, 10 digits)
+              {isHi ? "मोबाइल नंबर (वैकल्पिक, 10 अंक)" : "Mobile number (optional, 10 digits)"}
             </span>
             <input
               type="text"
@@ -1245,7 +1291,7 @@ function NewRequestView({
                 className="rounded-sm border-2 border-light-outline-variant text-electric-cobalt focus:ring-electric-cobalt"
               />
               <span className="font-label text-label-md text-light-on-surface dark:text-dark-on-surface">
-                Request 48-hour urgency (Section 7(1) Life or Liberty)
+                {t("lifeLibertyLabel")}
               </span>
             </label>
             {lifeOrLibertyRequested && (
@@ -1254,7 +1300,7 @@ function NewRequestView({
                 value={lifeOrLibertyReason}
                 onChange={(e) => setLifeOrLibertyReason(e.target.value)}
                 maxLength={500}
-                placeholder="Explain why the record concerns a person's life or personal liberty"
+                placeholder={t("lifeLibertyReasonPlaceholder")}
                 className="w-full px-gutter-md py-gutter-sm bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant rounded-sm font-body text-body-md"
               />
             )}
@@ -1265,10 +1311,10 @@ function NewRequestView({
             <div className="flex flex-wrap items-center justify-between gap-gutter-md">
               <div>
                 <p className="font-label text-label-md text-light-on-surface dark:text-dark-on-surface">
-                  Application fee: ₹10
+                  {isHi ? "आवेदन शुल्क: ₹10" : "Application fee: ₹10"}
                 </p>
                 <p className="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                  Exempt if holding a valid BPL card (Section 7(5))
+                  {isHi ? "वैध BPL कार्ड होने पर शुल्क से छूट (धारा 7(5))" : "Exempt if holding a valid BPL card (Section 7(5))"}
                 </p>
               </div>
               <label className="inline-flex items-center gap-gutter-sm min-h-[44px] cursor-pointer">
@@ -1279,7 +1325,7 @@ function NewRequestView({
                   className="rounded-sm border-2 border-light-outline-variant text-electric-cobalt focus:ring-electric-cobalt"
                 />
                 <span className="font-label text-label-md text-light-on-surface dark:text-dark-on-surface">
-                  Claim BPL exemption
+                  {isHi ? "BPL छूट का दावा करें" : "Claim BPL exemption"}
                 </span>
               </label>
             </div>
@@ -1289,7 +1335,7 @@ function NewRequestView({
                 value={bplCardNumber}
                 onChange={(e) => setBplCardNumber(e.target.value)}
                 maxLength={80}
-                placeholder="BPL Card Number"
+                placeholder={isHi ? "BPL कार्ड संख्या" : "BPL Card Number"}
                 className="min-h-[44px] w-full px-gutter-md py-gutter-sm bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant rounded-sm font-mono text-mono-md"
               />
             )}
@@ -1300,36 +1346,40 @@ function NewRequestView({
               href="/dashboard/citizen"
               className="inline-flex items-center justify-center min-h-[44px] px-gutter-lg py-gutter-sm bg-light-surface-container-low dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface border-2 border-light-outline dark:border-dark-outline font-label text-label-lg rounded-sm hover:bg-light-surface-container"
             >
-              Cancel
+              {isHi ? "रद्द करें" : "Cancel"}
             </Link>
             <button
               type="submit"
               className="inline-flex items-center justify-center gap-gutter-xs min-h-[44px] px-gutter-xl py-gutter-sm bg-electric-cobalt text-on-electric-cobalt font-label text-label-lg rounded-sm hover:opacity-90"
             >
-              <span>Review &amp; file</span>
+              <span>{isHi ? "समीक्षा करें व जमा करें" : "Review & file"}</span>
               <span className="material-symbols-outlined text-label-lg" aria-hidden="true">arrow_forward</span>
             </button>
           </div>
         </form>
 
         {/* Right 4 Cols: Editorial Coaching */}
-        <aside className="lg:col-span-4 flex flex-col gap-gutter-md" aria-label="Writing tips">
+        <aside className="lg:col-span-4 flex flex-col gap-gutter-md" aria-label={isHi ? "लेखन सुझाव" : "Writing tips"}>
           <div className="bg-acid-lime text-on-acid-lime border border-light-outline-variant rounded-sm p-gutter-lg flex flex-col gap-gutter-sm">
             <div className="flex items-center gap-gutter-xs">
               <span className="material-symbols-outlined shrink-0" aria-hidden="true">tips_and_updates</span>
-              <h2 className="font-headline text-headline-sm">Make each request specific</h2>
+              <h2 className="font-headline text-headline-sm">{isHi ? "प्रत्येक अनुरोध को विशिष्ट बनाएं" : "Make each request specific"}</h2>
             </div>
             <p className="font-body text-body-md text-pretty">
-              Focus on records an office can locate: bills, measurement books, dated correspondence, or file notings.
+              {isHi
+                ? "ऐसे अभिलेखों पर ध्यान केंद्रित करें जिन्हें कार्यालय खोज सके: बिल, माप पुस्तिकाएं, दिनांकित पत्राचार या फ़ाइल टिप्पणियां।"
+                : "Focus on records an office can locate: bills, measurement books, dated correspondence, or file notings."}
             </p>
           </div>
 
           <div className="bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant rounded-sm p-gutter-lg flex flex-col gap-gutter-xs">
             <p className="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-              Urgent cases
+              {isHi ? "अत्यावश्यक मामले" : "Urgent cases"}
             </p>
             <p className="font-body text-body-md text-light-on-surface dark:text-dark-on-surface text-pretty">
-              If the record concerns life or personal liberty (e.g. ration denial, custody, urgent medical care), mark Section 7(1) for a 48-hour clock.
+              {isHi
+                ? "यदि अभिलेख जीवन या व्यक्तिगत स्वतंत्रता से संबंधित है (जैसे राशन इनकार, हिरासत, तत्काल चिकित्सा), तो 48-घंटे की अवधि के लिए धारा 7(1) चिह्नित करें।"
+                : "If the record concerns life or personal liberty (e.g. ration denial, custody, urgent medical care), mark Section 7(1) for a 48-hour clock."}
             </p>
           </div>
         </aside>
@@ -1340,6 +1390,7 @@ function NewRequestView({
 
 /* SCR-009: Request Detail */
 function RequestDetailView({ app, appeal, notice, onBack, onAppealCreated, onUpload, lang, t }) {
+  const isHi = lang === "hi";
   const [appealGrounds, setAppealGrounds] = useState("");
   const [appealLateCause, setAppealLateCause] = useState("");
   const [appealError, setAppealError] = useState("");
@@ -1388,7 +1439,7 @@ function RequestDetailView({ app, appeal, notice, onBack, onAppealCreated, onUpl
           className="inline-flex items-center gap-1 self-start font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface min-h-[44px]"
         >
           <span className="material-symbols-outlined text-label-lg" aria-hidden="true">arrow_back</span>
-          <span>Back to My journey</span>
+          <span>{isHi ? "मेरी यात्रा पर लौटें" : "Back to My journey"}</span>
         </button>
 
         <div className="flex flex-wrap items-start justify-between gap-gutter-md">
@@ -1409,7 +1460,7 @@ function RequestDetailView({ app, appeal, notice, onBack, onAppealCreated, onUpl
               {timing.remainingDays}
             </span>
             <p className="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-              days left
+              {isHi ? "दिन शेष" : "days left"}
             </p>
           </div>
         </div>
@@ -1427,7 +1478,7 @@ function RequestDetailView({ app, appeal, notice, onBack, onAppealCreated, onUpl
         <div className="lg:col-span-8 flex flex-col gap-gutter-lg">
           <section className="bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant rounded-sm p-gutter-xl flex flex-col gap-gutter-md">
             <h2 className="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">
-              What you asked for
+              {isHi ? "आपने क्या मांगा है" : "What you asked for"}
             </h2>
             <p className="font-body text-body-md text-light-on-surface dark:text-dark-on-surface whitespace-pre-wrap text-pretty">
               {app.body}
@@ -1449,9 +1500,9 @@ function RequestDetailView({ app, appeal, notice, onBack, onAppealCreated, onUpl
               <p className="font-body text-body-md whitespace-pre-wrap">{app.officialResponse.body}</p>
               {app.pioDecision?.outcome && (
                 <div className="pt-gutter-sm border-t border-light-outline-variant flex flex-col gap-1 font-label text-label-sm">
-                  <p>Outcome: {outcomeLabel(app.pioDecision.outcome, lang)}</p>
+                  <p>{t("decisionOutcome")} {outcomeLabel(app.pioDecision.outcome, lang)}</p>
                   {app.pioDecision.decidingOfficerName && (
-                    <p>Deciding officer: {app.pioDecision.decidingOfficerName}</p>
+                    <p>{t("decidingOfficer")} {app.pioDecision.decidingOfficerName}</p>
                   )}
                 </div>
               )}
@@ -1476,7 +1527,7 @@ function RequestDetailView({ app, appeal, notice, onBack, onAppealCreated, onUpl
             </div>
             {docs.length === 0 ? (
               <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                No documents attached yet.
+                {isHi ? "अभी तक कोई दस्तावेज़ संलग्न नहीं किया गया है।" : "No documents attached yet."}
               </p>
             ) : (
               <ul className="divide-y divide-light-outline-variant dark:divide-dark-outline-variant">
@@ -1509,7 +1560,7 @@ function RequestDetailView({ app, appeal, notice, onBack, onAppealCreated, onUpl
 
           <section className="bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant rounded-sm p-gutter-xl flex flex-col gap-gutter-md">
             <h2 className="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">
-              Case log
+              {isHi ? "प्रकरण लॉग" : "Case log"}
             </h2>
             <ul className="flex flex-col gap-gutter-md divide-y divide-light-outline-variant dark:divide-dark-outline-variant">
               {(app.timeline || []).map((tItem, i) => (
@@ -1582,29 +1633,31 @@ function RequestDetailView({ app, appeal, notice, onBack, onAppealCreated, onUpl
         <aside className="lg:col-span-4 flex flex-col gap-gutter-lg" aria-label="Case actions">
           <div className="bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant rounded-sm p-gutter-lg flex flex-col gap-gutter-md">
             <h2 className="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface">
-              Authority details
+              {isHi ? "प्राधिकरण विवरण" : "Authority details"}
             </h2>
             <dl className="flex flex-col gap-gutter-sm">
               <div>
                 <dt className="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                  Public Authority / Department
+                  {isHi ? "सार्वजनिक प्राधिकरण / विभाग" : "Public Authority / Department"}
                 </dt>
                 <dd className="font-body text-body-md text-light-on-surface dark:text-dark-on-surface">
-                  {app.department || app.recommendedDepartment || "Pending assignment"}
+                  {app.department || app.recommendedDepartment || (isHi ? "आवंटन लंबित" : "Pending assignment")}
                 </dd>
               </div>
               <div>
                 <dt className="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                  Statutory Window
+                  {isHi ? "वैधानिक अवधि" : "Statutory Window"}
                 </dt>
                 <dd className="font-body text-body-md text-light-on-surface dark:text-dark-on-surface">
-                  {dl?.dueAt ? `Due ${formatDateLocale(dl.dueAt, lang)}` : "30-day statutory clock"}
+                  {dl?.dueAt
+                    ? `${t("duePrefix")} ${formatDateLocale(dl.dueAt, lang)}`
+                    : isHi ? "30-दिवसीय वैधानिक अवधि" : "30-day statutory clock"}
                 </dd>
               </div>
               {app.lifeOrLiberty?.requested && (
                 <div>
                   <dt className="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                    Life or Liberty (48h)
+                    {isHi ? "जीवन या स्वतंत्रता (48 घंटे)" : "Life or Liberty (48h)"}
                   </dt>
                   <dd className="font-body text-body-md text-light-on-surface dark:text-dark-on-surface">
                     {decisionStatusLabel(app.lifeOrLiberty.decision, lang)}
@@ -1618,17 +1671,25 @@ function RequestDetailView({ app, appeal, notice, onBack, onAppealCreated, onUpl
               className="inline-flex items-center justify-center gap-gutter-xs min-h-[44px] w-full px-gutter-md py-gutter-sm bg-light-surface-container-low dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface border-2 border-light-outline dark:border-dark-outline font-label text-label-lg rounded-sm hover:bg-light-surface-container"
             >
               <span className="material-symbols-outlined text-label-lg" aria-hidden="true">share</span>
-              <span>{copied ? "Copied tracking link" : "Copy public tracking link"}</span>
+              <span>
+                {copied
+                  ? isHi ? "ट्रैकिंग लिंक कॉपी हो गया" : "Copied tracking link"
+                  : isHi ? "सार्वजनिक ट्रैकिंग लिंक कॉपी करें" : "Copy public tracking link"}
+              </span>
             </button>
           </div>
 
           <div className="bg-coral border border-light-outline-variant rounded-sm p-gutter-lg flex flex-col gap-gutter-sm">
             <div className="flex items-center gap-gutter-xs">
               <span className="material-symbols-outlined shrink-0 text-on-coral" aria-hidden="true">gavel</span>
-              <h2 className="font-headline text-headline-sm text-on-coral">First Appeal window</h2>
+              <h2 className="font-headline text-headline-sm text-on-coral">
+                {isHi ? "प्रथम अपील अवधि" : "First Appeal window"}
+              </h2>
             </div>
             <p className="font-body text-body-md text-on-coral text-pretty">
-              Opens on Day 31 if no complete reply is uploaded, or within 30 days of receiving a reply. Zero fee.
+              {isHi
+                ? "पूर्ण उत्तर अपलोड न होने पर दिन 31 से, या उत्तर मिलने के 30 दिनों के भीतर खुलती है। शुल्क शून्य।"
+                : "Opens on Day 31 if no complete reply is uploaded, or within 30 days of receiving a reply. Zero fee."}
             </p>
           </div>
         </aside>
@@ -1651,6 +1712,7 @@ function OfficerDeskView({
   lang,
   t,
 }) {
+  const isHi = lang === "hi";
   const [railOpen, setRailOpen] = useState(false);
   const [draft, setDraft] = useState("");
   const [decOutcome, setDecOutcome] = useState("full_disclosure");
@@ -1716,29 +1778,29 @@ function OfficerDeskView({
           <div className="flex flex-col gap-gutter-xs">
             <span className={`font-label text-label-sm uppercase tracking-wider ${scope === "urgent" ? "text-on-coral" : "text-light-on-surface-variant dark:text-dark-on-surface-variant"}`}>
               {scope === "urgent"
-                ? "Priority statutory deadlines"
+                ? isHi ? "प्राथमिकता वैधानिक समय-सीमाएं" : "Priority statutory deadlines"
                 : scope === "paused"
-                  ? "Statutory clock tolled · Section 7(3) & Section 11"
+                  ? isHi ? "वैधानिक घड़ी विराम पर · धारा 7(3) व धारा 11" : "Statutory clock tolled · Section 7(3) & Section 11"
                   : scope === "transferred"
-                    ? "Section 6(3) inter-authority transfers"
+                    ? isHi ? "धारा 6(3) अंतर-प्राधिकरण स्थानांतरण" : "Section 6(3) inter-authority transfers"
                     : scope === "closed"
-                      ? "Completed & archived cases"
-                      : "PIO Workbench"}
+                      ? isHi ? "पूर्ण व अभिलेखित प्रकरण" : "Completed & archived cases"
+                      : isHi ? "PIO कार्यक्षेत्र" : "PIO Workbench"}
             </span>
             <div className="flex flex-wrap items-center gap-gutter-sm">
               <h1 className="font-display text-display-md-mobile md:text-display-md text-light-on-surface dark:text-dark-on-surface">
                 {scope === "urgent"
-                  ? "Urgent queue"
+                  ? isHi ? "अत्यावश्यक कतार" : "Urgent queue"
                   : scope === "paused"
-                    ? "Paused cases"
+                    ? isHi ? "विराम पर प्रकरण" : "Paused cases"
                     : scope === "transferred"
-                      ? "Transferred cases"
+                      ? isHi ? "स्थानांतरित प्रकरण" : "Transferred cases"
                       : scope === "closed"
-                        ? "Closed cases"
-                        : "My queue"}
+                        ? isHi ? "बंद प्रकरण" : "Closed cases"
+                        : isHi ? "मेरी कतार" : "My queue"}
               </h1>
               <span className={`inline-flex items-center gap-1 px-gutter-sm py-0.5 font-label text-label-sm rounded-sm ${scope === "urgent" ? "bg-coral text-on-coral" : "bg-light-surface-container dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface"}`}>
-                {filteredApps.length} {filteredApps.length === 1 ? "case" : "cases"}
+                {filteredApps.length} {isHi ? "प्रकरण" : filteredApps.length === 1 ? "case" : "cases"}
               </span>
             </div>
           </div>
@@ -1750,7 +1812,11 @@ function OfficerDeskView({
             className="inline-flex items-center gap-gutter-xs min-h-[44px] px-gutter-md py-gutter-xs bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant rounded-sm font-label text-label-md hover:border-light-outline"
           >
             <span className="material-symbols-outlined text-label-lg" aria-hidden="true">tune</span>
-            <span>{railOpen ? "Hide procedural tools" : "Procedural tools (7)"}</span>
+            <span>
+              {railOpen
+                ? isHi ? "प्रक्रिया उपकरण छिपाएं" : "Hide procedural tools"
+                : isHi ? "प्रक्रिया उपकरण (7)" : "Procedural tools (7)"}
+            </span>
           </button>
         </div>
 
@@ -1762,7 +1828,7 @@ function OfficerDeskView({
 
         {!active ? (
           <div className="bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant rounded-sm p-gutter-xl">
-            <p className="font-body text-body-md text-light-on-surface-variant">No cases in this queue.</p>
+            <p className="font-body text-body-md text-light-on-surface-variant">{isHi ? "इस कतार में कोई प्रकरण नहीं है।" : "No cases in this queue."}</p>
           </div>
         ) : (
           <>
@@ -1786,9 +1852,9 @@ function OfficerDeskView({
               >
                 <div className="px-gutter-md py-gutter-md border-b border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-between gap-gutter-sm">
                   <div>
-                    <h2 className="font-headline text-headline-sm">Case queue</h2>
+                    <h2 className="font-headline text-headline-sm">{isHi ? "प्रकरण कतार" : "Case queue"}</h2>
                     <p className="font-label text-label-sm text-light-on-surface-variant">
-                      Grouped by deadline
+                      {isHi ? "समय-सीमा के अनुसार क्रमबद्ध" : "Grouped by deadline"}
                     </p>
                   </div>
                   <span className="font-mono text-label-sm tabular-nums px-2 py-0.5 bg-light-surface-container dark:bg-dark-surface-container rounded-sm">
@@ -1817,10 +1883,10 @@ function OfficerDeskView({
                           </span>
                           <span className="font-mono text-label-sm tabular-nums text-light-on-surface-variant">
                             {item.deadline?.completed
-                              ? "Closed"
+                              ? t("closed")
                               : timing.overdueDays > 0
-                              ? `${timing.overdueDays}d overdue`
-                              : `${timing.remainingDays}d left`}
+                              ? isHi ? `${timing.overdueDays} दिन अवधि समाप्त` : `${timing.overdueDays}d overdue`
+                              : isHi ? `${timing.remainingDays} दिन शेष` : `${timing.remainingDays}d left`}
                           </span>
                         </div>
                         <p className="font-label text-label-md text-light-on-surface dark:text-dark-on-surface line-clamp-2">
@@ -1837,10 +1903,10 @@ function OfficerDeskView({
                 <section className="bg-light-surface-container-low dark:bg-dark-surface-container-low border-2 border-light-outline dark:border-dark-outline rounded-sm p-gutter-lg flex flex-col gap-gutter-lg">
                   <div className="flex flex-wrap items-baseline justify-between gap-gutter-sm">
                     <p className="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                      Filed {formatDateLocale(active.createdAt, lang)} · {active.bpl?.claimed ? "BPL claimed" : "Fee: ₹10"}
+                      {isHi ? "दायर:" : "Filed"} {formatDateLocale(active.createdAt, lang)} · {active.bpl?.claimed ? (isHi ? "BPL दावा" : "BPL claimed") : (isHi ? "शुल्क: ₹10" : "Fee: ₹10")}
                     </p>
                     <span className="font-label text-label-sm text-light-on-surface-variant">
-                      Section 6(1) RTI Act
+                      {isHi ? "धारा 6(1) आरटीआई अधिनियम" : "Section 6(1) RTI Act"}
                     </span>
                   </div>
                   <p className="font-body text-body-md text-light-on-surface dark:text-dark-on-surface whitespace-pre-wrap">
@@ -1852,7 +1918,7 @@ function OfficerDeskView({
                 {/* Draft Editor */}
                 <section className="bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant rounded-sm p-gutter-lg flex flex-col gap-gutter-lg">
                   <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
-                    <h2 className="font-headline text-headline-sm">Official response draft</h2>
+                    <h2 className="font-headline text-headline-sm">{isHi ? "आधिकारिक उत्तर प्रारूप" : "Official response draft"}</h2>
                     {!active.officialResponse?.body && (
                       <button
                         type="button"
@@ -1867,12 +1933,12 @@ function OfficerDeskView({
 
                   {!active.officialResponse?.body && (
                     <fieldset className="flex flex-col gap-gutter-xs">
-                      <legend className="font-label text-label-md mb-gutter-xs">Decision outcome</legend>
+                      <legend className="font-label text-label-md mb-gutter-xs">{isHi ? "निर्णय परिणाम" : "Decision outcome"}</legend>
                       <div className="grid grid-cols-1 sm:grid-cols-3 gap-gutter-sm">
                         {[
-                          ["full_disclosure", "Full disclosure"],
-                          ["partial_disclosure", "Partial (Section 10)"],
-                          ["refusal", "Refusal (Secs 8/9)"],
+                          ["full_disclosure", isHi ? "पूर्ण प्रकटीकरण" : "Full disclosure"],
+                          ["partial_disclosure", isHi ? "आंशिक (धारा 10)" : "Partial (Section 10)"],
+                          ["refusal", isHi ? "अस्वीकृति (धारा 8/9)" : "Refusal (Secs 8/9)"],
                         ].map(([val, lbl]) => (
                           <label
                             key={val}
@@ -1898,12 +1964,12 @@ function OfficerDeskView({
                   )}
 
                   <label className="flex flex-col gap-gutter-xs">
-                    <span className="font-label text-label-md">Response text</span>
+                    <span className="font-label text-label-md">{isHi ? "उत्तर पाठ" : "Response text"}</span>
                     <textarea
                       rows={6}
                       value={draft}
                       onChange={(e) => setDraft(e.target.value)}
-                      placeholder="Write official PIO response (min 30 chars)"
+                      placeholder={isHi ? "आधिकारिक PIO उत्तर लिखें (न्यूनतम 30 अक्षर)" : "Write official PIO response (min 30 chars)"}
                       className="w-full p-gutter-md bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant rounded-sm font-body text-body-md focus:border-electric-cobalt focus:ring-0 focus:outline-none"
                     />
                   </label>
@@ -1911,7 +1977,7 @@ function OfficerDeskView({
                   {!active.officialResponse?.body && (
                     <div className="bg-coral border border-light-outline-variant rounded-sm p-gutter-md flex flex-col gap-gutter-md">
                       <h3 className="font-headline text-headline-sm text-on-coral">
-                        Statutory decision record
+                        {isHi ? "वैधानिक निर्णय रिकॉर्ड" : "Statutory decision record"}
                       </h3>
                       {decOutcome !== "full_disclosure" && (
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-xs">
@@ -1935,14 +2001,14 @@ function OfficerDeskView({
                           type="text"
                           value={decFacts}
                           onChange={(e) => setDecFacts(e.target.value)}
-                          placeholder="Supporting facts (min 10 chars)"
+                          placeholder={isHi ? "सहायक तथ्य (न्यूनतम 10 अक्षर)" : "Supporting facts (min 10 chars)"}
                           className="min-h-[44px] w-full px-gutter-sm bg-light-surface-container-low text-light-on-surface border border-light-outline-variant rounded-sm font-body text-body-md"
                         />
                         <input
                           type="text"
                           value={decReasons}
                           onChange={(e) => setDecReasons(e.target.value)}
-                          placeholder="Decision reasons (min 15 chars)"
+                          placeholder={isHi ? "निर्णय के कारण (न्यूनतम 15 अक्षर)" : "Decision reasons (min 15 chars)"}
                           className="min-h-[44px] w-full px-gutter-sm bg-light-surface-container-low text-light-on-surface border border-light-outline-variant rounded-sm font-body text-body-md"
                         />
                         {decOutcome !== "full_disclosure" && (
@@ -1951,14 +2017,14 @@ function OfficerDeskView({
                               type="text"
                               value={decPublicInterest}
                               onChange={(e) => setDecPublicInterest(e.target.value)}
-                              placeholder="Public-interest analysis (Section 8(2))"
+                              placeholder={isHi ? "जनहित विश्लेषण (धारा 8(2))" : "Public-interest analysis (Section 8(2))"}
                               className="min-h-[44px] w-full px-gutter-sm bg-light-surface-container-low text-light-on-surface border border-light-outline-variant rounded-sm font-body text-body-md"
                             />
                             <input
                               type="text"
                               value={decSeverability}
                               onChange={(e) => setDecSeverability(e.target.value)}
-                              placeholder="Severability note (Section 10)"
+                              placeholder={isHi ? "पृथक्करणीयता नोट (धारा 10)" : "Severability note (Section 10)"}
                               className="min-h-[44px] w-full px-gutter-sm bg-light-surface-container-low text-light-on-surface border border-light-outline-variant rounded-sm font-body text-body-md"
                             />
                           </>
@@ -2018,7 +2084,7 @@ function OfficerDeskView({
                         <span>{t("closeCase")}</span>
                       </button>
                     ) : (
-                      <span className="font-label text-label-md text-on-acid-lime">Case closed</span>
+                      <span className="font-label text-label-md text-on-acid-lime">{isHi ? "प्रकरण बंद" : "Case closed"}</span>
                     )}
                   </div>
                 </section>
@@ -2035,11 +2101,11 @@ function OfficerDeskView({
           className="w-full lg:w-[300px] shrink-0 bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant rounded-sm p-gutter-lg flex flex-col gap-gutter-md"
         >
           <div className="flex items-center justify-between pb-gutter-sm border-b border-light-outline-variant">
-            <h2 className="font-headline text-headline-sm">Procedural rail</h2>
+            <h2 className="font-headline text-headline-sm">{isHi ? "प्रक्रिया पैनल" : "Procedural rail"}</h2>
             <button
               type="button"
               onClick={() => setRailOpen(false)}
-              aria-label="Close procedural rail"
+              aria-label={isHi ? "प्रक्रिया पैनल बंद करें" : "Close procedural rail"}
               className="inline-flex items-center justify-center w-11 h-11 rounded-sm"
             >
               <span className="material-symbols-outlined" aria-hidden="true">close</span>
@@ -2053,7 +2119,7 @@ function OfficerDeskView({
                 onClick={() => onAction(active._id, "patch", { status: "under_review" })}
                 className="min-h-[44px] px-gutter-sm bg-electric-cobalt text-on-electric-cobalt rounded-sm font-label text-label-md"
               >
-                Start review
+                {isHi ? "समीक्षा शुरू करें" : "Start review"}
               </button>
             )}
 
@@ -2099,12 +2165,12 @@ function OfficerDeskView({
 
             {active.lifeOrLiberty?.requested && active.lifeOrLiberty.decision === "pending" && (
               <div className="p-gutter-sm border border-light-outline-variant rounded-sm flex flex-col gap-2">
-                <p className="font-label text-label-sm">Life-or-Liberty (48h)</p>
+                <p className="font-label text-label-sm">{isHi ? "जीवन या स्वतंत्रता (48 घंटे)" : "Life-or-Liberty (48h)"}</p>
                 <input
                   type="text"
                   value={lolReason}
                   onChange={(e) => setLolReason(e.target.value)}
-                  placeholder="Decision reason"
+                  placeholder={isHi ? "निर्णय का कारण" : "Decision reason"}
                   className="min-h-[40px] px-2 border border-light-outline-variant rounded-sm text-xs"
                 />
                 <div className="flex gap-2">
@@ -2115,7 +2181,7 @@ function OfficerDeskView({
                     }
                     className="flex-1 min-h-[40px] bg-electric-cobalt text-on-electric-cobalt rounded-sm text-xs"
                   >
-                    Approve 48h
+                    {isHi ? "48 घंटे स्वीकृत करें" : "Approve 48h"}
                   </button>
                   <button
                     type="button"
@@ -2124,7 +2190,7 @@ function OfficerDeskView({
                     }
                     className="flex-1 min-h-[40px] border border-light-outline-variant rounded-sm text-xs"
                   >
-                    Reject
+                    {isHi ? "अस्वीकार करें" : "Reject"}
                   </button>
                 </div>
               </div>
@@ -2137,14 +2203,14 @@ function OfficerDeskView({
                   <input
                     type="number"
                     min="1"
-                    placeholder="Rs."
+                    placeholder={isHi ? "₹ राशि" : "Rs."}
                     value={feeAmount}
                     onChange={(e) => setFeeAmount(e.target.value)}
                     className="min-h-[40px] px-2 border border-light-outline-variant rounded-sm text-xs"
                   />
                   <input
                     type="text"
-                    placeholder="Fee notice note"
+                    placeholder={isHi ? "शुल्क नोटिस टिप्पणी" : "Fee notice note"}
                     value={feeNote}
                     onChange={(e) => setFeeNote(e.target.value)}
                     className="min-h-[40px] px-2 border border-light-outline-variant rounded-sm text-xs"
@@ -2176,14 +2242,14 @@ function OfficerDeskView({
                     type="text"
                     value={tpName}
                     onChange={(e) => setTpName(e.target.value)}
-                    placeholder="Third-party name"
+                    placeholder={isHi ? "तृतीय-पक्ष का नाम" : "Third-party name"}
                     className="min-h-[40px] px-2 border border-light-outline-variant rounded-sm text-xs"
                   />
                   <input
                     type="text"
                     value={tpReason}
                     onChange={(e) => setTpReason(e.target.value)}
-                    placeholder="Reason for Section 11 notice"
+                    placeholder={isHi ? "धारा 11 नोटिस का कारण" : "Reason for Section 11 notice"}
                     className="min-h-[40px] px-2 border border-light-outline-variant rounded-sm text-xs"
                   />
                   <button
@@ -2202,12 +2268,12 @@ function OfficerDeskView({
                     type="text"
                     value={tpRep}
                     onChange={(e) => setTpRep(e.target.value)}
-                    placeholder="Representation"
+                    placeholder={isHi ? "प्रतिनिधित्व / उत्तर" : "Representation"}
                     className="min-h-[40px] px-2 border border-light-outline-variant rounded-sm text-xs"
                   />
                   <label className="flex items-center gap-2 text-xs">
                     <input type="checkbox" checked={tpConsent} onChange={(e) => setTpConsent(e.target.checked)} />
-                    Consented
+                    {isHi ? "सहमति दी" : "Consented"}
                   </label>
                   <button
                     type="button"
@@ -2222,7 +2288,11 @@ function OfficerDeskView({
                   </button>
                 </>
               ) : (
-                <p className="text-xs">{active.thirdParty.consentGiven ? "Consented" : "Objected"}</p>
+                <p className="text-xs">
+                  {active.thirdParty.consentGiven
+                    ? isHi ? "सहमति दी" : "Consented"
+                    : isHi ? "आपत्ति की" : "Objected"}
+                </p>
               )}
             </div>
 
@@ -2236,7 +2306,7 @@ function OfficerDeskView({
                 }}
                 className="min-h-[40px] px-2 border border-light-outline-variant rounded-sm text-xs"
               >
-                <option value="">Target authority</option>
+                <option value="">{isHi ? "लक्षित प्राधिकरण" : "Target authority"}</option>
                 {(authorities || []).map((a) => (
                   <option key={a._id} value={a._id}>{a.name}</option>
                 ))}
@@ -2247,14 +2317,14 @@ function OfficerDeskView({
                 disabled={!transferAuthId}
                 className="min-h-[40px] px-2 border border-light-outline-variant rounded-sm text-xs"
               >
-                <option value="">Department (optional)</option>
+                <option value="">{isHi ? "विभाग (वैकल्पिक)" : "Department (optional)"}</option>
                 {filteredDepts.map((d) => (
                   <option key={d._id} value={d._id}>{d.name}</option>
                 ))}
               </select>
               <input
                 type="text"
-                placeholder="Transfer reason"
+                placeholder={isHi ? "स्थानांतरण का कारण" : "Transfer reason"}
                 value={transferReason}
                 onChange={(e) => setTransferReason(e.target.value)}
                 className="min-h-[40px] px-2 border border-light-outline-variant rounded-sm text-xs"

@@ -738,6 +738,7 @@
 @media (prefers-reduced-motion: reduce) {
   .animate-accordion-down,
   .animate-accordion-up { animation-duration: 0.01ms !important; }
+  .motion-progress-bar { transform: scaleX(var(--motion-progress)) !important; }
 }
 
 @media (prefers-reduced-motion: reduce) {

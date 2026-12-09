@@ -1,5 +1,9 @@
 "use client";
 
+import { m, useReducedMotion } from "motion/react";
+import { motionTokens } from "@/lib/motion-tokens";
+import { useLang } from "@/components/language-switcher";
+
 export function computeCaseTiming(app) {
   const created = app?.createdAt ? new Date(app.createdAt) : new Date();
   const due = app?.deadline?.dueAt ? new Date(app.deadline.dueAt) : new Date(created.getTime() + 30 * 86400000);
@@ -16,15 +20,19 @@ export function computeCaseTiming(app) {
 }
 
 export function CaseLine({ app, compact = false }) {
+  const { lang } = useLang();
+  const isHi = lang === "hi";
+  const reduced = useReducedMotion();
   const { totalDays, elapsedDays, pct } = computeCaseTiming(app);
   const isCompleted = Boolean(app?.deadline?.completed || app?.officialResponse?.body);
   const isOverdue = Boolean(app?.deadline?.deemedRefusal);
 
+  const dayWord = isHi ? "दिन" : "Day";
   const milestones = [
-    { day: "Day 0", label: "Filed" },
-    { day: `Day ${Math.min(5, totalDays)}`, label: "Assigned" },
-    { day: `Day ${elapsedDays}`, label: isCompleted ? "Replied" : "Today", current: !isCompleted },
-    { day: `Day ${totalDays}`, label: isOverdue ? "Overdue" : "Due", done: isCompleted },
+    { day: isHi ? "दिन 0" : "Day 0", label: isHi ? "दर्ज" : "Filed" },
+    { day: `${dayWord} ${Math.min(5, totalDays)}`, label: isHi ? "आवंटित" : "Assigned" },
+    { day: `${dayWord} ${elapsedDays}`, label: isCompleted ? (isHi ? "उत्तरित" : "Replied") : (isHi ? "आज" : "Today"), current: !isCompleted },
+    { day: `${dayWord} ${totalDays}`, label: isOverdue ? (isHi ? "अवधि समाप्त" : "Overdue") : (isHi ? "अंतिम तिथि" : "Due"), done: isCompleted },
   ];
 
   return (
@@ -32,11 +40,16 @@ export function CaseLine({ app, compact = false }) {
       <div className="relative pt-gutter-xs pb-gutter-xs">
         <div className="relative flex items-center justify-between">
           <div className="absolute left-0 right-0 top-1/2 -translate-y-1/2 h-1 bg-light-outline-variant dark:bg-dark-outline-variant" aria-hidden="true" />
-          <div
-            className={`absolute left-0 top-1/2 -translate-y-1/2 h-1 ${isOverdue ? "bg-on-coral" : "bg-electric-cobalt"}`}
-            style={{ width: `${pct}%` }}
-            aria-hidden="true"
-          />
+          <div className="absolute left-0 right-0 top-1/2 -translate-y-1/2 h-1" aria-hidden="true">
+            <m.div
+              className={`motion-progress-bar h-full origin-left ${isOverdue ? "bg-on-coral" : "bg-electric-cobalt"}`}
+              style={{ "--motion-progress": pct / 100 }}
+              initial={reduced ? false : { scaleX: 0 }}
+              animate={{ scaleX: pct / 100 }}
+              transition={motionTokens.deliberate}
+              data-case-progress
+            />
+          </div>
           {milestones.map((m, idx) => {
             const active = idx < 2 || m.current || m.done || isCompleted;
             if (m.current) {

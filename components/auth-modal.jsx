@@ -7,6 +7,7 @@ import { ArrowUpRight, LayoutDashboard, LogOut } from "lucide-react";
 import { m, useReducedMotion } from "motion/react";
 import { motionTokens } from "@/lib/motion-tokens";
 import { NavText, useLang } from "@/components/language-switcher";
+import { translateApiMessage } from "@/lib/i18n";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 
 const AuthModalContext = createContext(null);
@@ -160,7 +161,7 @@ function AuthFormCard({ mode, onSwitchMode, onSubmit, error, loading, lang, setL
             <button
               type="button"
               onClick={() => setShowPw((v) => !v)}
-              aria-label={showPw ? "Hide password" : "Show password"}
+              aria-label={showPw ? (isHi ? "पासवर्ड छिपाएं" : "Hide password") : (isHi ? "पासवर्ड दिखाएं" : "Show password")}
               className="absolute right-1 inline-flex items-center justify-center w-10 h-10 text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electric-cobalt"
             >
               <span className="material-symbols-outlined text-label-lg" aria-hidden="true">
@@ -274,7 +275,11 @@ export function AuthModalProvider({ children }) {
       });
       const data = await response.json();
       if (!response.ok) {
-        setError(data.error || (targetMode === "login" ? "Unable to sign in" : "Unable to create account"));
+        const fallbackErr =
+          targetMode === "login"
+            ? lang === "hi" ? "साइन इन नहीं हो सका" : "Unable to sign in"
+            : lang === "hi" ? "खाता नहीं बन सका" : "Unable to create account";
+        setError(data.error ? translateApiMessage(data.error, lang) : fallbackErr);
         return;
       }
       setMode(null);
@@ -286,7 +291,7 @@ export function AuthModalProvider({ children }) {
       router.replace(destination);
       router.refresh();
     } catch {
-      setError("Something went wrong. Please try again.");
+      setError(lang === "hi" ? "कुछ गलत हुआ। कृपया फिर से प्रयास करें।" : "Something went wrong. Please try again.");
     } finally {
       setLoading(false);
     }
@@ -315,7 +320,9 @@ export function AuthModalProvider({ children }) {
       <Dialog open={Boolean(mode)} onOpenChange={(isOpen) => { if (!isOpen) setMode(null); }}>
         <DialogContent className="w-[calc(100%-2rem)] max-w-md max-h-[92vh] overflow-y-auto p-6 sm:p-8 bg-light-surface-container-low dark:bg-dark-surface-container-low border-2 border-light-outline dark:border-dark-outline rounded-sm shadow-2xl gap-0">
           <DialogTitle className="sr-only">
-            {mode === "login" ? "Sign in to RTI One" : "Create your account"}
+            {mode === "login"
+              ? lang === "hi" ? "RTI One में साइन इन करें" : "Sign in to RTI One"
+              : lang === "hi" ? "अपना खाता बनाएँ" : "Create your account"}
           </DialogTitle>
           {mode && (
             <AuthFormCard
@@ -419,7 +426,7 @@ export function AuthStandalonePage({ mode }) {
             href={isLogin ? "/track" : "/#faq"}
             className="font-label text-label-md text-light-on-surface dark:text-dark-on-surface hover:underline min-h-[44px] inline-flex items-center"
           >
-            {isLogin ? (lang === "hi" ? "बिना साइन इन के ट्रैक करें" : "Track without signing in") : "FAQ"}
+            {isLogin ? (lang === "hi" ? "बिना साइन इन के ट्रैक करें" : "Track without signing in") : (lang === "hi" ? "सामान्य प्रश्न" : "FAQ")}
           </Link>
         </div>
       </footer>

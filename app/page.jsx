@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { m, useReducedMotion } from "motion/react";
 import { motionTokens } from "@/lib/motion-tokens";
 import { LogOut } from "lucide-react";
@@ -11,6 +12,7 @@ import { AuthModalTrigger, useAuthSession, roleDashboardPath } from "@/component
 export default function LandingPage() {
   const reduced = useReducedMotion();
   const { lang, setLang } = useLang();
+  const isHi = lang === "hi";
   const { user, signOut } = useAuthSession();
   const [isDark, setIsDark] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -160,15 +162,24 @@ export default function LandingPage() {
 
       {/* Dark Editorial Hero Band */}
       <div className="relative overflow-hidden bg-dark-surface text-dark-on-surface pb-36 md:pb-44">
-        <img
-          src="/images/stitch/landing-1.jpg"
+        <Image
+          src="/images/hero-highway.jpg"
           alt=""
           aria-hidden="true"
-          className="absolute inset-0 w-full h-full object-cover object-center opacity-30 pointer-events-none"
+          fill
+          priority
+          sizes="100vw"
+          quality={85}
+          draggable={false}
+          className="object-cover object-[center_45%] scale-[1.03] blur-[0.5px] opacity-40 dark:opacity-25 brightness-95 dark:brightness-75 contrast-105 saturate-90 dark:saturate-75 transition-[opacity,filter] duration-300 pointer-events-none select-none"
         />
         <div
           aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-b from-dark-surface/70 via-dark-surface/80 to-dark-surface pointer-events-none"
+          className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(20,20,23,0.35)_0%,rgba(20,20,23,0.72)_100%)] dark:bg-[radial-gradient(ellipse_at_center,rgba(12,12,15,0.62)_0%,rgba(12,12,15,0.92)_100%)] transition-colors duration-300 pointer-events-none"
+        />
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 bg-gradient-to-b from-dark-surface/65 via-dark-surface/60 to-dark-surface dark:from-dark-surface/85 dark:via-dark-surface/85 dark:to-dark-surface transition-colors duration-300 pointer-events-none"
         />
 
         {/* Top Site Header */}
@@ -202,19 +213,19 @@ export default function LandingPage() {
               href="#how-it-works"
               className="font-label text-label-md text-dark-on-surface-variant hover:text-dark-on-surface min-h-[44px] inline-flex items-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dark-primary rounded-sm"
             >
-              How it works
+              {isHi ? "यह कैसे काम करता है" : "How it works"}
             </a>
             <a
               href="#faq"
               className="font-label text-label-md text-dark-on-surface-variant hover:text-dark-on-surface min-h-[44px] inline-flex items-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dark-primary rounded-sm"
             >
-              FAQ
+              {isHi ? "सामान्य प्रश्न" : "FAQ"}
             </a>
             <Link
               href="/track"
               className="font-label text-label-md text-dark-on-surface-variant hover:text-dark-on-surface min-h-[44px] inline-flex items-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dark-primary rounded-sm"
             >
-              Track a request
+              {isHi ? "आवेदन ट्रैक करें" : "Track a request"}
             </Link>
           </nav>
 
@@ -244,20 +255,20 @@ export default function LandingPage() {
 
             {user ? (
               <>
-                <Link href={roleDashboardPath(user.role)} className="inline-flex items-center justify-center min-h-[44px] px-gutter-md font-label text-label-md text-dark-on-surface hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dark-primary rounded-sm">Workspace</Link>
+                <Link href={roleDashboardPath(user.role)} className="inline-flex items-center justify-center min-h-[44px] px-gutter-md font-label text-label-md text-dark-on-surface hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dark-primary rounded-sm">{isHi ? "कार्यक्षेत्र" : "Workspace"}</Link>
                 <button type="button" onClick={() => signOut?.()} className="inline-flex items-center justify-center gap-1 min-h-[44px] px-gutter-md font-label text-label-md text-dark-on-surface hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dark-primary rounded-sm">
                   <LogOut size={16} aria-hidden="true" />
-                  Sign out
+                  {isHi ? "साइन आउट" : "Sign out"}
                 </button>
               </>
             ) : (
-              <AuthModalTrigger mode="login" className="inline-flex items-center justify-center min-h-[44px] px-gutter-md font-label text-label-md text-dark-on-surface hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dark-primary rounded-sm">Sign in</AuthModalTrigger>
+              <AuthModalTrigger mode="login" className="inline-flex items-center justify-center min-h-[44px] px-gutter-md font-label text-label-md text-dark-on-surface hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dark-primary rounded-sm">{isHi ? "साइन इन" : "Sign in"}</AuthModalTrigger>
             )}
 
             {user ? (
-              <Link href={startHref} className="inline-flex items-center justify-center min-h-[44px] px-gutter-lg py-gutter-sm bg-electric-cobalt text-on-electric-cobalt font-label text-label-lg rounded-sm hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dark-outline transition-colors duration-state-change"><span>File a request</span></Link>
+              <Link href={startHref} className="inline-flex items-center justify-center min-h-[44px] px-gutter-lg py-gutter-sm bg-electric-cobalt text-on-electric-cobalt font-label text-label-lg rounded-sm hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dark-outline transition-colors duration-state-change"><span>{isHi ? "आवेदन दर्ज करें" : "File a request"}</span></Link>
             ) : (
-              <AuthModalTrigger mode="register" returnTo={startHref} className="inline-flex items-center justify-center min-h-[44px] px-gutter-lg py-gutter-sm bg-electric-cobalt text-on-electric-cobalt font-label text-label-lg rounded-sm hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dark-outline transition-colors duration-state-change"><span>File a request</span></AuthModalTrigger>
+              <AuthModalTrigger mode="register" returnTo={startHref} className="inline-flex items-center justify-center min-h-[44px] px-gutter-lg py-gutter-sm bg-electric-cobalt text-on-electric-cobalt font-label text-label-lg rounded-sm hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dark-outline transition-colors duration-state-change"><span>{isHi ? "आवेदन दर्ज करें" : "File a request"}</span></AuthModalTrigger>
             )}
           </div>
         </header>
@@ -274,14 +285,16 @@ export default function LandingPage() {
           </m.h1>
 
           <p className="font-body text-body-lg text-dark-on-surface-variant max-w-2xl text-pretty">
-            Request public records, follow statutory response deadlines, and prepare an appeal with a guided RTI workspace.
+            {isHi
+              ? "भारत का सूचना का अधिकार अधिनियम हर नागरिक को सार्वजनिक बिल, ठेकेदार लॉग और आधिकारिक निर्णयों की जांच के लिए 30 दिन की वैधानिक समय-सीमा देता है। कदम दर कदम आवेदन, ट्रैकिंग और अपील करें।"
+              : "India’s Right to Information Act gives every citizen a 30-day legal clock to inspect public bills, contractor logs, and official decisions. Practice filing, tracking, and appealing—step by step."}
           </p>
 
           <div className="flex flex-wrap items-center justify-center gap-gutter-md pt-gutter-xs">
             {user ? (
-              <Link href={startHref} className="inline-flex items-center justify-center gap-gutter-xs min-h-[44px] px-gutter-xl py-gutter-sm bg-electric-cobalt text-on-electric-cobalt font-label text-label-lg rounded-sm hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dark-outline"><span>Start a request</span><span className="material-symbols-outlined text-label-lg" aria-hidden="true">arrow_forward</span></Link>
+              <Link href={startHref} className="inline-flex items-center justify-center gap-gutter-xs min-h-[44px] px-gutter-xl py-gutter-sm bg-electric-cobalt text-on-electric-cobalt font-label text-label-lg rounded-sm hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dark-outline"><span>{isHi ? "अनुरोध शुरू करें" : "Start a request"}</span><span className="material-symbols-outlined text-label-lg" aria-hidden="true">arrow_forward</span></Link>
             ) : (
-              <AuthModalTrigger mode="register" returnTo={startHref} className="inline-flex items-center justify-center gap-gutter-xs min-h-[44px] px-gutter-xl py-gutter-sm bg-electric-cobalt text-on-electric-cobalt font-label text-label-lg rounded-sm hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dark-outline"><span>Start a request</span><span className="material-symbols-outlined text-label-lg" aria-hidden="true">arrow_forward</span></AuthModalTrigger>
+              <AuthModalTrigger mode="register" returnTo={startHref} className="inline-flex items-center justify-center gap-gutter-xs min-h-[44px] px-gutter-xl py-gutter-sm bg-electric-cobalt text-on-electric-cobalt font-label text-label-lg rounded-sm hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dark-outline"><span>{isHi ? "अनुरोध शुरू करें" : "Start a request"}</span><span className="material-symbols-outlined text-label-lg" aria-hidden="true">arrow_forward</span></AuthModalTrigger>
             )}
 
           </div>
@@ -299,28 +312,32 @@ export default function LandingPage() {
           <article className="bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant rounded-sm p-gutter-lg flex flex-col justify-between gap-gutter-md">
             <div className="flex items-center justify-between gap-gutter-sm">
               <span className="inline-flex items-center gap-1 px-gutter-sm py-0.5 bg-cobalt-tint text-on-cobalt-tint font-mono text-label-sm rounded-sm tabular-nums">
-                DAY 0 · FILING
+                {isHi ? "दिन 0 · आवेदन" : "DAY 0 · FILING"}
               </span>
               <span className="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                Sample rewrite
+                {isHi ? "नमूना पुनर्लेखन" : "Sample rewrite"}
               </span>
             </div>
 
             <h2 className="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface">
-              Turn a concern into a records request
+              {isHi ? "चिंता को अभिलेख अनुरोध में बदलें" : "Turn a concern into a records request"}
             </h2>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-sm">
               <div className="p-gutter-sm bg-coral border border-light-outline-variant rounded-sm">
-                <p className="font-label text-label-sm text-on-coral mb-1">Crossed out</p>
+                <p className="font-label text-label-sm text-on-coral mb-1">{isHi ? "हटाया गया" : "Crossed out"}</p>
                 <p className="font-body text-body-md text-on-coral line-through">
-                  &ldquo;Why is Station Road full of potholes? Who is corrupt?&rdquo;
+                  {isHi
+                    ? <>&ldquo;स्टेशन रोड गड्ढों से क्यों भरा है? कौन भ्रष्ट है?&rdquo;</>
+                    : <>&ldquo;Why is Station Road full of potholes? Who is corrupt?&rdquo;</>}
                 </p>
               </div>
               <div className="p-gutter-sm bg-acid-lime border border-light-outline-variant rounded-sm">
-                <p className="font-label text-label-sm text-on-acid-lime mb-1">Clear RTI request</p>
+                <p className="font-label text-label-sm text-on-acid-lime mb-1">{isHi ? "स्पष्ट आरटीआई अनुरोध" : "Clear RTI request"}</p>
                 <p className="font-body text-body-md text-on-acid-lime">
-                  &ldquo;Certified copy of Station Road bill &amp; JE sign-off.&rdquo;
+                  {isHi
+                    ? <>&ldquo;स्टेशन रोड बिल और JE हस्ताक्षर की प्रमाणित प्रति।&rdquo;</>
+                    : <>&ldquo;Certified copy of Station Road bill &amp; JE sign-off.&rdquo;</>}
                 </p>
               </div>
             </div>
@@ -333,10 +350,10 @@ export default function LandingPage() {
           >
             <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
               <span className="inline-flex items-center gap-1 px-gutter-sm py-0.5 bg-acid-lime text-on-acid-lime font-mono text-label-sm rounded-sm tabular-nums whitespace-nowrap shrink-0">
-                DAYS 1–30 · CLOCK
+                {isHi ? "दिन 1–30 · घड़ी" : "DAYS 1–30 · CLOCK"}
               </span>
               <span className="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                48h for life or liberty
+                {isHi ? "जीवन या स्वतंत्रता के लिए 48 घंटे" : "48h for life or liberty"}
               </span>
             </div>
 
@@ -346,7 +363,7 @@ export default function LandingPage() {
                   RTI-2026-041892
                 </p>
                 <h2 className="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface">
-                  Station Road resurfacing invoices
+                  {isHi ? "स्टेशन रोड मरम्मत के चालान" : "Station Road resurfacing invoices"}
                 </h2>
               </div>
               <div className="shrink-0 text-right">
@@ -354,7 +371,7 @@ export default function LandingPage() {
                   12
                 </span>
                 <p className="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                  days left
+                  {isHi ? "दिन शेष" : "days left"}
                 </p>
               </div>
             </div>
@@ -362,26 +379,26 @@ export default function LandingPage() {
             <div className="grid grid-cols-3 gap-gutter-xs pt-gutter-sm border-t border-light-outline-variant dark:border-dark-outline-variant">
               <div>
                 <p className="font-mono text-label-sm tabular-nums text-light-on-surface dark:text-dark-on-surface">
-                  Day 0
+                  {isHi ? "दिन 0" : "Day 0"}
                 </p>
                 <p className="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                  Submitted
+                  {isHi ? "प्रस्तुत" : "Submitted"}
                 </p>
               </div>
               <div className="text-center">
                 <p className="font-mono text-label-sm tabular-nums text-electric-cobalt dark:text-dark-primary">
-                  Day 18
+                  {isHi ? "दिन 18" : "Day 18"}
                 </p>
                 <p className="font-label text-label-sm text-light-on-surface dark:text-dark-on-surface">
-                  Under review
+                  {isHi ? "समीक्षाधीन" : "Under review"}
                 </p>
               </div>
               <div className="text-right">
                 <p className="font-mono text-label-sm tabular-nums text-light-on-surface dark:text-dark-on-surface">
-                  Day 30
+                  {isHi ? "दिन 30" : "Day 30"}
                 </p>
                 <p className="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                  Due 19 Dec
+                  {isHi ? "अंतिम तिथि 19 दिस॰" : "Due 19 Dec"}
                 </p>
               </div>
             </div>
@@ -391,16 +408,18 @@ export default function LandingPage() {
           <article className="bg-coral border border-light-outline-variant rounded-sm p-gutter-lg flex flex-col justify-between gap-gutter-md">
             <div className="flex items-center justify-between gap-gutter-sm">
               <span className="inline-flex items-center gap-1 px-gutter-sm py-0.5 bg-light-outline text-light-surface font-mono text-label-sm rounded-sm tabular-nums">
-                IF A DEADLINE PASSES
+                {isHi ? "समय-सीमा बीतने पर" : "IF A DEADLINE PASSES"}
               </span>
-              <span className="font-label text-label-sm text-on-coral">No appeal application fee</span>
+              <span className="font-label text-label-sm text-on-coral">{isHi ? "अपील आवेदन शुल्क शून्य" : "No appeal application fee"}</span>
             </div>
             <div className="flex flex-col gap-gutter-xs">
               <h2 className="font-headline text-headline-sm text-on-coral">
-                A missed deadline has a next step
+                {isHi ? "समय-सीमा चूकने पर अगला कदम उपलब्ध है" : "A missed deadline has a next step"}
               </h2>
               <p className="font-body text-body-md text-on-coral text-pretty">
-                Check your case timeline and appeal options in the citizen workspace. First Appeals have no application fee.
+                {isHi
+                  ? "नागरिक कार्यक्षेत्र में अपने मामले की समयरेखा और अपील विकल्प देखें। प्रथम अपील पर कोई आवेदन शुल्क नहीं है।"
+                  : "Check your case timeline and appeal options in the citizen workspace. First Appeals have no application fee."}
               </p>
             </div>
           </article>
@@ -409,7 +428,7 @@ export default function LandingPage() {
           <article className="bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant rounded-sm p-gutter-lg flex flex-col justify-between gap-gutter-md">
             <div className="flex items-center justify-between gap-gutter-sm">
               <span className="font-label text-label-md text-light-on-surface dark:text-dark-on-surface">
-                The Case Line · Always know the next step
+                {isHi ? "केस लाइन · हमेशा अगला कदम जानें" : "The Case Line · Always know the next step"}
               </span>
               <span className="material-symbols-outlined text-electric-cobalt dark:text-dark-primary" aria-hidden="true">
                 route
@@ -434,7 +453,9 @@ export default function LandingPage() {
             </div>
 
             <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
-              Every case screen tracks statutory days elapsed, officer handoffs, and the exact window to appeal.
+              {isHi
+                ? "हर केस स्क्रीन बीते हुए वैधानिक दिन, अधिकारी हस्तांतरण और अपील की सटीक अवधि दिखाती है।"
+                : "Every case screen tracks statutory days elapsed, officer handoffs, and the exact window to appeal."}
             </p>
           </article>
         </div>
@@ -446,13 +467,13 @@ export default function LandingPage() {
         <section aria-labelledby="rti-scope-heading" className="flex flex-col gap-gutter-lg">
           <div className="flex flex-col gap-gutter-xs max-w-2xl">
             <span className="font-label text-label-sm uppercase tracking-wider text-light-on-surface-variant dark:text-dark-on-surface-variant">
-              Know the Act
+              {isHi ? "अधिनियम जानें" : "Know the Act"}
             </span>
             <h2
               id="rti-scope-heading"
               className="font-headline text-headline-lg-mobile md:text-headline-lg text-light-on-surface dark:text-dark-on-surface"
             >
-              What RTI can and cannot do
+              {isHi ? "आरटीआई क्या कर सकता है और क्या नहीं" : "What RTI can and cannot do"}
             </h2>
           </div>
 
@@ -463,7 +484,7 @@ export default function LandingPage() {
                   check_circle
                 </span>
                 <h3 className="font-headline text-headline-md text-on-lime-tint">
-                  What RTI can ask for
+                  {isHi ? "आरटीआई से क्या मांगा जा सकता है" : "What RTI can ask for"}
                 </h3>
               </div>
               <ul className="flex flex-col gap-gutter-sm font-body text-body-md text-on-lime-tint">
@@ -471,19 +492,19 @@ export default function LandingPage() {
                   <span className="material-symbols-outlined text-label-lg shrink-0 mt-0.5" aria-hidden="true">
                     done
                   </span>
-                  <span>Certified copies of bills, tenders, measurement books, and audit reports.</span>
+                  <span>{isHi ? "बिल, निविदाएं, माप पुस्तिकाएं और ऑडिट रिपोर्ट की प्रमाणित प्रतियां।" : "Certified copies of bills, tenders, measurement books, and audit reports."}</span>
                 </li>
                 <li className="flex items-start gap-gutter-xs">
                   <span className="material-symbols-outlined text-label-lg shrink-0 mt-0.5" aria-hidden="true">
                     done
                   </span>
-                  <span>Inspection of physical works, registers, or samples of materials used.</span>
+                  <span>{isHi ? "भौतिक कार्यों, रजिस्टरों या प्रयुक्त सामग्री के नमूनों का निरीक्षण।" : "Inspection of physical works, registers, or samples of materials used."}</span>
                 </li>
                 <li className="flex items-start gap-gutter-xs">
                   <span className="material-symbols-outlined text-label-lg shrink-0 mt-0.5" aria-hidden="true">
                     done
                   </span>
-                  <span>Status and file notings on your pending ration, pension, or civic application.</span>
+                  <span>{isHi ? "आपके लंबित राशन, पेंशन या नागरिक आवेदन की स्थिति और फ़ाइल टिप्पणियां।" : "Status and file notings on your pending ration, pension, or civic application."}</span>
                 </li>
               </ul>
             </article>
@@ -494,7 +515,7 @@ export default function LandingPage() {
                   cancel
                 </span>
                 <h3 className="font-headline text-headline-md text-on-coral">
-                  What RTI cannot do
+                  {isHi ? "आरटीआई क्या नहीं कर सकता" : "What RTI cannot do"}
                 </h3>
               </div>
               <ul className="flex flex-col gap-gutter-sm font-body text-body-md text-on-coral">
@@ -502,19 +523,19 @@ export default function LandingPage() {
                   <span className="material-symbols-outlined text-label-lg shrink-0 mt-0.5" aria-hidden="true">
                     close
                   </span>
-                  <span>Answer hypothetical &ldquo;why&rdquo; questions or demand opinions not held on file.</span>
+                  <span>{isHi ? "काल्पनिक \"क्यों\" प्रश्न पूछना या ऐसी राय मांगना जो फ़ाइल में दर्ज नहीं है।" : <>Answer hypothetical &ldquo;why&rdquo; questions or demand opinions not held on file.</>}</span>
                 </li>
                 <li className="flex items-start gap-gutter-xs">
                   <span className="material-symbols-outlined text-label-lg shrink-0 mt-0.5" aria-hidden="true">
                     close
                   </span>
-                  <span>Act as a grievance portal to directly order road repairs or punish officials.</span>
+                  <span>{isHi ? "सड़क मरम्मत का सीधा आदेश देने या अधिकारियों को दंडित करने के लिए शिकायत पोर्टल के रूप में कार्य करना।" : "Act as a grievance portal to directly order road repairs or punish officials."}</span>
                 </li>
                 <li className="flex items-start gap-gutter-xs">
                   <span className="material-symbols-outlined text-label-lg shrink-0 mt-0.5" aria-hidden="true">
                     close
                   </span>
-                  <span>Force disclosure of personal third-party privacy or national security records.</span>
+                  <span>{isHi ? "तृतीय-पक्ष की व्यक्तिगत गोपनीयता या राष्ट्रीय सुरक्षा अभिलेखों का प्रकटीकरण बाध्य करना।" : "Force disclosure of personal third-party privacy or national security records."}</span>
                 </li>
               </ul>
             </article>
@@ -529,77 +550,89 @@ export default function LandingPage() {
         >
           <div className="lg:col-span-4 flex flex-col gap-gutter-sm">
             <span className="font-label text-label-sm uppercase tracking-wider text-light-on-surface-variant dark:text-dark-on-surface-variant">
-              Common questions
+              {isHi ? "सामान्य प्रश्न" : "Common questions"}
             </span>
             <h2
               id="faq-heading"
               className="font-headline text-headline-lg-mobile md:text-headline-lg text-light-on-surface dark:text-dark-on-surface"
             >
-              Fees, timelines & filing
+              {isHi ? "शुल्क, समय-सीमा और आवेदन" : "Fees, timelines & filing"}
             </h2>
             <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant text-pretty">
-              Quick guidance on common filing questions and how the RTI workspace works.
+              {isHi
+                ? "आवेदन संबंधी सामान्य प्रश्नों और आरटीआई कार्यक्षेत्र के काम करने के तरीके पर त्वरित मार्गदर्शन।"
+                : "Quick guidance on common filing questions and how the RTI workspace works."}
             </p>
           </div>
 
           <div className="lg:col-span-8 bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant rounded-sm divide-y divide-light-outline-variant dark:divide-dark-outline-variant">
             <details open className="group p-gutter-lg">
               <summary className="flex items-center justify-between gap-gutter-md cursor-pointer list-none min-h-[44px] font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electric-cobalt rounded-sm">
-                <span>1. How much does filing an RTI request cost?</span>
+                <span>{isHi ? "1. आरटीआई आवेदन दायर करने का शुल्क कितना है?" : "1. How much does filing an RTI request cost?"}</span>
                 <span className="material-symbols-outlined shrink-0 text-light-on-surface-variant" aria-hidden="true">
                   expand_more
                 </span>
               </summary>
               <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant pt-gutter-sm max-w-prose">
-                The standard application fee is ₹10 for central public authorities. Citizens holding a valid Below Poverty Line (BPL) card are completely exempt from fees.
+                {isHi
+                  ? "केंद्रीय सार्वजनिक प्राधिकरणों के लिए मानक आवेदन शुल्क ₹10 है। वैध गरीबी रेखा से नीचे (BPL) कार्ड धारक नागरिक शुल्क से पूरी तरह मुक्त हैं।"
+                  : "The standard application fee is ₹10 for central public authorities. Citizens holding a valid Below Poverty Line (BPL) card are completely exempt from fees."}
               </p>
             </details>
 
             <details className="group p-gutter-lg">
               <summary className="flex items-center justify-between gap-gutter-md cursor-pointer list-none min-h-[44px] font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electric-cobalt rounded-sm">
-                <span>2. How long does the officer have to reply?</span>
+                <span>{isHi ? "2. अधिकारी को उत्तर देने में कितना समय लगता है?" : "2. How long does the officer have to reply?"}</span>
                 <span className="material-symbols-outlined shrink-0 text-light-on-surface-variant" aria-hidden="true">
                   expand_more
                 </span>
               </summary>
               <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant pt-gutter-sm max-w-prose">
-                30 days from receipt by the Public Information Officer—or 48 hours if the information concerns a person&apos;s life or liberty.
+                {isHi
+                  ? "जन सूचना अधिकारी को प्राप्ति से 30 दिन—या यदि जानकारी किसी व्यक्ति के जीवन या स्वतंत्रता से संबंधित हो तो 48 घंटे।"
+                  : "30 days from receipt by the Public Information Officer—or 48 hours if the information concerns a person's life or liberty."}
               </p>
             </details>
 
             <details className="group p-gutter-lg">
               <summary className="flex items-center justify-between gap-gutter-md cursor-pointer list-none min-h-[44px] font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electric-cobalt rounded-sm">
-                <span>3. What if I am not sure which department holds the record?</span>
+                <span>{isHi ? "3. यदि मुझे नहीं पता कि अभिलेख किस विभाग के पास है?" : "3. What if I am not sure which department holds the record?"}</span>
                 <span className="material-symbols-outlined shrink-0 text-light-on-surface-variant" aria-hidden="true">
                   expand_more
                 </span>
               </summary>
               <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant pt-gutter-sm max-w-prose">
-                Under Section 6(3), if you file with the wrong public authority, the receiving officer must transfer your request to the right department within 5 days.
+                {isHi
+                  ? "धारा 6(3) के अंतर्गत, यदि आप गलत सार्वजनिक प्राधिकरण में आवेदन करते हैं, तो प्राप्तकर्ता अधिकारी को 5 दिनों के भीतर आपका अनुरोध सही विभाग को स्थानांतरित करना होगा।"
+                  : "Under Section 6(3), if you file with the wrong public authority, the receiving officer must transfer your request to the right department within 5 days."}
               </p>
             </details>
 
             <details className="group p-gutter-lg">
               <summary className="flex items-center justify-between gap-gutter-md cursor-pointer list-none min-h-[44px] font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electric-cobalt rounded-sm">
-                <span>4. Can I file in Hindi or another regional language?</span>
+                <span>{isHi ? "4. क्या मैं हिंदी या किसी अन्य क्षेत्रीय भाषा में आवेदन कर सकता हूँ?" : "4. Can I file in Hindi or another regional language?"}</span>
                 <span className="material-symbols-outlined shrink-0 text-light-on-surface-variant" aria-hidden="true">
                   expand_more
                 </span>
               </summary>
               <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant pt-gutter-sm max-w-prose">
-                Yes. You can write your RTI request in English, Hindi, or the official language of the state where the public authority is located.
+                {isHi
+                  ? "हाँ। आप अपना आरटीआई अनुरोध अंग्रेजी, हिंदी या उस राज्य की राजभाषा में लिख सकते हैं जहाँ सार्वजनिक प्राधिकरण स्थित है।"
+                  : "Yes. You can write your RTI request in English, Hindi, or the official language of the state where the public authority is located."}
               </p>
             </details>
 
             <details className="group p-gutter-lg">
               <summary className="flex items-center justify-between gap-gutter-md cursor-pointer list-none min-h-[44px] font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electric-cobalt rounded-sm">
-                <span>5. How do I track my request or file a first appeal?</span>
+                <span>{isHi ? "5. मैं अपना अनुरोध कैसे ट्रैक करूँ या प्रथम अपील कैसे दायर करूँ?" : "5. How do I track my request or file a first appeal?"}</span>
                 <span className="material-symbols-outlined shrink-0 text-light-on-surface-variant" aria-hidden="true">
                   expand_more
                 </span>
               </summary>
               <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant pt-gutter-sm max-w-prose">
-                You can track any application using its reference number on the tracking page, and file a Section 19 first appeal from your dashboard if no reply arrives within the statutory deadline.
+                {isHi
+                  ? "आप ट्रैकिंग पृष्ठ पर संदर्भ संख्या से किसी भी आवेदन की स्थिति देख सकते हैं, और वैधानिक समय-सीमा में उत्तर न मिलने पर अपने डैशबोर्ड से धारा 19 प्रथम अपील दायर कर सकते हैं।"
+                  : "You can track any application using its reference number on the tracking page, and file a Section 19 first appeal from your dashboard if no reply arrives within the statutory deadline."}
               </p>
             </details>
           </div>
@@ -612,21 +645,33 @@ export default function LandingPage() {
         >
           <div className="flex flex-col gap-gutter-xs max-w-xl">
             <h2 className="font-headline text-headline-lg-mobile md:text-headline-lg text-light-on-surface dark:text-dark-on-surface text-balance">
-              Start your RTI request
+              {isHi ? "अपना आरटीआई अनुरोध शुरू करें" : "Start your RTI request"}
             </h2>
             <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
-              Draft a request with guided prompts, or read how we handle your data in our{" "}
-              <Link href="/privacy" className="text-electric-cobalt dark:text-dark-primary underline font-label">
-                Privacy notice
-              </Link>
-              .
+              {isHi ? (
+                <>
+                  निर्देशित संकेतों के साथ अनुरोध लिखें, या हमारी{" "}
+                  <Link href="/privacy" className="text-electric-cobalt dark:text-dark-primary underline font-label">
+                    गोपनीयता सूचना
+                  </Link>{" "}
+                  में पढ़ें कि हम आपका डेटा कैसे संभालते हैं।
+                </>
+              ) : (
+                <>
+                  Draft a request with guided prompts, or read how we handle your data in our{" "}
+                  <Link href="/privacy" className="text-electric-cobalt dark:text-dark-primary underline font-label">
+                    Privacy notice
+                  </Link>
+                  .
+                </>
+              )}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-gutter-sm shrink-0">
             {user ? (
-              <Link href={startHref} className="inline-flex items-center justify-center min-h-[44px] px-gutter-xl py-gutter-sm bg-electric-cobalt text-on-electric-cobalt font-label text-label-lg rounded-sm hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-outline"><span>Start a request</span></Link>
+              <Link href={startHref} className="inline-flex items-center justify-center min-h-[44px] px-gutter-xl py-gutter-sm bg-electric-cobalt text-on-electric-cobalt font-label text-label-lg rounded-sm hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-outline"><span>{isHi ? "अनुरोध शुरू करें" : "Start a request"}</span></Link>
             ) : (
-              <AuthModalTrigger mode="register" returnTo={startHref} className="inline-flex items-center justify-center min-h-[44px] px-gutter-xl py-gutter-sm bg-electric-cobalt text-on-electric-cobalt font-label text-label-lg rounded-sm hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-outline"><span>Start a request</span></AuthModalTrigger>
+              <AuthModalTrigger mode="register" returnTo={startHref} className="inline-flex items-center justify-center min-h-[44px] px-gutter-xl py-gutter-sm bg-electric-cobalt text-on-electric-cobalt font-label text-label-lg rounded-sm hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-outline"><span>{isHi ? "अनुरोध शुरू करें" : "Start a request"}</span></AuthModalTrigger>
             )}
           </div>
         </section>
@@ -640,7 +685,9 @@ export default function LandingPage() {
               account_balance
             </span>
             <p className="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
-              RTI One — Right to Information filing, tracking, and appeals workspace aligned with the RTI Act, 2005.
+              {isHi
+                ? "RTI One — आरटीआई अधिनियम, 2005 के अनुरूप सूचना का अधिकार आवेदन, ट्रैकिंग और अपील कार्यक्षेत्र।"
+                : "RTI One — Right to Information filing, tracking, and appeals workspace aligned with the RTI Act, 2005."}
             </p>
           </div>
           <div className="flex items-center gap-gutter-lg">
@@ -648,13 +695,13 @@ export default function LandingPage() {
               href="/privacy"
               className="font-label text-label-md text-light-on-surface dark:text-dark-on-surface hover:underline min-h-[44px] inline-flex items-center"
             >
-              Privacy
+              {isHi ? "गोपनीयता" : "Privacy"}
             </Link>
             <a
               href="#faq"
               className="font-label text-label-md text-light-on-surface dark:text-dark-on-surface hover:underline min-h-[44px] inline-flex items-center"
             >
-              FAQ
+              {isHi ? "सामान्य प्रश्न" : "FAQ"}
             </a>
           </div>
         </div>

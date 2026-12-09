@@ -9,6 +9,7 @@ import { translateApiMessage } from "@/lib/i18n";
 
 export default function AuthoritiesAdminPage() {
   const { lang } = useLang();
+  const isHi = lang === "hi";
   const [authorities, setAuthorities] = useState([]);
   const [departments, setDepartments] = useState([]);
   const [selectedId, setSelectedId] = useState("");
@@ -92,14 +93,14 @@ export default function AuthoritiesAdminPage() {
         body: JSON.stringify({ name: authForm.name, address: authForm.address, subjectTags: tags }),
       });
       const d = await r.json().catch(() => ({}));
-      if (!r.ok) return setError(d.error || "Could not create authority.");
+      if (!r.ok) return setError(d.error ? translateApiMessage(d.error, lang) : (isHi ? "प्राधिकरण नहीं बन सका।" : "Could not create authority."));
       setAuthForm({ name: "", address: "", subjectTags: "" });
       setShowCreate(false);
       setSelectedId(d.authority._id);
-      setNotice(`Authority "${d.authority.name}" created.`);
+      setNotice(isHi ? `प्राधिकरण "${d.authority.name}" बनाया गया।` : `Authority "${d.authority.name}" created.`);
       void load();
     } catch {
-      setError("Could not create authority. Please try again.");
+      setError(isHi ? "प्राधिकरण नहीं बन सका। कृपया पुनः प्रयास करें।" : "Could not create authority. Please try again.");
     }
   }
 
@@ -113,11 +114,11 @@ export default function AuthoritiesAdminPage() {
         body: JSON.stringify({ id, ...patch }),
       });
       const d = await r.json().catch(() => ({}));
-      if (!r.ok) return setError(d.error || "Could not update authority.");
-      setNotice(`Authority "${d.authority.name}" updated.`);
+      if (!r.ok) return setError(d.error ? translateApiMessage(d.error, lang) : (isHi ? "प्राधिकरण अपडेट नहीं हो सका।" : "Could not update authority."));
+      setNotice(isHi ? `प्राधिकरण "${d.authority.name}" अपडेट किया गया।` : `Authority "${d.authority.name}" updated.`);
       void load();
     } catch {
-      setError("Could not update authority. Please try again.");
+      setError(isHi ? "प्राधिकरण अपडेट नहीं हो सका। कृपया पुनः प्रयास करें।" : "Could not update authority. Please try again.");
     }
   }
 
@@ -132,12 +133,12 @@ export default function AuthoritiesAdminPage() {
         body: JSON.stringify(deptForm),
       });
       const d = await r.json().catch(() => ({}));
-      if (!r.ok) return setError(d.error || "Could not create department.");
+      if (!r.ok) return setError(d.error ? translateApiMessage(d.error, lang) : (isHi ? "विभाग नहीं बन सका।" : "Could not create department."));
       setDeptForm({ authority: selectedAuth?._id || "", name: "", description: "" });
-      setNotice(`Department "${d.department.name}" created.`);
+      setNotice(isHi ? `विभाग "${d.department.name}" बनाया गया।` : `Department "${d.department.name}" created.`);
       void load();
     } catch {
-      setError("Could not create department. Please try again.");
+      setError(isHi ? "विभाग नहीं बन सका। कृपया पुनः प्रयास करें।" : "Could not create department. Please try again.");
     }
   }
 
@@ -151,11 +152,11 @@ export default function AuthoritiesAdminPage() {
         body: JSON.stringify({ id, ...patch }),
       });
       const d = await r.json().catch(() => ({}));
-      if (!r.ok) return setError(d.error || "Could not update department.");
-      setNotice(`Department "${d.department.name}" updated.`);
+      if (!r.ok) return setError(d.error ? translateApiMessage(d.error, lang) : (isHi ? "विभाग अपडेट नहीं हो सका।" : "Could not update department."));
+      setNotice(isHi ? `विभाग "${d.department.name}" अपडेट किया गया।` : `Department "${d.department.name}" updated.`);
       void load();
     } catch {
-      setError("Could not update department. Please try again.");
+      setError(isHi ? "विभाग अपडेट नहीं हो सका। कृपया पुनः प्रयास करें।" : "Could not update department. Please try again.");
     }
   }
 
@@ -168,13 +169,13 @@ export default function AuthoritiesAdminPage() {
             className="inline-flex items-center gap-1 self-start font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface min-h-[44px]"
           >
             <span className="material-symbols-outlined text-label-lg" aria-hidden="true">arrow_back</span>
-            <span>Back to Admin overview</span>
+            <span>{isHi ? "प्रशासन अवलोकन पर लौटें" : "Back to Admin overview"}</span>
           </Link>
           <span className="font-label text-label-sm uppercase tracking-wider text-light-on-surface-variant dark:text-dark-on-surface-variant">
-            Section 4(1)(b) · Public authorities
+            {isHi ? "धारा 4(1)(ख) · सार्वजनिक प्राधिकरण" : "Section 4(1)(b) · Public authorities"}
           </span>
           <h1 className="font-display text-display-md-mobile md:text-display-lg text-light-on-surface dark:text-dark-on-surface text-balance">
-            Authorities &amp; departments
+            {isHi ? "प्राधिकरण व विभाग" : "Authorities & departments"}
           </h1>
         </div>
 
@@ -184,7 +185,7 @@ export default function AuthoritiesAdminPage() {
           className="inline-flex items-center gap-gutter-xs min-h-[44px] px-gutter-lg bg-electric-cobalt text-on-electric-cobalt font-label text-label-lg rounded-sm hover:opacity-90"
         >
           <span className="material-symbols-outlined text-label-lg" aria-hidden="true">{showCreate ? "close" : "add"}</span>
-          <span>{showCreate ? "Close form" : "New authority"}</span>
+          <span>{showCreate ? (isHi ? "फ़ॉर्म बंद करें" : "Close form") : (isHi ? "नया प्राधिकरण" : "New authority")}</span>
         </button>
       </header>
 
@@ -198,38 +199,38 @@ export default function AuthoritiesAdminPage() {
       {showCreate && (
         <section className="bg-light-surface-container-low dark:bg-dark-surface-container-low border-2 border-light-outline dark:border-dark-outline rounded-sm p-gutter-lg md:p-gutter-xl">
           <h2 className="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface mb-gutter-md">
-            Create new public authority
+            {isHi ? "नया सार्वजनिक प्राधिकरण बनाएं" : "Create new public authority"}
           </h2>
           <form onSubmit={createAuthority} className="grid grid-cols-1 md:grid-cols-3 gap-gutter-md items-end">
             <label className="flex flex-col gap-gutter-xs">
-              <span className="font-label text-label-md">Authority name</span>
+              <span className="font-label text-label-md">{isHi ? "प्राधिकरण का नाम" : "Authority name"}</span>
               <input
                 type="text"
                 required
                 minLength={2}
                 value={authForm.name}
                 onChange={(e) => setAuthForm({ ...authForm, name: e.target.value })}
-                placeholder="Public Works Department"
+                placeholder={isHi ? "लोक निर्माण विभाग" : "Public Works Department"}
                 className="min-h-[44px] px-gutter-md bg-light-surface-container-low dark:bg-dark-surface-container-low border-2 border-light-outline-variant dark:border-dark-outline-variant rounded-sm font-body text-body-md focus:border-electric-cobalt focus:ring-0 focus:outline-none"
               />
             </label>
             <label className="flex flex-col gap-gutter-xs">
-              <span className="font-label text-label-md">Address</span>
+              <span className="font-label text-label-md">{isHi ? "पता" : "Address"}</span>
               <input
                 type="text"
                 value={authForm.address}
                 onChange={(e) => setAuthForm({ ...authForm, address: e.target.value })}
-                placeholder="Ward 14 Civic Centre"
+                placeholder={isHi ? "वार्ड 14 सिविक सेंटर" : "Ward 14 Civic Centre"}
                 className="min-h-[44px] px-gutter-md bg-light-surface-container-low dark:bg-dark-surface-container-low border-2 border-light-outline-variant dark:border-dark-outline-variant rounded-sm font-body text-body-md focus:border-electric-cobalt focus:ring-0 focus:outline-none"
               />
             </label>
             <label className="flex flex-col gap-gutter-xs">
-              <span className="font-label text-label-md">Subject tags (comma-separated)</span>
+              <span className="font-label text-label-md">{isHi ? "विषय टैग (कॉमा से अलग)" : "Subject tags (comma-separated)"}</span>
               <input
                 type="text"
                 value={authForm.subjectTags}
                 onChange={(e) => setAuthForm({ ...authForm, subjectTags: e.target.value })}
-                placeholder="roads, tenders, bills"
+                placeholder={isHi ? "सड़क, निविदा, बिल" : "roads, tenders, bills"}
                 className="min-h-[44px] px-gutter-md bg-light-surface-container-low dark:bg-dark-surface-container-low border-2 border-light-outline-variant dark:border-dark-outline-variant rounded-sm font-body text-body-md focus:border-electric-cobalt focus:ring-0 focus:outline-none"
               />
             </label>
@@ -238,7 +239,7 @@ export default function AuthoritiesAdminPage() {
                 type="submit"
                 className="min-h-[44px] px-gutter-xl bg-electric-cobalt text-on-electric-cobalt font-label text-label-lg rounded-sm hover:opacity-90"
               >
-                Create authority
+                {isHi ? "प्राधिकरण बनाएं" : "Create authority"}
               </button>
             </div>
           </form>
@@ -261,15 +262,15 @@ export default function AuthoritiesAdminPage() {
               type="search"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Filter authorities..."
-              aria-label="Filter authorities"
+              placeholder={isHi ? "प्राधिकरण फ़िल्टर करें..." : "Filter authorities..."}
+              aria-label={isHi ? "प्राधिकरण फ़िल्टर करें" : "Filter authorities"}
               className="min-h-[44px] w-full pl-10 pr-gutter-md py-gutter-sm bg-light-surface dark:bg-dark-surface border-2 border-light-outline-variant dark:border-dark-outline-variant rounded-sm font-body text-body-md focus:border-electric-cobalt focus:ring-0 focus:outline-none"
             />
           </div>
 
           {filteredAuthorities.length === 0 ? (
             <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant py-gutter-md">
-              No authorities found.
+              {isHi ? "कोई प्राधिकरण नहीं मिला।" : "No authorities found."}
             </p>
           ) : (
             <ul className="flex flex-col gap-gutter-xs">
@@ -292,7 +293,7 @@ export default function AuthoritiesAdminPage() {
                       <div className="min-w-0">
                         <p className="font-headline text-headline-sm truncate">{auth.name}</p>
                         <p className="font-mono text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                          {deptCount} {deptCount === 1 ? "department" : "departments"}
+                          {deptCount} {isHi ? "विभाग" : deptCount === 1 ? "department" : "departments"}
                         </p>
                       </div>
                       <span
@@ -302,7 +303,7 @@ export default function AuthoritiesAdminPage() {
                             : "bg-coral text-on-coral"
                         }`}
                       >
-                        {auth.active ? "Active" : "Inactive"}
+                        {auth.active ? (isHi ? "सक्रिय" : "Active") : (isHi ? "निष्क्रिय" : "Inactive")}
                       </span>
                     </button>
                   </li>
@@ -323,7 +324,7 @@ export default function AuthoritiesAdminPage() {
                 <div className="flex flex-wrap items-center justify-between gap-gutter-md">
                   <div>
                     <span className="font-mono text-label-sm text-electric-cobalt dark:text-dark-primary">
-                      Public Authority
+                      {isHi ? "सार्वजनिक प्राधिकरण" : "Public Authority"}
                     </span>
                     <h2 className="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">
                       {selectedAuth.name}
@@ -334,7 +335,7 @@ export default function AuthoritiesAdminPage() {
                       selectedAuth.active ? "bg-acid-lime text-on-acid-lime" : "bg-coral text-on-coral"
                     }`}
                   >
-                    {selectedAuth.active ? "Active · Accepting RTIs" : "Inactive"}
+                    {selectedAuth.active ? (isHi ? "सक्रिय · आरटीआई स्वीकार्य" : "Active · Accepting RTIs") : (isHi ? "निष्क्रिय" : "Inactive")}
                   </span>
                 </div>
 
@@ -350,7 +351,7 @@ export default function AuthoritiesAdminPage() {
                   className="flex flex-col gap-gutter-md"
                 >
                   <label className="flex flex-col gap-gutter-xs">
-                    <span className="font-label text-label-md">Official authority name</span>
+                    <span className="font-label text-label-md">{isHi ? "आधिकारिक प्राधिकरण नाम" : "Official authority name"}</span>
                     <input
                       type="text"
                       required
@@ -361,7 +362,7 @@ export default function AuthoritiesAdminPage() {
                     />
                   </label>
                   <label className="flex flex-col gap-gutter-xs">
-                    <span className="font-label text-label-md">Address</span>
+                    <span className="font-label text-label-md">{isHi ? "पता" : "Address"}</span>
                     <input
                       type="text"
                       value={editAuth.address}
@@ -370,7 +371,7 @@ export default function AuthoritiesAdminPage() {
                     />
                   </label>
                   <label className="flex flex-col gap-gutter-xs">
-                    <span className="font-label text-label-md">Subject tags</span>
+                    <span className="font-label text-label-md">{isHi ? "विषय टैग" : "Subject tags"}</span>
                     <input
                       type="text"
                       value={editAuth.subjectTags}
@@ -385,13 +386,13 @@ export default function AuthoritiesAdminPage() {
                       onClick={() => void updateAuthority(selectedAuth._id, { active: !selectedAuth.active })}
                       className="min-h-[44px] px-gutter-lg border-2 border-light-outline dark:border-dark-outline font-label text-label-lg rounded-sm hover:bg-light-surface-container dark:hover:bg-dark-surface-container"
                     >
-                      {selectedAuth.active ? "Deactivate" : "Reactivate"}
+                      {selectedAuth.active ? (isHi ? "निष्क्रिय करें" : "Deactivate") : (isHi ? "पुनः सक्रिय करें" : "Reactivate")}
                     </button>
                     <button
                       type="submit"
                       className="min-h-[44px] px-gutter-xl bg-electric-cobalt text-on-electric-cobalt font-label text-label-lg rounded-sm hover:opacity-90"
                     >
-                      Save changes
+                      {isHi ? "परिवर्तन सहेजें" : "Save changes"}
                     </button>
                   </div>
                 </form>
@@ -400,7 +401,7 @@ export default function AuthoritiesAdminPage() {
               {/* Departments for Selected Authority */}
               <div className="bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant rounded-sm p-gutter-lg flex flex-col gap-gutter-md">
                 <h3 className="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface">
-                  Departments ({selectedDepartments.length})
+                  {isHi ? "विभाग" : "Departments"} ({selectedDepartments.length})
                 </h3>
 
                 {selectedDepartments.length > 0 && (
@@ -413,24 +414,24 @@ export default function AuthoritiesAdminPage() {
 
                 <form onSubmit={createDepartment} className="pt-gutter-md border-t border-light-outline-variant dark:border-dark-outline-variant grid grid-cols-1 sm:grid-cols-3 gap-gutter-sm items-end">
                   <label className="flex flex-col gap-gutter-xs">
-                    <span className="font-label text-label-sm">New department name</span>
+                    <span className="font-label text-label-sm">{isHi ? "नया विभाग नाम" : "New department name"}</span>
                     <input
                       type="text"
                       required
                       minLength={2}
                       value={deptForm.name}
                       onChange={(e) => setDeptForm({ ...deptForm, authority: selectedAuth._id, name: e.target.value })}
-                      placeholder="Ward 14 Engineering"
+                      placeholder={isHi ? "वार्ड 14 अभियांत्रिकी" : "Ward 14 Engineering"}
                       className="min-h-[44px] px-gutter-sm bg-light-surface dark:bg-dark-surface border-2 border-light-outline-variant dark:border-dark-outline-variant rounded-sm font-body text-body-md focus:border-electric-cobalt focus:ring-0 focus:outline-none"
                     />
                   </label>
                   <label className="flex flex-col gap-gutter-xs">
-                    <span className="font-label text-label-sm">Description</span>
+                    <span className="font-label text-label-sm">{isHi ? "विवरण" : "Description"}</span>
                     <input
                       type="text"
                       value={deptForm.description}
                       onChange={(e) => setDeptForm({ ...deptForm, authority: selectedAuth._id, description: e.target.value })}
-                      placeholder="Roads and drainage"
+                      placeholder={isHi ? "सड़क और जल निकासी" : "Roads and drainage"}
                       className="min-h-[44px] px-gutter-sm bg-light-surface dark:bg-dark-surface border-2 border-light-outline-variant dark:border-dark-outline-variant rounded-sm font-body text-body-md focus:border-electric-cobalt focus:ring-0 focus:outline-none"
                     />
                   </label>
@@ -438,7 +439,7 @@ export default function AuthoritiesAdminPage() {
                     type="submit"
                     className="min-h-[44px] px-gutter-md bg-electric-cobalt text-on-electric-cobalt font-label text-label-md rounded-sm hover:opacity-90"
                   >
-                    Add department
+                    {isHi ? "विभाग जोड़ें" : "Add department"}
                   </button>
                 </form>
               </div>
@@ -446,7 +447,7 @@ export default function AuthoritiesAdminPage() {
           ) : (
             <div className="bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant rounded-sm p-gutter-xl">
               <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                Select an authority or create a new one to manage departments.
+                {isHi ? "विभाग प्रबंधित करने के लिए एक प्राधिकरण चुनें या नया बनाएं।" : "Select an authority or create a new one to manage departments."}
               </p>
             </div>
           )}
@@ -458,6 +459,8 @@ export default function AuthoritiesAdminPage() {
 }
 
 function DepartmentRow({ dept, onSave }) {
+  const { lang } = useLang();
+  const isHi = lang === "hi";
   const [name, setName] = useState(dept.name);
   const [description, setDescription] = useState(dept.description || "");
 
@@ -476,7 +479,7 @@ function DepartmentRow({ dept, onSave }) {
           aria-label="Department description"
           value={description}
           onChange={(e) => setDescription(e.target.value)}
-          placeholder="Description"
+          placeholder={isHi ? "विवरण" : "Description"}
           className="min-h-[44px] px-gutter-sm bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant rounded-sm font-body text-body-md"
         />
       </div>
@@ -486,21 +489,21 @@ function DepartmentRow({ dept, onSave }) {
             dept.active ? "bg-acid-lime text-on-acid-lime" : "bg-coral text-on-coral"
           }`}
         >
-          {dept.active ? "Active" : "Inactive"}
+          {dept.active ? (isHi ? "सक्रिय" : "Active") : (isHi ? "निष्क्रिय" : "Inactive")}
         </span>
         <button
           type="button"
           onClick={() => void onSave(dept._id, { name, description })}
           className="min-h-[44px] px-gutter-md border border-light-outline-variant dark:border-dark-outline-variant rounded-sm font-label text-label-md hover:border-light-outline"
         >
-          Save
+          {isHi ? "सहेजें" : "Save"}
         </button>
         <button
           type="button"
           onClick={() => void onSave(dept._id, { active: !dept.active })}
           className="min-h-[44px] px-gutter-md border border-light-outline-variant dark:border-dark-outline-variant rounded-sm font-label text-label-md hover:border-light-outline"
         >
-          {dept.active ? "Deactivate" : "Reactivate"}
+          {dept.active ? (isHi ? "निष्क्रिय करें" : "Deactivate") : (isHi ? "पुनः सक्रिय करें" : "Reactivate")}
         </button>
       </div>
     </div>

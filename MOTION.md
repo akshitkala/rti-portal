@@ -15,7 +15,7 @@ Use the installed `motion` package through `motion/react`, with `LazyMotion` + `
 - Landing headline: brief fade and rise; it remains visible during the entrance.
 - Shared UI button: 0.97 scale while pressed.
 - Shared UI input: 1.005 scale while focused, with the existing focus ring.
-- Citizen status bars and admin charts: grow with `scaleX` from the left; values and labels remain visible.
+- Case timelines, citizen status bars, and admin workload/chart bars: grow from zero with `scaleX`; milestone markers, values, and labels remain in place.
 - Existing skeleton and accordion styles remain in place.
 
 ## Screen plan (Playwright inventory #1–#45)
@@ -31,14 +31,14 @@ Use the installed `motion` package through `motion/react`, with `LazyMotion` + `
 | 7 | Login modal | Existing dialog focus behavior; no exit animation. |
 | 8 | Registration modal | Existing dialog focus behavior; no exit animation. |
 | 9 | Dashboard dispatcher | No motion; redirects stay immediate. |
-| 10 | Citizen journey | No reveal on data; existing overview stays immediate. |
+| 10 | Citizen journey | Case timeline and status bars grow once; labels and markers stay in place. |
 | 11 | New RTI draft | No field or AI text animation. |
 | 12 | Request validation | Static inline errors. |
 | 13 | Request submission | Existing confirmation only; no delayed success state. |
 | 14 | Citizen request list | No row entrance or reorder animation. |
 | 15 | Citizen appeals | No row entrance or reorder animation. |
 | 16 | Citizen documents | No row entrance. |
-| 17 | Citizen request detail | No detail transition that delays reading. |
+| 17 | Citizen request detail | Case timeline fill grows once; no detail transition delays reading. |
 | 18 | Official response PDF | No motion. |
 | 19 | Citizen privacy/IDOR state | No motion. |
 | 20 | Officer decision desk | No queue-row entrance; control feedback only. |
@@ -52,7 +52,7 @@ Use the installed `motion` package through `motion/react`, with `LazyMotion` + `
 | 28 | BPL action | Control feedback only. |
 | 29 | Transfer action | Control feedback only. |
 | 30 | Close action | Control feedback only. |
-| 31 | FAA queue | No row entrance. |
+| 31 | FAA queue | No row entrance; selected case timeline fill grows once. |
 | 32 | FAA hearings | No row entrance or schedule animation. |
 | 33 | FAA issued orders | No row entrance. |
 | 34 | FAA authority scoping | No motion. |
@@ -86,7 +86,7 @@ Baseline reference: `PERF.md` records previous production JS totals per journey.
 
 The production build reports `103 KB` shared First Load JS; the largest indicative increase is `10 KB`, below the brief's ~15 KB ceiling. The existing perf guard passed warm production checks: `/` TTFB 5ms / DOM interactive 27ms; `/track` 4ms / 30ms; citizen 895ms; officer 837ms; FAA 876ms. A first cold citizen request took 12.2s while MongoDB connected, then the warm run passed. The guard does not collect LCP, CLS, or INP, and `PERF.md` has no prior values for them, so those remain unmeasured.
 
-Verification: production build passed in `.rti-next-build`; lint passed with existing hook/font/image warnings. The reduced-motion interaction test passed. Playwright completed 30/32 tests: all role and workflow screens passed; two separate error/loading-state tests failed because one `getByRole("alert")` matched the route announcer as well, and the admin skeleton expectation was not found. Those tests are in-progress workspace changes and were left untouched.
+Verification: production build passed in `.rti-next-build`; lint passed with existing hook/font/image warnings. The reduced-motion interaction test passed, including a check that the case-line bar is at its final value without animation. After the broader motion update, the prior Playwright run was 30/32: all role and workflow screens passed; two separate error/loading-state tests failed because one `getByRole("alert")` matched the route announcer as well, and the admin skeleton expectation was not found. Those tests are in-progress workspace changes and were left untouched.
 
 ## Skipped effects and reason
 

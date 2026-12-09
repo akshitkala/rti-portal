@@ -20,9 +20,9 @@ export function SiteChrome({ children }) {
           <span>RTI <b>One</b></span>
         </Link>
         <nav aria-label="Main navigation" className="site-nav">
-          <Link href="/dashboard">Track a request</Link>
-          <Link href="/#how-it-works">How it works</Link>
-          <Link href="/#faq">FAQ</Link>
+          <Link href="/dashboard"><NavText k="navTrack" /></Link>
+          <Link href="/#how-it-works"><NavText k="navHow" /></Link>
+          <Link href="/#faq"><NavText k="navFaq" /></Link>
           <LanguageToggle /><ThemeToggle /><PublicHeaderActions /><PublicMobileMenu />
         </nav>
       </div>
