@@ -7,6 +7,7 @@ import { EXEMPTION_CLAUSES } from "@/lib/decisions";
 import { useLang } from "@/components/language-switcher";
 import { WorkspaceShell } from "@/components/workspace-shell";
 import { CaseLine, computeCaseTiming } from "@/components/case-line";
+import { fillDraftPlaceholders } from "@/lib/draft-placeholders";
 import {
   decisionStatusLabel,
   formatDateLocale,
@@ -228,8 +229,11 @@ export default function Portal({ user, initialData }) {
       });
       const d = await r.json().catch(() => ({}));
       if (!r.ok) return setNotice(translateApiMessage(d.error || "Action failed", lang));
-      setSelected(d.application);
-      setApps((prev) => prev.map((item) => (item._id === d.application._id ? d.application : item)));
+      const application = isDraft && d.application.ai?.draft
+        ? { ...d.application, ai: { ...d.application.ai, draft: fillDraftPlaceholders(d.application.ai.draft, d.application, user, lang) } }
+        : d.application;
+      setSelected(application);
+      setApps((prev) => prev.map((item) => (item._id === application._id ? application : item)));
       setNotice(
         action === "draft"
           ? t("aiDraftGenerated")
@@ -1756,7 +1760,9 @@ function OfficerDeskView({
 
   useEffect(() => {
     if (active) {
-      setDraft(active.ai?.draft || active.officialResponse?.body || "");
+      setDraft(active.ai?.draft
+        ? fillDraftPlaceholders(active.ai.draft, active, user, lang)
+        : active.officialResponse?.body || "");
       setIncludedIds([]);
     }
   }, [active?._id, active?.ai?.draft]);

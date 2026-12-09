@@ -656,6 +656,7 @@ export async function runSeed() {
       { ref: "RTI-2026-900031", c: citizen, t: finGst, status: "under_review", daysAgo: 14, subj: "GST anti-profiteering complaint disposal timeline 2025", body: "Requesting count of anti-profiteering complaints disposed within 6 months." },
       { ref: "RTI-2026-900032", c: citizen2, t: eduSchool, status: "response_published", daysAgo: 21, subj: "Kendriya Vidyalaya teacher vacancy count by region", body: "Seeking region-wise sanctioned and vacant teaching posts as of Jan 2026." },
       { ref: "RTI-2026-900033", c: citizen, t: finTax, status: "under_review", daysAgo: 4, subj: "CBDT e-filing portal scheduled maintenance windows Q1 2026", body: "Requesting dates and durations of scheduled CBDT e-filing portal maintenance in Q1 2026." },
+      { ref: "RTI-2026-900034", c: citizen3, t: rthVeh, status: "assigned", daysAgo: 6, subj: "Sarathi driving license renewal backlog by RTO 2025", body: "Requesting state-wise count of driving license renewal applications pending over 30 days in 2025." },
     ];
 
     for (const e of extraSpecs) {

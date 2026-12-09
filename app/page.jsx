@@ -137,6 +137,17 @@ export default function LandingPage() {
               >
                 {lang === "hi" ? "आवेदन दर्ज करें" : "File a request"}
               </Link>
+              <button
+                type="button"
+                onClick={() => {
+                  setDrawerOpen(false);
+                  signOut?.();
+                }}
+                className="inline-flex items-center justify-center gap-1 min-h-[44px] border border-light-outline-variant dark:border-dark-outline-variant rounded-sm font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface"
+              >
+                <LogOut size={16} aria-hidden="true" />
+                {lang === "hi" ? "साइन आउट" : "Sign out"}
+              </button>
             </>
           ) : (
             <>
@@ -183,8 +194,8 @@ export default function LandingPage() {
         />
 
         {/* Top Site Header */}
-        <header className="relative z-10 max-w-[1180px] mx-auto px-gutter-md md:px-gutter-xl py-gutter-md flex flex-wrap items-center justify-between gap-gutter-sm">
-          <div className="flex items-center gap-gutter-xs">
+        <header className="relative z-10 max-w-[1180px] mx-auto px-gutter-md md:px-gutter-xl py-gutter-md flex items-center justify-between gap-gutter-sm md:flex-wrap">
+          <div className="flex items-center gap-gutter-xs shrink-0">
             <button
               type="button"
               onClick={() => setDrawerOpen(true)}
@@ -199,10 +210,10 @@ export default function LandingPage() {
               href="#top"
               className="flex items-center gap-gutter-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dark-primary rounded-sm"
             >
-              <span className="inline-flex items-center justify-center w-9 h-9 bg-electric-cobalt text-on-electric-cobalt font-display text-headline-sm rounded-sm">
+              <span className="inline-flex items-center justify-center w-9 h-9 bg-electric-cobalt text-on-electric-cobalt font-display text-headline-sm rounded-sm shrink-0">
                 R
               </span>
-              <span className="font-headline text-headline-sm text-dark-on-surface">
+              <span className="font-headline text-headline-sm text-dark-on-surface whitespace-nowrap">
                 RTI One
               </span>
             </Link>
@@ -229,24 +240,25 @@ export default function LandingPage() {
             </Link>
           </nav>
 
-          <div className="flex flex-wrap items-center gap-gutter-xs sm:gap-gutter-sm">
+          <div className="flex items-center gap-gutter-xs sm:gap-gutter-sm shrink-0">
             <button
               type="button"
               onClick={() => setLang(lang === "en" ? "hi" : "en")}
-              className="inline-flex items-center justify-center gap-1 min-h-[44px] px-gutter-sm border border-dark-outline-variant rounded-sm font-label text-label-md text-dark-on-surface hover:border-dark-outline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dark-primary"
+              className="inline-flex items-center justify-center gap-1 min-h-[44px] px-gutter-sm border border-dark-outline-variant rounded-sm font-label text-label-md text-dark-on-surface hover:border-dark-outline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dark-primary whitespace-nowrap"
             >
               <span className="sr-only">Switch language: </span>
               <span className="material-symbols-outlined text-label-md" aria-hidden="true">
                 translate
               </span>
-              <span>{lang === "hi" ? "हिन्दी / EN" : "EN / हिन्दी"}</span>
+              <span className="sm:hidden">{lang === "hi" ? "हिं / EN" : "EN / हिं"}</span>
+              <span className="hidden sm:inline">{lang === "hi" ? "हिन्दी / EN" : "EN / हिन्दी"}</span>
             </button>
 
             <button
               type="button"
               onClick={toggleTheme}
               aria-label="Toggle theme"
-              className="inline-flex items-center justify-center w-11 h-11 border border-dark-outline-variant rounded-sm text-dark-on-surface hover:border-dark-outline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dark-primary"
+              className="inline-flex items-center justify-center w-11 h-11 border border-dark-outline-variant rounded-sm text-dark-on-surface hover:border-dark-outline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dark-primary shrink-0"
             >
               <span className="material-symbols-outlined text-label-lg" aria-hidden="true">
                 {isDark ? "light_mode" : "dark_mode"}
@@ -255,20 +267,20 @@ export default function LandingPage() {
 
             {user ? (
               <>
-                <Link href={roleDashboardPath(user.role)} className="inline-flex items-center justify-center min-h-[44px] px-gutter-md font-label text-label-md text-dark-on-surface hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dark-primary rounded-sm">{isHi ? "कार्यक्षेत्र" : "Workspace"}</Link>
-                <button type="button" onClick={() => signOut?.()} className="inline-flex items-center justify-center gap-1 min-h-[44px] px-gutter-md font-label text-label-md text-dark-on-surface hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dark-primary rounded-sm">
+                <Link href={roleDashboardPath(user.role)} className="hidden md:inline-flex items-center justify-center min-h-[44px] px-gutter-md font-label text-label-md text-dark-on-surface hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dark-primary rounded-sm">{isHi ? "कार्यक्षेत्र" : "Workspace"}</Link>
+                <button type="button" onClick={() => signOut?.()} className="hidden md:inline-flex items-center justify-center gap-1 min-h-[44px] px-gutter-md font-label text-label-md text-dark-on-surface hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dark-primary rounded-sm">
                   <LogOut size={16} aria-hidden="true" />
                   {isHi ? "साइन आउट" : "Sign out"}
                 </button>
               </>
             ) : (
-              <AuthModalTrigger mode="login" className="inline-flex items-center justify-center min-h-[44px] px-gutter-md font-label text-label-md text-dark-on-surface hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dark-primary rounded-sm">{isHi ? "साइन इन" : "Sign in"}</AuthModalTrigger>
+              <AuthModalTrigger mode="login" className="hidden md:inline-flex items-center justify-center min-h-[44px] px-gutter-md font-label text-label-md text-dark-on-surface hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dark-primary rounded-sm">{isHi ? "साइन इन" : "Sign in"}</AuthModalTrigger>
             )}
 
             {user ? (
-              <Link href={startHref} className="inline-flex items-center justify-center min-h-[44px] px-gutter-lg py-gutter-sm bg-electric-cobalt text-on-electric-cobalt font-label text-label-lg rounded-sm hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dark-outline transition-colors duration-state-change"><span>{isHi ? "आवेदन दर्ज करें" : "File a request"}</span></Link>
+              <Link href={startHref} className="hidden md:inline-flex items-center justify-center min-h-[44px] px-gutter-lg py-gutter-sm bg-electric-cobalt text-on-electric-cobalt font-label text-label-lg rounded-sm hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dark-outline transition-colors duration-state-change"><span>{isHi ? "आवेदन दर्ज करें" : "File a request"}</span></Link>
             ) : (
-              <AuthModalTrigger mode="register" returnTo={startHref} className="inline-flex items-center justify-center min-h-[44px] px-gutter-lg py-gutter-sm bg-electric-cobalt text-on-electric-cobalt font-label text-label-lg rounded-sm hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dark-outline transition-colors duration-state-change"><span>{isHi ? "आवेदन दर्ज करें" : "File a request"}</span></AuthModalTrigger>
+              <AuthModalTrigger mode="register" returnTo={startHref} className="hidden md:inline-flex items-center justify-center min-h-[44px] px-gutter-lg py-gutter-sm bg-electric-cobalt text-on-electric-cobalt font-label text-label-lg rounded-sm hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dark-outline transition-colors duration-state-change"><span>{isHi ? "आवेदन दर्ज करें" : "File a request"}</span></AuthModalTrigger>
             )}
           </div>
         </header>
