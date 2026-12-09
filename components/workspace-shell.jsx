@@ -10,7 +10,7 @@ const menus = {
   citizen: {
     product: { en: "Citizen Portal", hi: "नागरिक पोर्टल" },
     links: [
-      { label: { en: "My journey", hi: "मेरी यात्रा" }, href: "/dashboard/citizen", icon: "route", match: (p, q) => p === "/dashboard/citizen" && (!q || q === "journey") },
+      { label: { en: "Overview", hi: "अवलोकन" }, href: "/dashboard/citizen", icon: "dashboard", match: (p, q) => p === "/dashboard/citizen" && (!q || q === "journey" || q === "overview") },
       { label: { en: "All requests", hi: "सभी अनुरोध" }, href: "/dashboard/citizen?view=list", icon: "folder_open", match: (p, q) => p === "/dashboard/citizen" && q === "list" },
       { label: { en: "Appeals", hi: "अपीलें" }, href: "/dashboard/citizen?view=appeals", icon: "gavel", match: (p, q) => p === "/dashboard/citizen" && q === "appeals" },
       { label: { en: "Track by number", hi: "संख्या से ट्रैक करें" }, href: "/track", icon: "tag", match: (p) => p === "/track" },
@@ -200,7 +200,21 @@ function WorkspaceShellInner({ user, children }) {
                   key={item.href}
                   href={item.href}
                   aria-current={isActive ? "page" : undefined}
-                  onClick={() => setDrawerOpen(false)}
+                  onClick={(event) => {
+                    setDrawerOpen(false);
+                    if (
+                      role !== "citizen" ||
+                      event.defaultPrevented ||
+                      event.button !== 0 ||
+                      event.metaKey || event.ctrlKey || event.shiftKey || event.altKey
+                    ) return;
+
+                    const destination = new URL(item.href, window.location.href);
+                    if (destination.pathname !== pathname) return;
+
+                    event.preventDefault();
+                    window.history.pushState(null, "", `${destination.pathname}${destination.search}${destination.hash}`);
+                  }}
                   className={
                     isActive
                       ? "flex items-center justify-between min-h-[44px] px-gutter-md py-gutter-sm rounded-sm bg-cobalt-tint dark:bg-dark-surface-container-high text-on-cobalt-tint dark:text-dark-on-surface border-l-4 border-electric-cobalt font-label text-label-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electric-cobalt"

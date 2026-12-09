@@ -171,15 +171,15 @@ export default function LandingPage() {
           sizes="100vw"
           quality={85}
           draggable={false}
-          className="object-cover object-[center_45%] scale-[1.03] blur-[0.5px] opacity-40 dark:opacity-25 brightness-95 dark:brightness-75 contrast-105 saturate-90 dark:saturate-75 transition-[opacity,filter] duration-300 pointer-events-none select-none"
+          className="object-cover object-[center_45%] opacity-90 dark:opacity-70 brightness-100 dark:brightness-90 contrast-105 saturate-100 dark:saturate-90 transition-[opacity,filter] duration-300 pointer-events-none select-none"
         />
         <div
           aria-hidden="true"
-          className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(20,20,23,0.35)_0%,rgba(20,20,23,0.72)_100%)] dark:bg-[radial-gradient(ellipse_at_center,rgba(12,12,15,0.62)_0%,rgba(12,12,15,0.92)_100%)] transition-colors duration-300 pointer-events-none"
+          className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(20,20,23,0.04)_0%,rgba(20,20,23,0.28)_100%)] dark:bg-[radial-gradient(ellipse_at_center,rgba(12,12,15,0.24)_0%,rgba(12,12,15,0.58)_100%)] transition-colors duration-300 pointer-events-none"
         />
         <div
           aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-b from-dark-surface/65 via-dark-surface/60 to-dark-surface dark:from-dark-surface/85 dark:via-dark-surface/85 dark:to-dark-surface transition-colors duration-300 pointer-events-none"
+          className="absolute inset-0 bg-gradient-to-b from-dark-surface/35 via-dark-surface/15 to-dark-surface/75 dark:from-dark-surface/60 dark:via-dark-surface/40 dark:to-dark-surface/90 transition-colors duration-300 pointer-events-none"
         />
 
         {/* Top Site Header */}
@@ -278,13 +278,13 @@ export default function LandingPage() {
           id="top"
           className="relative z-10 max-w-4xl mx-auto px-gutter-md pt-gutter-xl pb-gutter-lg text-center flex flex-col items-center gap-gutter-lg"
         >
-          <m.h1 initial={reduced ? false : { opacity: 0.85, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={motionTokens.standard} className="font-display text-display-lg-mobile md:text-display-lg text-dark-on-surface text-balance">
+          <m.h1 initial={reduced ? false : { opacity: 0.85, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={motionTokens.standard} className="font-display text-display-lg-mobile md:text-display-lg text-dark-on-surface text-balance drop-shadow-[0_2px_12px_rgba(0,0,0,0.55)]">
             {lang === "hi"
               ? "सड़क टूटी है। पूछिए पैसा कहाँ गया।"
               : "The road is broken. Ask where the money went."}
           </m.h1>
 
-          <p className="font-body text-body-lg text-dark-on-surface-variant max-w-2xl text-pretty">
+          <p className="font-body text-body-lg text-dark-on-surface/90 dark:text-dark-on-surface-variant max-w-2xl text-pretty drop-shadow-[0_1px_8px_rgba(0,0,0,0.55)]">
             {isHi
               ? "भारत का सूचना का अधिकार अधिनियम हर नागरिक को सार्वजनिक बिल, ठेकेदार लॉग और आधिकारिक निर्णयों की जांच के लिए 30 दिन की वैधानिक समय-सीमा देता है। कदम दर कदम आवेदन, ट्रैकिंग और अपील करें।"
               : "India’s Right to Information Act gives every citizen a 30-day legal clock to inspect public bills, contractor logs, and official decisions. Practice filing, tracking, and appealing—step by step."}

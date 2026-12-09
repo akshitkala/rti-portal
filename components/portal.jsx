@@ -1103,7 +1103,7 @@ function NewRequestView({
             className="inline-flex items-center gap-1 font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface min-h-[44px]"
           >
             <span className="material-symbols-outlined text-label-lg" aria-hidden="true">arrow_back</span>
-            <span>{isHi ? "मेरी यात्रा पर लौटें" : "Back to My journey"}</span>
+            <span>{isHi ? "अवलोकन पर लौटें" : "Back to Overview"}</span>
           </Link>
           <span className="font-mono text-label-sm tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant">
             {isHi ? "निर्देशित आवेदन" : "Guided Filing"}
@@ -1439,7 +1439,7 @@ function RequestDetailView({ app, appeal, notice, onBack, onAppealCreated, onUpl
           className="inline-flex items-center gap-1 self-start font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface min-h-[44px]"
         >
           <span className="material-symbols-outlined text-label-lg" aria-hidden="true">arrow_back</span>
-          <span>{isHi ? "मेरी यात्रा पर लौटें" : "Back to My journey"}</span>
+          <span>{isHi ? "अवलोकन पर लौटें" : "Back to Overview"}</span>
         </button>
 
         <div className="flex flex-wrap items-start justify-between gap-gutter-md">
