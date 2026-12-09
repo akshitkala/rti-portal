@@ -14,7 +14,7 @@ export function computeCaseTiming(app) {
     ? 0
     : Math.max(0, Math.ceil((due - now) / 86400000));
   const overdueDays = !app?.deadline?.completed && now > due ? Math.max(1, Math.floor((now - due) / 86400000)) : 0;
-  const pct = app?.deadline?.completed ? 100 : Math.max(12, Math.min(100, Math.round((elapsedDays / Math.max(1, totalDays)) * 100)));
+  const pct = app?.deadline?.completed ? 100 : Math.min(100, Math.round((elapsedDays / Math.max(1, totalDays)) * 100));
 
   return { created, due, totalDays, elapsedDays, remainingDays, overdueDays, pct };
 }
@@ -26,6 +26,7 @@ export function CaseLine({ app, compact = false }) {
   const { totalDays, elapsedDays, pct } = computeCaseTiming(app);
   const isCompleted = Boolean(app?.deadline?.completed || app?.officialResponse?.body);
   const isOverdue = Boolean(app?.deadline?.deemedRefusal);
+  const assignedPct = Math.min(100, (Math.min(5, totalDays) / Math.max(1, totalDays)) * 100);
 
   const dayWord = isHi ? "दिन" : "Day";
   const milestones = [
@@ -38,7 +39,7 @@ export function CaseLine({ app, compact = false }) {
   return (
     <div className={compact ? "flex flex-col gap-gutter-xs" : "flex flex-col gap-gutter-sm pt-gutter-md border-t border-light-outline-variant dark:border-dark-outline-variant"}>
       <div className="relative pt-gutter-xs pb-gutter-xs">
-        <div className="relative flex items-center justify-between">
+        <div className="relative h-5">
           <div className="absolute left-0 right-0 top-1/2 -translate-y-1/2 h-1 bg-light-outline-variant dark:bg-dark-outline-variant" aria-hidden="true" />
           <div className="absolute left-0 right-0 top-1/2 -translate-y-1/2 h-1" aria-hidden="true">
             <m.div
@@ -50,29 +51,28 @@ export function CaseLine({ app, compact = false }) {
               data-case-progress
             />
           </div>
-          {milestones.map((m, idx) => {
-            const active = idx < 2 || m.current || m.done || isCompleted;
-            if (m.current) {
-              return (
-                <div key={m.label} className="relative z-10 flex flex-col items-center">
-                  <span className="w-5 h-5 rounded-full bg-electric-cobalt border-2 border-light-surface-container-low dark:border-dark-surface-container-low flex items-center justify-center">
-                    <span className="w-2 h-2 rounded-full bg-on-electric-cobalt" />
-                  </span>
-                </div>
-              );
-            }
-            return (
-              <div key={m.label} className="relative z-10 flex flex-col items-center">
-                <span
-                  className={`w-3.5 h-3.5 rounded-full border-2 ${
-                    active
-                      ? "bg-electric-cobalt border-light-surface-container-low dark:border-dark-surface-container-low"
-                      : "bg-light-surface-container-low dark:bg-dark-surface-container-low border-light-outline-variant dark:border-dark-outline-variant"
-                  }`}
-                />
-              </div>
-            );
-          })}
+          {[{ left: 0, active: true }, { left: assignedPct, active: elapsedDays >= Math.min(5, totalDays) || isCompleted }, { left: 100, active: isCompleted }].map((point, idx) => (
+            <span
+              key={idx}
+              className={`absolute top-1/2 z-10 w-3.5 h-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 ${
+                point.active
+                  ? "bg-electric-cobalt border-light-surface-container-low dark:border-dark-surface-container-low"
+                  : "bg-light-surface-container-low dark:bg-dark-surface-container-low border-light-outline-variant dark:border-dark-outline-variant"
+              }`}
+              style={{ left: `${point.left}%` }}
+            />
+          ))}
+          {!isCompleted && (
+            <m.span
+              className="absolute top-1/2 z-20 flex h-5 w-5 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-light-surface-container-low bg-electric-cobalt dark:border-dark-surface-container-low"
+              initial={reduced ? false : { left: "0%" }}
+              animate={{ left: `${pct}%` }}
+              transition={motionTokens.deliberate}
+              aria-label={`${isHi ? "आज" : "Today"}: ${elapsedDays} ${isHi ? "दिन" : "days"}`}
+            >
+              <span className="h-2 w-2 rounded-full bg-on-electric-cobalt" />
+            </m.span>
+          )}
         </div>
 
         <div className="grid grid-cols-4 gap-gutter-xs mt-gutter-sm">

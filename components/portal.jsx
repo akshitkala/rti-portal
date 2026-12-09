@@ -76,7 +76,6 @@ export default function Portal({ user, initialData }) {
   const [assist, setAssist] = useState(null);
   const [assistLoading, setAssistLoading] = useState(false);
   const [assistNotice, setAssistNotice] = useState("");
-  const [routingDecision, setRoutingDecision] = useState("ignore");
 
   const urlView = searchParams?.get("view") || "journey";
   const urlScope = searchParams?.get("scope") || "queue";
@@ -156,7 +155,6 @@ export default function Portal({ user, initialData }) {
         return;
       }
       setAssist(d);
-      setRoutingDecision("ignore");
     } catch {
       setAssist(null);
       setAssistNotice(t("aiUnavailable"));
@@ -177,13 +175,6 @@ export default function Portal({ user, initialData }) {
       bplClaimed,
       bplCardNumber: bplClaimed ? bplCardNumber : undefined,
     };
-    if (assist?.available) {
-      payload.routingDecision = routingDecision;
-      if (routingDecision === "accept" && assist.routing?.departmentId) {
-        payload.selectedDepartmentId = assist.routing.departmentId;
-        payload.selectedAuthorityId = assist.routing.authorityId;
-      }
-    }
     try {
       const r = await fetch("/api/applications", {
         method: "POST",
@@ -202,7 +193,6 @@ export default function Portal({ user, initialData }) {
       setBplCardNumber("");
       setAssist(null);
       setAssistNotice("");
-      setRoutingDecision("ignore");
       setSelected(d.application);
       router.push("/dashboard/citizen");
       await load();
@@ -228,23 +218,41 @@ export default function Portal({ user, initialData }) {
         body: patchBody ? JSON.stringify(patchBody) : undefined,
       });
       const d = await r.json().catch(() => ({}));
-      if (!r.ok) return setNotice(translateApiMessage(d.error || "Action failed", lang));
+      if (!r.ok) {
+        const errMsg = translateApiMessage(d.error || "Action failed", lang);
+        setNotice(errMsg);
+        return { ok: false, error: errMsg };
+      }
       const application = isDraft && d.application.ai?.draft
         ? { ...d.application, ai: { ...d.application.ai, draft: fillDraftPlaceholders(d.application.ai.draft, d.application, user, lang) } }
         : d.application;
-      setSelected(application);
-      setApps((prev) => prev.map((item) => (item._id === application._id ? application : item)));
-      setNotice(
-        action === "draft"
-          ? t("aiDraftGenerated")
-          : action === "patch"
-          ? t("caseWorkflowUpdated")
-          : t("officialResponseIssued")
-      );
+      const isTransfer = action === "patch" && Boolean(patchBody?.transfer);
+      if (isTransfer) {
+        setApps((prev) => prev.filter((item) => item._id !== application._id));
+        setSelected((prev) => (prev?._id === application._id ? null : prev));
+        setNotice(
+          isHi
+            ? `${application.reference || ""} सफलतापूर्वक स्थानांतरित कर दिया गया।`
+            : `${application.reference || "Application"} transferred successfully.`
+        );
+      } else {
+        setSelected(application);
+        setApps((prev) => prev.map((item) => (item._id === application._id ? application : item)));
+        setNotice(
+          action === "draft"
+            ? t("aiDraftGenerated")
+            : action === "patch"
+            ? t("caseWorkflowUpdated")
+            : t("officialResponseIssued")
+        );
+      }
       void load();
       void loadNotifications();
+      return { ok: true, application };
     } catch {
-      setNotice(translateApiMessage("Action failed", lang));
+      const errMsg = translateApiMessage("Action failed", lang);
+      setNotice(errMsg);
+      return { ok: false, error: errMsg };
     }
   }
 
@@ -359,8 +367,6 @@ export default function Portal({ user, initialData }) {
           assist={assist}
           assistLoading={assistLoading}
           assistNotice={assistNotice}
-          routingDecision={routingDecision}
-          setRoutingDecision={setRoutingDecision}
           setAssist={setAssist}
           runAssist={runAssist}
           onSubmit={submitApplication}
@@ -1089,8 +1095,6 @@ function NewRequestView({
   assist,
   assistLoading,
   assistNotice,
-  routingDecision,
-  setRoutingDecision,
   setAssist,
   runAssist,
   onSubmit,
@@ -1252,32 +1256,6 @@ function NewRequestView({
                         className="font-label text-label-sm underline"
                       >
                         {t("keepOriginal")}
-                      </button>
-                    </div>
-                  </div>
-                )}
-                {assist.routing?.departmentId && (
-                  <div className="p-gutter-sm bg-light-surface-container-low dark:bg-dark-surface-container-low rounded-sm border border-light-outline-variant">
-                    <p className="font-label text-label-sm text-electric-cobalt">{t("advisoryDept")}</p>
-                    <p className="font-label text-label-md mt-1">{assist.routing.department}</p>
-                    <div className="flex gap-gutter-sm mt-2">
-                      <button
-                        type="button"
-                        onClick={() => setRoutingDecision("accept")}
-                        className={`px-gutter-sm py-1 rounded-sm font-label text-label-sm ${
-                          routingDecision === "accept" ? "bg-electric-cobalt text-on-electric-cobalt" : "border border-light-outline-variant"
-                        }`}
-                      >
-                        {t("acceptDept")}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setRoutingDecision("ignore")}
-                        className={`px-gutter-sm py-1 rounded-sm font-label text-label-sm ${
-                          routingDecision === "ignore" ? "bg-electric-cobalt text-on-electric-cobalt" : "border border-light-outline-variant"
-                        }`}
-                      >
-                        {t("ignoreDept")}
                       </button>
                     </div>
                   </div>
@@ -1737,6 +1715,8 @@ function OfficerDeskView({
   const [transferAuthId, setTransferAuthId] = useState("");
   const [transferDeptId, setTransferDeptId] = useState("");
   const [transferReason, setTransferReason] = useState("");
+  const [transferFeedback, setTransferFeedback] = useState("");
+  const [transferBusy, setTransferBusy] = useState(false);
   const [tpName, setTpName] = useState("");
   const [tpReason, setTpReason] = useState("");
   const [tpRep, setTpRep] = useState("");
@@ -1922,6 +1902,58 @@ function OfficerDeskView({
                     {active.body}
                   </p>
                   <CaseLine app={active} />
+
+                  <div className="pt-gutter-md border-t border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-gutter-sm">
+                    <div className="flex items-center justify-between gap-gutter-sm">
+                      <h2 className="font-label text-label-md text-light-on-surface dark:text-dark-on-surface">
+                        {t("supportingDocuments")}
+                      </h2>
+                      <span className="font-mono text-label-sm tabular-nums text-light-on-surface-variant">
+                        {(active.documents || []).length}
+                      </span>
+                    </div>
+                    {(active.documents || []).length === 0 ? (
+                      <p className="font-body text-body-sm text-light-on-surface-variant">
+                        {isHi ? "अभी तक कोई दस्तावेज़ संलग्न नहीं किया गया है।" : "No documents attached to this application yet."}
+                      </p>
+                    ) : (
+                      <ul className="flex flex-col gap-gutter-xs">
+                        {(active.documents || []).map((doc, idx) => {
+                          const docId = String(doc._id || doc.gridfsId || "");
+                          const sourceLabel =
+                            doc.source === "officer"
+                              ? isHi ? "अधिकारी" : "Officer"
+                              : doc.source === "admin"
+                              ? isHi ? "प्रशासक" : "Admin"
+                              : isHi ? "नागरिक" : "Citizen";
+                          return (
+                            <li
+                              key={docId || `${doc.originalName || "doc"}-${idx}`}
+                              className="flex flex-wrap items-center justify-between gap-gutter-sm px-gutter-sm py-gutter-xs bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant rounded-sm"
+                            >
+                              <div className="flex items-center gap-gutter-xs min-w-0">
+                                <span className="px-1.5 py-0.5 rounded-sm bg-light-surface-container dark:bg-dark-surface-container font-label text-label-sm shrink-0">
+                                  {sourceLabel}
+                                </span>
+                                <span className="font-body text-body-sm text-light-on-surface dark:text-dark-on-surface truncate">
+                                  {doc.originalName || "Document"}
+                                </span>
+                              </div>
+                              {docId && (
+                                <a
+                                  href={`/api/applications/${active._id}/documents/${docId}`}
+                                  className="inline-flex items-center gap-1 min-h-[36px] px-gutter-sm border border-light-outline-variant rounded-sm font-label text-label-sm hover:border-light-outline shrink-0"
+                                >
+                                  <span className="material-symbols-outlined text-label-md" aria-hidden="true">download</span>
+                                  <span>{isHi ? "डाउनलोड" : "Download"}</span>
+                                </a>
+                              )}
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    )}
+                  </div>
                 </section>
 
                 {/* Draft Editor */}
@@ -2333,25 +2365,53 @@ function OfficerDeskView({
               </select>
               <input
                 type="text"
-                placeholder={isHi ? "स्थानांतरण का कारण" : "Transfer reason"}
+                placeholder={isHi ? "स्थानांतरण का कारण" : "Transfer reason (min 5 chars)"}
                 value={transferReason}
-                onChange={(e) => setTransferReason(e.target.value)}
+                onChange={(e) => {
+                  setTransferReason(e.target.value);
+                  if (transferFeedback) setTransferFeedback("");
+                }}
                 className="min-h-[40px] px-2 border border-light-outline-variant rounded-sm text-xs"
               />
+              {transferFeedback && (
+                <p role="status" className="text-xs font-label text-light-on-surface bg-light-surface-container px-2 py-1.5 rounded-sm border border-light-outline-variant">
+                  {transferFeedback}
+                </p>
+              )}
               <button
                 type="button"
-                onClick={() =>
-                  onAction(active._id, "patch", {
+                disabled={transferBusy}
+                onClick={async () => {
+                  if (!transferAuthId) {
+                    setTransferFeedback(isHi ? "कृपया लक्षित प्राधिकरण चुनें।" : "Please select a target authority.");
+                    return;
+                  }
+                  if (transferReason.trim().length < 5) {
+                    setTransferFeedback(isHi ? "कृपया कम से कम 5 अक्षरों का कारण लिखें।" : "Please enter a transfer reason (at least 5 characters).");
+                    return;
+                  }
+                  setTransferBusy(true);
+                  setTransferFeedback("");
+                  const res = await onAction(active._id, "patch", {
                     transfer: {
                       toAuthorityId: transferAuthId,
                       toDepartmentId: transferDeptId || undefined,
-                      reason: transferReason,
+                      reason: transferReason.trim(),
                     },
-                  })
-                }
-                className="min-h-[40px] border border-light-outline-variant rounded-sm text-xs font-label"
+                  });
+                  setTransferBusy(false);
+                  if (res?.ok) {
+                    setTransferAuthId("");
+                    setTransferDeptId("");
+                    setTransferReason("");
+                    setRailOpen(false);
+                  } else if (res?.error) {
+                    setTransferFeedback(res.error);
+                  }
+                }}
+                className="min-h-[40px] border border-light-outline-variant rounded-sm text-xs font-label disabled:opacity-50"
               >
-                {t("transferBtn")}
+                {transferBusy ? (isHi ? "स्थानांतरण हो रहा है..." : "Transferring...") : t("transferBtn")}
               </button>
             </div>
           </div>

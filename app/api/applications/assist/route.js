@@ -15,7 +15,11 @@ export async function POST(req) {
     const data = input.parse(await req.json());
     try {
       const suggestion = await assistCitizenRequest(data.subject, data.body);
-      return NextResponse.json(suggestion);
+      return NextResponse.json({
+        available: suggestion.available,
+        advisory: suggestion.advisory,
+        rewrite: suggestion.rewrite,
+      });
     } catch {
       return NextResponse.json({
         available: false,

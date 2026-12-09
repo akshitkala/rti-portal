@@ -63,10 +63,10 @@ test("DB-backed integration: idempotent seed, 30+ applications, roles, and scopi
   assert.ok(bplApp, "Expected a BPL fee-exempt application");
 
   // Verify citizen and officer scoping
-  const citizen1 = await User.findOne({ email: "citizen.demo@rtiportal.local" }).lean();
-  const citizen2 = await User.findOne({ email: "citizen.test2@rtiportal.local" }).lean();
-  const finPio = await User.findOne({ email: "pio.fin-tax@rtiportal.local" }).lean();
-  const eduPio = await User.findOne({ email: "pio.edu-high@rtiportal.local" }).lean();
+  const citizen1 = await User.findOne({ email: "citizen1@rti.local" }).lean();
+  const citizen2 = await User.findOne({ email: "citizen2@rti.local" }).lean();
+  const finPio = await User.findOne({ email: "officer1@rti.local" }).lean();
+  const eduPio = await User.findOne({ email: "officer2@rti.local" }).lean();
   const finFaa = await User.findOne({ email: "faa.fin@rtiportal.local" }).lean();
 
   const c1Query = applicationScopeQuery({ id: String(citizen1._id), role: "citizen" });
@@ -111,6 +111,39 @@ test("DB-backed integration: idempotent seed, 30+ applications, roles, and scopi
   assert.ok(log._id);
   const notifCount = await Notification.countDocuments();
   assert.ok(notifCount >= 1);
+
+  const refreshApp = await Application.findOne({ reference: "RTI-2026-900001" });
+  const bucket = new mongoose.mongo.GridFSBucket(mongoose.connection.db, { bucketName: "rti_files" });
+  const uploadedFileId = await new Promise((resolve, reject) => {
+    const stream = bucket.openUploadStream("citizen-upload.pdf", { metadata: { seeded: false } });
+    stream.once("error", reject);
+    stream.once("finish", () => resolve(stream.id));
+    stream.end(Buffer.from("citizen upload"));
+  });
+  refreshApp.documents.push({
+    originalName: "citizen-upload.pdf",
+    gridfsId: uploadedFileId,
+    source: "citizen",
+    uploadedBy: refreshApp.citizen,
+  });
+  await refreshApp.save();
+
+  const previousSeedRefresh = process.env.SEED_REFRESH;
+  process.env.SEED_REFRESH = "1";
+  try {
+    await runSeed();
+  } finally {
+    if (previousSeedRefresh === undefined) delete process.env.SEED_REFRESH;
+    else process.env.SEED_REFRESH = previousSeedRefresh;
+  }
+
+  const refreshedApp = await Application.findOne({ reference: "RTI-2026-900001" }).lean();
+  assert.ok(
+    refreshedApp.documents.some((doc) => String(doc.gridfsId) === String(uploadedFileId)),
+    "Seed refresh must preserve citizen-uploaded documents"
+  );
+  const [preservedFile] = await bucket.find({ _id: uploadedFileId }).limit(1).toArray();
+  assert.ok(preservedFile, "Seed refresh must preserve the citizen file in GridFS");
 
   await mongoose.disconnect().catch(() => {});
   await mongoose.connection.close().catch(() => {});
