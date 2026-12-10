@@ -7,25 +7,25 @@ const authDir = path.join(process.cwd(), "playwright", ".auth");
 const ACCOUNTS = [
   {
     key: "citizen",
-    email: "citizen.demo@rtiportal.local",
+    email: "citizen1@rti.local",
     password: process.env.SEED_CITIZEN_PASSWORD || "DemoCitizen!2026",
     expectedPath: "/dashboard/citizen",
   },
   {
     key: "pio",
-    email: "pio.fin-tax@rtiportal.local",
+    email: "pio@rti.local",
     password: process.env.SEED_OFFICER_PASSWORD || "DemoOfficer!2026",
     expectedPath: "/dashboard/officer",
   },
   {
     key: "faa",
-    email: "faa.fin@rtiportal.local",
+    email: "faa@rti.local",
     password: process.env.SEED_FAA_PASSWORD || "DemoFaaUser!2026",
     expectedPath: "/dashboard/faa",
   },
   {
     key: "admin",
-    email: "admin.demo@rtiportal.local",
+    email: "admin@rti.local",
     password: process.env.SEED_ADMIN_PASSWORD || "DemoAdmin!2026",
     expectedPath: "/dashboard/admin",
   },

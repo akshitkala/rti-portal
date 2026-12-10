@@ -14,6 +14,7 @@ export default defineConfig({
   timeout: 45000,
   use: {
     baseURL: BASE_URL,
+    ignoreHTTPSErrors: true,
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
   },
@@ -31,7 +32,7 @@ export default defineConfig({
   webServer: {
     command: "node scripts/start-test-server.mjs",
     url: `${BASE_URL}/api/health`,
-    reuseExistingServer: !process.env.CI,
+    reuseExistingServer: false,
     timeout: 120000,
   },
 });

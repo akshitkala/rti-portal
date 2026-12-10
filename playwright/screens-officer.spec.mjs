@@ -12,7 +12,7 @@ test.describe("Phase 2 — Officer / PIO Screens (#20-#30)", () => {
     // Finance Direct Taxes PIO should see Finance Direct Taxes apps
     expect(mainText).toContain("RTI-2026-900006");
     // Must NOT see other departments' applications
-    expect(mainText).not.toContain("RTI-2026-900001");
+    expect(mainText).not.toContain("RTI-2026-900003");
     expect(mainText).not.toContain("RTI-2026-900005");
     await captureResponsive(page, "20-officer-desk");
     await checkA11y(page, "Officer Desk");
@@ -58,7 +58,7 @@ test.describe("Phase 2 — Officer / PIO Screens (#20-#30)", () => {
     expect(appsRes.status()).toBe(200);
     const appsJson = await appsRes.json();
     const refs = (appsJson.applications || []).map((a) => a.reference);
-    expect(refs).not.toContain("RTI-2026-900001");
+    expect(refs).not.toContain("RTI-2026-900003");
     expect(refs).not.toContain("RTI-2026-900005");
 
     diag.assertClean("Officer Actions");

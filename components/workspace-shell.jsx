@@ -258,7 +258,7 @@ function WorkspaceShellInner({ user, children, transferProgress }) {
               type="button"
               onClick={toggleTheme}
               className="motion-btn inline-flex items-center justify-center gap-1 min-h-[44px] px-gutter-sm bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant rounded-sm font-label text-label-md text-light-on-surface dark:text-dark-on-surface hover:border-light-outline dark:hover:border-dark-outline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electric-cobalt"
-              aria-label="Toggle light or dark theme"
+              aria-label={isHi ? "थीम: बदलें" : "Theme: Toggle light or dark"}
             >
               <span className="material-symbols-outlined text-label-lg" aria-hidden="true">
                 {isDark ? "light_mode" : "dark_mode"}

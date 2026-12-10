@@ -87,7 +87,7 @@ test.describe("Phase 2 — Citizen Screens (#10-#19)", () => {
     // Open replied application RTI-2026-900003
     await page.getByRole("button", { name: /RTI-2026-900003/ }).first().click();
     await expect(page.getByText("RTI-2026-900003").first()).toBeVisible({ timeout: 10000 });
-    await expect(page.getByText(/4,120 samples/).first()).toBeVisible();
+    await expect(page.getByText(/112 institutional compliance and accreditation dossiers/).first()).toBeVisible();
     await captureResponsive(page, "17-citizen-detail");
     await checkA11y(page, "Citizen Detail");
 

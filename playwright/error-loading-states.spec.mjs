@@ -72,9 +72,12 @@ test.describe("Error Handling & Loading States", () => {
     });
 
     let shouldFail = true;
+    let releaseUsersResponse;
+    const usersResponseGate = new Promise((resolve) => { releaseUsersResponse = resolve; });
+    const usersRequest = page.waitForRequest((request) => new URL(request.url()).pathname === "/api/admin/users");
     await page.route("**/api/admin/users", async (route) => {
-      await new Promise((r) => setTimeout(r, 700));
       if (shouldFail) {
+        await usersResponseGate;
         await route.fulfill({ status: 500, contentType: "application/json", body: JSON.stringify({ error: "Temporary outage" }) });
       } else {
         await route.continue();
@@ -82,8 +85,10 @@ test.describe("Error Handling & Loading States", () => {
     });
 
     await page.goto("/dashboard/admin");
+    await usersRequest;
     // Skeleton visible while waiting
-    await expect(page.getByRole("status", { name: /Loading administration workspace/i })).toBeVisible();
+    await expect(page.getByRole("status", { name: /Loading administration workspace/i })).toBeVisible({ timeout: 10000 });
+    releaseUsersResponse();
 
     // Error banner + Retry button visible after failure
     const retryBtn = page.getByRole("button", { name: /Retry/i });

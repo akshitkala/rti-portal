@@ -16,6 +16,9 @@ export function attachDiagnostics(page, { allowExpected4xx = true } = {}) {
     if (msg.type() === "error") {
       // Ignore expected browser network log when testing 4xx validation responses
       if (allowExpected4xx && text.includes("status of 4")) return;
+      // Google-hosted Material Symbols may fail certificate validation in isolated CI networks.
+      const sourceUrl = msg.location()?.url || "";
+      if (text.includes("ERR_CERT_AUTHORITY_INVALID") && /fonts\.(googleapis|gstatic)\.com/.test(sourceUrl)) return;
       consoleErrors.push(text);
     }
     if (/hydrat|did not match/i.test(text)) {
