@@ -39,8 +39,8 @@ export function ThemeToggle({ compact = false }) {
       aria-label={label}
       title={label}
       className={compact
-        ? "inline-flex items-center justify-center w-11 h-11 bg-light-surface-container dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant rounded-sm hover:border-light-outline dark:hover:border-dark-outline transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electric-cobalt"
-        : "inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-sm border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container-low px-2.5 text-sm font-semibold text-light-on-surface dark:text-dark-on-surface transition hover:border-electric-cobalt focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electric-cobalt"
+        ? "motion-btn inline-flex items-center justify-center w-11 h-11 bg-light-surface-container dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant rounded-sm hover:border-light-outline dark:hover:border-dark-outline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electric-cobalt"
+        : "motion-btn inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-sm border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container-low px-2.5 text-sm font-semibold text-light-on-surface dark:text-dark-on-surface hover:border-electric-cobalt focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electric-cobalt"
       }
     >
       {isDark ? <Sun size={17} aria-hidden="true" /> : <Moon size={17} aria-hidden="true" />}
@@ -78,7 +78,7 @@ export function PublicMobileMenu() {
       {open && (
         <div
           id="public-mobile-drawer"
-          className="fixed inset-x-0 top-[69px] z-[var(--rti-z-overlay)] border-b border-[var(--rti-color-border)] bg-[var(--rti-color-surface)] p-5 shadow-[var(--rti-shadow-raised)]"
+          className="motion-banner fixed inset-x-0 top-[69px] z-[var(--rti-z-overlay)] border-b border-[var(--rti-color-border)] bg-[var(--rti-color-surface)] p-5 shadow-[var(--rti-shadow-raised)]"
         >
           <nav aria-label={t("navMobileLabel")} className="flex flex-col gap-2">
             <Link href="/dashboard" onClick={() => setOpen(false)} className="flex min-h-11 items-center rounded-xl px-3 text-base font-semibold text-foreground hover:bg-muted">{t("navTrack")}</Link>

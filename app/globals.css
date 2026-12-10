@@ -159,12 +159,23 @@
     --rti-z-modal: 50;
 
     /* Motion & Focus */
-    --rti-duration-quick: 120ms;
-    --rti-duration-standard: 200ms;
-    --rti-duration-deliberate: 320ms;
-    --rti-duration-hero: 700ms;
+    --motion-duration-fast: 150ms;
+    --motion-duration-base: 250ms;
+    --motion-duration-slow: 500ms;
+    --motion-duration-reveal: 700ms;
+    --motion-ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
+    --motion-ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+    --motion-ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+    --motion-distance-reveal: 24px;
+    --motion-distance-lift: -3px;
+    --motion-stagger: 90ms;
+
+    --rti-duration-quick: var(--motion-duration-fast);
+    --rti-duration-standard: var(--motion-duration-base);
+    --rti-duration-deliberate: var(--motion-duration-slow);
+    --rti-duration-hero: var(--motion-duration-reveal);
     --rti-duration-sequence: 1000ms;
-    --rti-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+    --rti-ease-out: var(--motion-ease-out-expo);
     --rti-focus-width: 2px;
     --rti-focus-offset: 2px;
   }
@@ -232,6 +243,10 @@
 
     --rti-shadow-card: 0 2px 10px -2px rgba(0, 0, 0, 0.35);
     --rti-shadow-raised: 0 16px 36px -12px rgba(0, 0, 0, 0.55);
+  }
+
+  html {
+    scroll-behavior: smooth;
   }
 
   body {
@@ -701,8 +716,287 @@
   to { height: 0; }
 }
 
-.animate-accordion-down { animation: accordion-down 0.25s ease-out; }
-.animate-accordion-up { animation: accordion-up 0.2s ease-out; }
+.animate-accordion-down { animation: accordion-down var(--motion-duration-base) var(--motion-ease-out-expo); }
+.animate-accordion-up { animation: accordion-up var(--motion-duration-fast) var(--motion-ease-standard); }
+
+/* ==========================================================================
+   Central Motion System Utilities
+   ========================================================================== */
+
+/* Hero / First-Paint Sequenced Entrance (CSS keyframes: runs from frame 1, no hydration pop) */
+@keyframes motion-enter-up {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 20px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.motion-enter {
+  animation: motion-enter-up var(--motion-duration-reveal) var(--motion-ease-out-expo) var(--motion-delay, 0ms) both;
+}
+
+@keyframes motion-hero-media {
+  from {
+    transform: scale(1.04);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+
+.motion-hero-media {
+  animation: motion-hero-media 900ms var(--motion-ease-out-expo) both;
+}
+
+/* Scroll Reveals (progressive enhancement: visible by default if JS fails, keyframe-driven so same-frame triggers still animate) */
+@keyframes motion-reveal-up {
+  from {
+    opacity: 0;
+    transform: translate3d(0, var(--motion-distance-reveal), 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.motion-ready .motion-reveal:not(.is-in-view) {
+  opacity: 0;
+  transform: translate3d(0, var(--motion-distance-reveal), 0);
+}
+
+.motion-ready .motion-reveal.is-in-view {
+  animation: motion-reveal-up var(--motion-duration-reveal) var(--motion-ease-out-expo) var(--motion-delay, 0ms) both;
+}
+
+.motion-ready .motion-reveal-stagger:not(.is-in-view) > * {
+  opacity: 0;
+  transform: translate3d(0, var(--motion-distance-reveal), 0);
+}
+
+.motion-ready .motion-reveal-stagger.is-in-view > * {
+  animation: motion-reveal-up var(--motion-duration-reveal) var(--motion-ease-out-expo) both;
+}
+
+.motion-ready .motion-reveal-stagger.is-in-view > *:nth-child(1) { animation-delay: calc(var(--motion-base-delay, 0ms) + var(--motion-stagger) * 0); }
+.motion-ready .motion-reveal-stagger.is-in-view > *:nth-child(2) { animation-delay: calc(var(--motion-base-delay, 0ms) + var(--motion-stagger) * 1); }
+.motion-ready .motion-reveal-stagger.is-in-view > *:nth-child(3) { animation-delay: calc(var(--motion-base-delay, 0ms) + var(--motion-stagger) * 2); }
+.motion-ready .motion-reveal-stagger.is-in-view > *:nth-child(4) { animation-delay: calc(var(--motion-base-delay, 0ms) + var(--motion-stagger) * 3); }
+.motion-ready .motion-reveal-stagger.is-in-view > *:nth-child(5) { animation-delay: calc(var(--motion-base-delay, 0ms) + var(--motion-stagger) * 4); }
+.motion-ready .motion-reveal-stagger.is-in-view > *:nth-child(6) { animation-delay: calc(var(--motion-base-delay, 0ms) + var(--motion-stagger) * 5); }
+
+/* Buttons & Primary CTA Sheen */
+.motion-btn {
+  transition:
+    transform var(--motion-duration-fast) var(--motion-ease-standard),
+    background-color var(--motion-duration-fast) var(--motion-ease-standard),
+    border-color var(--motion-duration-fast) var(--motion-ease-standard),
+    color var(--motion-duration-fast) var(--motion-ease-standard),
+    box-shadow var(--motion-duration-fast) var(--motion-ease-standard),
+    opacity var(--motion-duration-fast) var(--motion-ease-standard);
+}
+
+.motion-btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.motion-btn-primary {
+  position: relative;
+  overflow: hidden;
+}
+
+.motion-btn-primary::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, 0.22) 50%, transparent 70%);
+  transform: translateX(-120%);
+  pointer-events: none;
+}
+
+/* Animated Link Underline */
+.motion-link {
+  position: relative;
+}
+
+.motion-link::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0.25rem;
+  height: 1.5px;
+  background-color: currentColor;
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform var(--motion-duration-base) var(--motion-ease-out-expo);
+  pointer-events: none;
+}
+
+/* Cards & Image Zoom */
+.motion-card {
+  transition:
+    transform var(--motion-duration-base) var(--motion-ease-out-expo),
+    box-shadow var(--motion-duration-base) var(--motion-ease-standard),
+    border-color var(--motion-duration-fast) var(--motion-ease-standard);
+}
+
+.motion-img-zoom {
+  transition: transform var(--motion-duration-slow) var(--motion-ease-out-expo);
+}
+
+/* Hover-only interactions guarded for non-touch devices */
+@media (hover: hover) and (pointer: fine) {
+  .motion-btn:hover:not(:disabled) {
+    transform: translateY(-1px);
+  }
+  .motion-btn:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+  .motion-btn-primary:hover:not(:disabled)::after {
+    transform: translateX(120%);
+    transition: transform 650ms var(--motion-ease-out-expo);
+  }
+  .motion-link:hover::after,
+  .motion-link:focus-visible::after {
+    transform: scaleX(1);
+  }
+  .motion-card:hover {
+    transform: translate3d(0, var(--motion-distance-lift), 0);
+    box-shadow: var(--rti-shadow-raised);
+  }
+  .motion-card:hover .motion-img-zoom,
+  .group:hover .motion-img-zoom {
+    transform: scale(1.03);
+  }
+}
+
+/* Progress bar smooth scaleX */
+.motion-progress-bar {
+  transition: transform var(--motion-duration-slow) var(--motion-ease-out-expo);
+}
+
+/* Form shake on error & pop on success */
+@keyframes motion-shake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-5px); }
+  40% { transform: translateX(5px); }
+  60% { transform: translateX(-3px); }
+  80% { transform: translateX(3px); }
+}
+
+.motion-shake {
+  animation: motion-shake 360ms var(--motion-ease-standard);
+}
+
+@keyframes motion-pop {
+  0% { opacity: 0; transform: scale(0.75); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+.motion-pop {
+  animation: motion-pop var(--motion-duration-base) var(--motion-ease-spring);
+}
+
+/* Slide/fade banner for toasts & alerts */
+@keyframes motion-banner-in {
+  from { opacity: 0; transform: translate3d(0, -6px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+.motion-banner {
+  animation: motion-banner-in var(--motion-duration-base) var(--motion-ease-out-expo);
+}
+
+/* Skeleton shimmer */
+@keyframes motion-shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+.motion-shimmer {
+  background-image: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.35) 50%,
+    transparent 100%
+  );
+  background-size: 200% 100%;
+  animation: motion-shimmer 1.6s linear infinite;
+}
+
+[data-theme="dark"] .motion-shimmer {
+  background-image: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.08) 50%,
+    transparent 100%
+  );
+}
+
+/* Smooth FAQ <details> accordion */
+.motion-details summary span.material-symbols-outlined {
+  transition: transform var(--motion-duration-base) var(--motion-ease-out-expo);
+}
+.motion-details[open] summary span.material-symbols-outlined {
+  transform: rotate(180deg);
+}
+@keyframes motion-details-open {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.motion-details[open] > *:not(summary) {
+  animation: motion-details-open var(--motion-duration-base) var(--motion-ease-out-expo);
+}
+
+/* Dialog / Select open animations */
+@keyframes motion-view-enter {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.motion-view-enter {
+  animation: motion-view-enter 320ms var(--motion-ease-out-expo) both;
+}
+@keyframes motion-transfer-indeterminate {
+  from { transform: translateX(-110%) scaleX(0.45); }
+  to { transform: translateX(240%) scaleX(0.45); }
+}
+.motion-transfer-indeterminate {
+  width: 100%;
+  animation: motion-transfer-indeterminate 1.1s var(--motion-ease-standard) infinite;
+}
+@media (hover: hover) and (pointer: fine) {
+  .motion-download-link .motion-download-icon { transition: transform var(--motion-duration-fast) var(--motion-ease-out-expo); }
+  .motion-download-link:hover .motion-download-icon { transform: translateY(2px); }
+}
+.motion-download-link:active .motion-download-icon { transform: translateY(3px); }
+
+@keyframes motion-overlay-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes motion-dialog-in {
+  from { opacity: 0; transform: translate(-50%, -48%) scale(0.97); }
+  to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+}
+@keyframes motion-popover-in {
+  from { opacity: 0; transform: translateY(-4px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.motion-dialog-overlay[data-state="open"] {
+  animation: motion-overlay-in var(--motion-duration-fast) var(--motion-ease-standard);
+}
+.motion-dialog-content[data-state="open"] {
+  animation: motion-dialog-in var(--motion-duration-base) var(--motion-ease-out-expo);
+}
+.motion-popover-content[data-state="open"] {
+  animation: motion-popover-in var(--motion-duration-fast) var(--motion-ease-out-expo);
+}
 
 /* Theme-aware compatibility for the existing Tailwind dashboard screens. */
 [data-theme="dark"] [class~="bg-white"] { background-color: var(--card) !important; }
@@ -739,6 +1033,15 @@
   .animate-accordion-down,
   .animate-accordion-up { animation-duration: 0.01ms !important; }
   .motion-progress-bar { transform: scaleX(var(--motion-progress)) !important; }
+  .motion-ready .motion-reveal,
+  .motion-ready .motion-reveal-stagger > * {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+  .motion-shimmer {
+    animation: none !important;
+  }
+  .motion-transfer-indeterminate { animation: none !important; transform: none !important; }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -2,7 +2,7 @@ export function Skeleton({ className = "", ...props }) {
   return (
     <div
       aria-hidden="true"
-      className={`bg-light-surface-container dark:bg-dark-surface-container rounded-sm animate-pulse motion-reduce:animate-none ${className}`}
+      className={`bg-light-surface-container dark:bg-dark-surface-container rounded-sm motion-shimmer ${className}`}
       {...props}
     />
   );

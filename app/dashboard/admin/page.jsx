@@ -5,11 +5,9 @@ import { useLang } from "@/components/language-switcher";
 import { AdminDashboardSkeleton } from "@/components/loading-states";
 import { InlineErrorBanner } from "@/components/error-states";
 import { statusLabel, translateApiMessage } from "@/lib/i18n";
-import { m, useReducedMotion } from "motion/react";
-import { motionTokens } from "@/lib/motion-tokens";
+import { AnimatedCounter, ProgressBar } from "@/components/motion/primitives";
 
 export default function Admin() {
-  const reduced = useReducedMotion();
   const { lang, t } = useLang();
   const isHi = lang === "hi";
   const [users, setUsers] = useState([]);
@@ -205,7 +203,7 @@ export default function Admin() {
           <button
             type="button"
             onClick={runDeadlineCheck}
-            className="inline-flex items-center justify-center gap-gutter-xs min-h-[44px] px-gutter-lg py-gutter-sm bg-electric-cobalt text-on-electric-cobalt font-label text-label-lg rounded-sm hover:opacity-90"
+            className="motion-btn motion-btn-primary inline-flex items-center justify-center gap-gutter-xs min-h-[44px] px-gutter-lg py-gutter-sm bg-electric-cobalt text-on-electric-cobalt font-label text-label-lg rounded-sm hover:opacity-90"
           >
             <span className="material-symbols-outlined text-label-lg" aria-hidden="true">schedule_send</span>
             <span>{t("runDeadlineCheck")}</span>
@@ -215,7 +213,7 @@ export default function Admin() {
 
       <InlineErrorBanner message={error} onRetry={load} />
       {notice && (
-        <p role="status" className="px-gutter-md py-gutter-sm bg-acid-lime text-on-acid-lime border border-light-outline-variant rounded-sm font-label text-label-md">
+        <p role="status" className="motion-banner px-gutter-md py-gutter-sm bg-acid-lime text-on-acid-lime border border-light-outline-variant rounded-sm font-label text-label-md">
           {notice}
         </p>
       )}
@@ -255,7 +253,7 @@ export default function Admin() {
               </p>
             </div>
             <span className="font-display text-display-lg-mobile md:text-display-lg tabular-nums text-on-coral leading-none shrink-0">
-              {overdueCount}
+              <AnimatedCounter value={overdueCount} />
             </span>
           </div>
 
@@ -280,7 +278,7 @@ export default function Admin() {
           </div>
           <div className="flex flex-col gap-gutter-xs">
             <span className="font-display text-display-md-mobile md:text-display-md tabular-nums text-light-on-surface dark:text-dark-on-surface leading-none">
-              {pausedCount}
+              <AnimatedCounter value={pausedCount} />
             </span>
             <p className="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
               {isHi ? "धारा 7(3) प्रतिलिपि शुल्क प्रतीक्षारत" : "Awaiting Sec 7(3) copying fee"}
@@ -295,7 +293,7 @@ export default function Admin() {
           </div>
           <div className="flex flex-col gap-gutter-xs">
             <span className="font-display text-display-md-mobile md:text-display-md tabular-nums text-light-on-surface dark:text-dark-on-surface leading-none">
-              {appealsPending}
+              <AnimatedCounter value={appealsPending} />
             </span>
             <p className="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
               {isHi
@@ -356,15 +354,12 @@ export default function Admin() {
                 <span className="col-span-5 font-label text-label-md text-light-on-surface dark:text-dark-on-surface truncate">
                   {row._id || (isHi ? "अनआवंटित" : "Unassigned")}
                 </span>
-                <div className="col-span-6 h-3 bg-light-surface-container dark:bg-dark-surface-container rounded-sm overflow-hidden">
-                  <div
-                    className="motion-progress-bar h-full origin-left bg-electric-cobalt"
-                    style={{ "--motion-progress": Math.max(0, (row.count || 0) / maxDeptCount) }}
-                    initial={reduced ? false : { scaleX: 0 }}
-                    animate={{ scaleX: Math.max(0, (row.count || 0) / maxDeptCount) }}
-                    transition={motionTokens.deliberate}
-                  />
-                </div>
+                <ProgressBar
+                  value={row.count || 0}
+                  max={maxDeptCount}
+                  className="col-span-6 h-3 bg-light-surface-container dark:bg-dark-surface-container rounded-sm"
+                  barClassName="bg-electric-cobalt"
+                />
                 <span className="col-span-1 text-right font-mono text-label-md tabular-nums text-light-on-surface dark:text-dark-on-surface">
                   {row.count}
                 </span>
@@ -681,14 +676,13 @@ function Metric({ icon: Icon, label, value }) {
 }
 
 function StatusChart({ title, rows, empty }) {
-  const reduced = useReducedMotion();
   const max = Math.max(1, ...rows.map((row) => row.value));
   return (
     <section className="card p-5 sm:p-6">
       <h2 className="font-semibold text-foreground">{title}</h2>
       {rows.length ? <ul className="mt-5 space-y-4">{rows.map((row) => <li key={row.label}>
         <div className="mb-1.5 flex items-center justify-between gap-3 text-sm"><span className="truncate text-muted-foreground">{row.label}</span><span className="font-semibold tabular-nums">{row.value}</span></div>
-        <div className="h-2.5 overflow-hidden rounded-full bg-muted" role="img" aria-label={`${row.label}: ${row.value}`}><m.div className="motion-progress-bar h-full origin-left rounded-full bg-primary" style={{ "--motion-progress": Math.max(0.03, row.value / max) }} initial={reduced ? false : { scaleX: 0 }} animate={{ scaleX: Math.max(0.03, row.value / max) }} transition={motionTokens.deliberate} /></div>
+        <ProgressBar value={Math.max(0.03, row.value / max)} max={1} className="h-2.5 rounded-full bg-muted" barClassName="rounded-full bg-primary" ariaLabel={`${row.label}: ${row.value}`} />
       </li>)}</ul> : <p className="mt-5 text-sm text-muted-foreground">{empty}</p>}
       <p className="mt-4 border-t border-border pt-3 text-xs text-muted-foreground">{rows.reduce((sum, row) => sum + row.value, 0)} · {title}</p>
     </section>

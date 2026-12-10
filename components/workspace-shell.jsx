@@ -54,7 +54,7 @@ export function WorkspaceShell(props) {
   );
 }
 
-function WorkspaceShellInner({ user, children }) {
+function WorkspaceShellInner({ user, children, transferProgress }) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const { lang, setLang } = useLang();
@@ -131,7 +131,7 @@ function WorkspaceShellInner({ user, children }) {
             aria-label={isHi ? "नेविगेशन मेनू खोलें" : "Open navigation menu"}
             aria-controls="workspace-navigation"
             aria-expanded={drawerOpen}
-            className="inline-flex items-center justify-center w-11 h-11 bg-light-surface-container-low dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electric-cobalt"
+            className="motion-btn lg:hidden inline-flex items-center justify-center w-11 h-11 bg-light-surface-container-low dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electric-cobalt"
           >
             <span className="material-symbols-outlined" aria-hidden="true">menu</span>
           </button>
@@ -183,7 +183,7 @@ function WorkspaceShellInner({ user, children }) {
             <Link
               href="/dashboard/citizen?view=new"
               onClick={() => setDrawerOpen(false)}
-              className="inline-flex items-center justify-center gap-gutter-sm min-h-[44px] w-full px-gutter-md py-gutter-sm bg-electric-cobalt text-on-electric-cobalt font-label text-label-lg rounded-sm hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-outline dark:focus-visible:ring-dark-outline focus-visible:ring-offset-2 transition-colors duration-state-change"
+              className="motion-btn motion-btn-primary inline-flex items-center justify-center gap-gutter-sm min-h-[44px] w-full px-gutter-md py-gutter-sm bg-electric-cobalt text-on-electric-cobalt font-label text-label-lg rounded-sm hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-outline dark:focus-visible:ring-dark-outline focus-visible:ring-offset-2"
             >
               <span className="material-symbols-outlined" aria-hidden="true">add</span>
               <span>{isHi ? "नया अनुरोध" : "New request"}</span>
@@ -247,7 +247,7 @@ function WorkspaceShellInner({ user, children }) {
             <button
               type="button"
               onClick={() => setLang(lang === "en" ? "hi" : "en")}
-              className="inline-flex items-center justify-center gap-1 min-h-[44px] px-gutter-sm bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant rounded-sm font-label text-label-md text-light-on-surface dark:text-dark-on-surface hover:border-light-outline dark:hover:border-dark-outline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electric-cobalt"
+              className="motion-btn inline-flex items-center justify-center gap-1 min-h-[44px] px-gutter-sm bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant rounded-sm font-label text-label-md text-light-on-surface dark:text-dark-on-surface hover:border-light-outline dark:hover:border-dark-outline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electric-cobalt"
             >
               <span className="sr-only">Switch language: </span>
               <span className="material-symbols-outlined text-label-lg" aria-hidden="true">translate</span>
@@ -257,7 +257,7 @@ function WorkspaceShellInner({ user, children }) {
             <button
               type="button"
               onClick={toggleTheme}
-              className="inline-flex items-center justify-center gap-1 min-h-[44px] px-gutter-sm bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant rounded-sm font-label text-label-md text-light-on-surface dark:text-dark-on-surface hover:border-light-outline dark:hover:border-dark-outline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electric-cobalt"
+              className="motion-btn inline-flex items-center justify-center gap-1 min-h-[44px] px-gutter-sm bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant rounded-sm font-label text-label-md text-light-on-surface dark:text-dark-on-surface hover:border-light-outline dark:hover:border-dark-outline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electric-cobalt"
               aria-label="Toggle light or dark theme"
             >
               <span className="material-symbols-outlined text-label-lg" aria-hidden="true">
@@ -270,7 +270,7 @@ function WorkspaceShellInner({ user, children }) {
           <button
             type="button"
             onClick={() => signOut?.()}
-            className="inline-flex items-center justify-start gap-gutter-sm min-h-[44px] px-gutter-md py-gutter-sm rounded-sm text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-coral-tint hover:text-on-coral-tint font-label text-label-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electric-cobalt transition-colors duration-state-change"
+            className="motion-btn inline-flex items-center justify-start gap-gutter-sm min-h-[44px] px-gutter-md py-gutter-sm rounded-sm text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-coral-tint hover:text-on-coral-tint font-label text-label-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electric-cobalt"
           >
             <span className="material-symbols-outlined" aria-hidden="true">logout</span>
             <span>{isHi ? "साइन आउट" : "Sign out"}</span>
@@ -280,6 +280,17 @@ function WorkspaceShellInner({ user, children }) {
 
       {/* Main Content Area */}
       <main className="flex-1 min-w-0 px-gutter-md py-gutter-lg md:px-gutter-xl md:py-gutter-xl">
+        {transferProgress && (
+          <div className="motion-transfer-progress mb-gutter-lg rounded-sm border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface p-gutter-sm" role="status" aria-live="polite">
+            <div className="mb-1 flex items-center justify-between gap-gutter-sm font-label text-label-sm text-light-on-surface dark:text-dark-on-surface">
+              <span className="truncate">{isHi ? (transferProgress.complete ? "अपलोड पूरा" : "फ़ाइल अपलोड हो रही है") : (transferProgress.complete ? "Upload complete" : "Uploading file")} · {transferProgress.filename}</span>
+              {transferProgress.percent != null && <span className="tabular-nums">{transferProgress.percent}%</span>}
+            </div>
+            <div className="h-1.5 overflow-hidden rounded-full bg-light-outline-variant dark:bg-dark-outline-variant" role="progressbar" aria-label={isHi ? "फ़ाइल अपलोड प्रगति" : "File upload progress"} aria-valuemin={0} aria-valuemax={100} aria-valuenow={transferProgress.percent ?? undefined}>
+              <div className={`motion-progress-bar h-full origin-left rounded-full bg-electric-cobalt dark:bg-dark-primary ${transferProgress.percent == null ? "motion-transfer-indeterminate" : ""}`} style={transferProgress.percent == null ? undefined : { transform: `scaleX(${transferProgress.percent / 100})` }} />
+            </div>
+          </div>
+        )}
         {children}
       </main>
     </div>

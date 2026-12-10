@@ -59,6 +59,7 @@ export default function Portal({ user, initialData }) {
     isOfficer && initialData?.applications?.length ? initialData.applications[0] : null
   );
   const [notice, setNotice] = useState("");
+  const [uploadProgress, setUploadProgress] = useState(null);
   const [trackRef, setTrackRef] = useState("");
   const [trackFeedback, setTrackFeedback] = useState("");
   const [reqSearch, setReqSearch] = useState("");
@@ -261,15 +262,31 @@ export default function Portal({ user, initialData }) {
     if (!file) return;
     const fd = new FormData();
     fd.append("file", file);
+    setUploadProgress({ percent: 0, filename: file.name });
     try {
-      const r = await fetch(`/api/applications/${id}/documents`, { method: "POST", body: fd });
-      const d = await r.json().catch(() => ({}));
-      if (!r.ok) return setNotice(translateApiMessage(d.error || "Action failed", lang));
+      const d = await new Promise((resolve, reject) => {
+        const request = new XMLHttpRequest();
+        request.open("POST", `/api/applications/${id}/documents`);
+        request.upload.onprogress = (event) => {
+          setUploadProgress({ percent: event.lengthComputable ? Math.round((event.loaded / event.total) * 100) : null, filename: file.name });
+        };
+        request.onload = () => {
+          let payload = {};
+          try { payload = JSON.parse(request.responseText || "{}"); } catch { /* Keep API error fallback. */ }
+          if (request.status >= 200 && request.status < 300) resolve(payload);
+          else reject(new Error(payload.error || "Action failed"));
+        };
+        request.onerror = () => reject(new Error("Action failed"));
+        request.send(fd);
+      });
       if (d.application) setSelected(d.application);
       setNotice(isOfficer ? t("officerRecordUploaded") : t("docUploaded"));
+      setUploadProgress({ percent: 100, filename: file.name, complete: true });
+      window.setTimeout(() => setUploadProgress(null), 700);
       void load();
-    } catch {
-      setNotice(translateApiMessage("Action failed", lang));
+    } catch (error) {
+      setUploadProgress(null);
+      setNotice(translateApiMessage(error.message || "Action failed", lang));
     }
   }
 
@@ -302,7 +319,7 @@ export default function Portal({ user, initialData }) {
   // Officer Desk (SCR-005)
   if (isOfficer) {
     return (
-      <WorkspaceShell user={user}>
+      <WorkspaceShell user={user} transferProgress={uploadProgress}>
         <OfficerDeskView
           user={user}
           apps={apps}
@@ -327,7 +344,7 @@ export default function Portal({ user, initialData }) {
       (a) => String(a.application?._id || a.application) === String(selected._id)
     );
     return (
-      <WorkspaceShell user={user}>
+      <WorkspaceShell user={user} transferProgress={uploadProgress}>
         <RequestDetailView
           app={selected}
           appeal={appeal}
@@ -348,7 +365,7 @@ export default function Portal({ user, initialData }) {
   // Citizen New Request Wizard (SCR-008)
   if (urlView === "new") {
     return (
-      <WorkspaceShell user={user}>
+      <WorkspaceShell user={user} transferProgress={uploadProgress}>
         <NewRequestView
           subject={subject}
           setSubject={setSubject}
@@ -382,8 +399,8 @@ export default function Portal({ user, initialData }) {
   const primaryTiming = primaryApp ? computeCaseTiming(primaryApp) : null;
 
   return (
-    <WorkspaceShell user={user}>
-      <div className="flex flex-col gap-section">
+    <WorkspaceShell user={user} transferProgress={uploadProgress}>
+      <div key={`citizen-${urlView || "home"}`} className="motion-view-enter flex flex-col gap-section">
         {/* Top Utility Strip */}
         <div className="flex flex-wrap items-center justify-between gap-gutter-md pb-gutter-md border-b border-light-outline-variant dark:border-dark-outline-variant">
           <div className="inline-flex items-center gap-gutter-sm px-gutter-sm py-1 bg-light-surface-container dark:bg-dark-surface-container rounded-sm">
@@ -471,7 +488,7 @@ export default function Portal({ user, initialData }) {
                 </section>
 
                 {/* Asymmetric Hero Grid: Active Case (8 cols) + Quick Reference Tracker (4 cols) */}
-                <section className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-stretch" aria-label="Active case and tracker">
+                <section className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-start" aria-label="Active case and tracker">
                   <article className="lg:col-span-8 bg-light-surface-container-low dark:bg-dark-surface-container-low border-2 border-light-outline dark:border-dark-outline rounded-sm p-gutter-lg md:p-gutter-xl flex flex-col justify-between gap-gutter-xl">
                     <div className="flex flex-col md:flex-row md:items-start justify-between gap-gutter-lg">
                       <div className="flex flex-col gap-gutter-sm max-w-xl">
@@ -591,7 +608,7 @@ export default function Portal({ user, initialData }) {
                     </span>
                   </div>
 
-                  <div className="grid grid-cols-1 md:grid-cols-12 gap-gutter-lg items-stretch">
+                  <div className="grid grid-cols-1 md:grid-cols-12 gap-gutter-lg items-start">
                     <article className="md:col-span-6 bg-coral border border-light-outline-variant rounded-sm p-gutter-lg flex flex-col justify-between gap-gutter-lg">
                       <div className="flex flex-col gap-gutter-sm">
                         <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
@@ -1104,7 +1121,7 @@ function NewRequestView({
 }) {
   const isHi = lang === "hi";
   return (
-    <div className="flex flex-col gap-section max-w-5xl">
+    <div className="motion-view-enter flex flex-col gap-section max-w-5xl">
       <header className="flex flex-col gap-gutter-md border-b border-light-outline-variant dark:border-dark-outline-variant pb-gutter-lg">
         <div className="flex items-center justify-between gap-gutter-md">
           <Link
@@ -1414,7 +1431,7 @@ function RequestDetailView({ app, appeal, notice, onBack, onAppealCreated, onUpl
   };
 
   return (
-    <div className="flex flex-col gap-section max-w-6xl">
+    <div className="motion-view-enter flex flex-col gap-section max-w-6xl">
       <header className="flex flex-col gap-gutter-md border-b border-light-outline-variant dark:border-dark-outline-variant pb-gutter-lg">
         <button
           type="button"
@@ -1474,9 +1491,9 @@ function RequestDetailView({ app, appeal, notice, onBack, onAppealCreated, onUpl
                 <h2 className="font-headline text-headline-md">{t("officialResponse")}</h2>
                 <a
                   href={`/api/applications/${app._id}/response/pdf?lang=${lang}`}
-                  className="inline-flex items-center gap-1 min-h-[44px] px-gutter-md py-gutter-xs bg-light-outline text-light-surface font-label text-label-md rounded-sm hover:opacity-90"
+                  className="motion-download-link inline-flex items-center gap-1 min-h-[44px] px-gutter-md py-gutter-xs bg-light-outline text-light-surface font-label text-label-md rounded-sm hover:opacity-90"
                 >
-                  <span className="material-symbols-outlined text-label-md" aria-hidden="true">download</span>
+                  <span className="motion-download-icon material-symbols-outlined text-label-md" aria-hidden="true">download</span>
                   <span>{t("downloadPdf")}</span>
                 </a>
               </div>
@@ -1530,9 +1547,10 @@ function RequestDetailView({ app, appeal, notice, onBack, onAppealCreated, onUpl
                         <a
                           href={`/api/applications/${app._id}/documents/${docId}`}
                           download={doc.originalName || undefined}
-                          className="font-label text-label-md text-electric-cobalt dark:text-dark-primary hover:underline"
+                          className="motion-download-link font-label text-label-md text-electric-cobalt dark:text-dark-primary hover:underline"
                         >
-                          {t("download")}
+                          <span className="motion-download-icon material-symbols-outlined text-label-md" aria-hidden="true">download</span>
+                          <span>{t("download")}</span>
                         </a>
                       )}
                     </li>
@@ -1760,7 +1778,7 @@ function OfficerDeskView({
   const officerDocs = (active?.documents || []).filter((d) => d.source === "officer");
 
   return (
-    <div className="flex flex-col lg:flex-row gap-gutter-xl items-start">
+    <div className="motion-view-enter flex flex-col lg:flex-row gap-gutter-xl items-start">
       <div className="flex-1 min-w-0 w-full flex flex-col gap-gutter-xl">
         {/* Top Utility Bar */}
         <div className="flex flex-wrap items-center justify-between gap-gutter-md pb-gutter-md border-b border-light-outline-variant dark:border-dark-outline-variant">
@@ -1942,9 +1960,9 @@ function OfficerDeskView({
                               {docId && (
                                 <a
                                   href={`/api/applications/${active._id}/documents/${docId}`}
-                                  className="inline-flex items-center gap-1 min-h-[36px] px-gutter-sm border border-light-outline-variant rounded-sm font-label text-label-sm hover:border-light-outline shrink-0"
+                                  className="motion-download-link inline-flex items-center gap-1 min-h-[36px] px-gutter-sm border border-light-outline-variant rounded-sm font-label text-label-sm hover:border-light-outline shrink-0"
                                 >
-                                  <span className="material-symbols-outlined text-label-md" aria-hidden="true">download</span>
+                                  <span className="motion-download-icon material-symbols-outlined text-label-md" aria-hidden="true">download</span>
                                   <span>{isHi ? "डाउनलोड" : "Download"}</span>
                                 </a>
                               )}

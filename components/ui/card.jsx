@@ -1,10 +1,14 @@
 import * as React from "react";
 import { cn } from "@/lib/utils";
 
-const Card = React.forwardRef(({ className, ...props }, ref) => (
+const Card = React.forwardRef(({ className, interactive = false, ...props }, ref) => (
   <div
     ref={ref}
-    className={cn("rounded-sm border border-border bg-card text-card-foreground", className)}
+    className={cn(
+      "rounded-sm border border-border bg-card text-card-foreground",
+      interactive && "motion-card",
+      className
+    )}
     {...props}
   />
 ));

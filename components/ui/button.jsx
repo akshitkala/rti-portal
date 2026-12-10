@@ -7,11 +7,11 @@ import { cn } from "@/lib/utils";
 import { motionTokens } from "@/lib/motion-tokens";
 
 const buttonVariants = cva(
-  "inline-flex min-h-11 items-center justify-center gap-2 whitespace-nowrap rounded-sm px-5 py-2 text-sm font-semibold transition-[color,background-color,border-color,transform] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50",
+  "motion-btn inline-flex min-h-11 items-center justify-center gap-2 whitespace-nowrap rounded-sm px-5 py-2 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50",
   {
     variants: {
       variant: {
-        default: "bg-primary text-primary-foreground hover:brightness-95",
+        default: "motion-btn-primary bg-primary text-primary-foreground hover:brightness-95",
         secondary: "border border-border bg-card text-card-foreground hover:bg-secondary",
         outline: "border border-input bg-background text-foreground hover:bg-muted",
         ghost: "text-foreground hover:bg-muted",

@@ -95,7 +95,7 @@ export default function FaaPortal({ user, authorityName, authorityAddress, initi
 
   return (
     <WorkspaceShell user={user}>
-      <div className="flex flex-col gap-section max-w-6xl">
+      <div key={`faa-${view}`} className="motion-view-enter flex flex-col gap-section max-w-6xl">
         {/* Page Header */}
         {view === "hearings" ? (
           <header className="flex flex-wrap items-end justify-between gap-gutter-lg border-b border-light-outline-variant dark:border-dark-outline-variant pb-gutter-lg">
@@ -275,7 +275,7 @@ export default function FaaPortal({ user, authorityName, authorityAddress, initi
                 {active.application && <CaseLine app={active.application} />}
 
                 {/* Appellant vs PIO Record Comparison */}
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-gutter-md border-t border-light-outline-variant dark:border-dark-outline-variant pt-gutter-lg">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-gutter-md items-start border-t border-light-outline-variant dark:border-dark-outline-variant pt-gutter-lg">
                   <div className="p-gutter-md bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant rounded-sm flex flex-col gap-gutter-xs">
                     <p className="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
                       {t("appellantGrounds")}
@@ -288,9 +288,19 @@ export default function FaaPortal({ user, authorityName, authorityAddress, initi
                     <p className="font-label text-label-sm text-on-coral">
                       {t("pioResponseLabel")}
                     </p>
-                    <p className="font-body text-body-md text-on-coral text-pretty whitespace-pre-wrap">
-                      {active.application?.officialResponse?.body || t("noPioResponse")}
-                    </p>
+                    <details className="group">
+                      <summary className="list-none cursor-pointer">
+                        <p className="font-body text-body-md text-on-coral text-pretty whitespace-pre-wrap line-clamp-6 group-open:line-clamp-none">
+                          {active.application?.officialResponse?.body || t("noPioResponse")}
+                        </p>
+                        {active.application?.officialResponse?.body && (
+                          <span className="mt-2 inline-flex font-label text-label-sm text-on-coral underline underline-offset-2">
+                            <span className="group-open:hidden">{isHi ? "पूरा उत्तर दिखाएं" : "Show full response"}</span>
+                            <span className="hidden group-open:inline">{isHi ? "कम दिखाएं" : "Show less"}</span>
+                          </span>
+                        )}
+                      </summary>
+                    </details>
                   </div>
                 </div>
 

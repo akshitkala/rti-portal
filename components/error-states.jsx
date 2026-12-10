@@ -114,7 +114,7 @@ export function InlineErrorBanner({ message, onRetry, retryLabel, className = ""
   return (
     <div
       role="alert"
-      className={`flex flex-wrap items-center justify-between gap-gutter-sm px-gutter-md py-gutter-sm bg-coral text-on-coral border border-light-outline-variant dark:border-dark-outline-variant rounded-sm ${className}`}
+      className={`motion-banner flex flex-wrap items-center justify-between gap-gutter-sm px-gutter-md py-gutter-sm bg-coral text-on-coral border border-light-outline-variant dark:border-dark-outline-variant rounded-sm ${className}`}
     >
       <div className="flex items-center gap-gutter-sm min-w-0">
         <AlertTriangle size={18} className="shrink-0" aria-hidden="true" />

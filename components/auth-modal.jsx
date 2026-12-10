@@ -172,7 +172,7 @@ function AuthFormCard({ mode, onSwitchMode, onSubmit, error, loading, lang, setL
         </label>
 
         {error && (
-          <p role="alert" className="p-gutter-sm bg-coral border border-light-outline-variant rounded-sm font-label text-label-md text-on-coral">
+          <p role="alert" className="motion-shake p-gutter-sm bg-coral border border-light-outline-variant rounded-sm font-label text-label-md text-on-coral">
             {error}
           </p>
         )}
@@ -180,7 +180,7 @@ function AuthFormCard({ mode, onSwitchMode, onSubmit, error, loading, lang, setL
         <button
           type="submit"
           disabled={loading}
-          className="inline-flex items-center justify-center gap-gutter-xs min-h-[44px] w-full px-gutter-lg py-gutter-sm bg-electric-cobalt text-on-electric-cobalt font-label text-label-lg rounded-sm hover:opacity-90 disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-outline dark:focus-visible:ring-dark-outline focus-visible:ring-offset-2 transition-colors duration-state-change"
+          className="motion-btn motion-btn-primary inline-flex items-center justify-center gap-gutter-xs min-h-[44px] w-full px-gutter-lg py-gutter-sm bg-electric-cobalt text-on-electric-cobalt font-label text-label-lg rounded-sm hover:opacity-90 disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-outline dark:focus-visible:ring-dark-outline focus-visible:ring-offset-2"
         >
           <span>
             {loading

@@ -64,6 +64,7 @@ export function CaseLine({ app, compact = false }) {
           ))}
           {!isCompleted && (
             <m.span
+              role="img"
               className="absolute top-1/2 z-20 flex h-5 w-5 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-light-surface-container-low bg-electric-cobalt dark:border-dark-surface-container-low"
               initial={reduced ? false : { left: "0%" }}
               animate={{ left: `${pct}%` }}

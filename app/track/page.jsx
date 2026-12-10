@@ -9,6 +9,7 @@ import { TrackResultSkeleton } from "@/components/loading-states";
 import { InlineErrorBanner } from "@/components/error-states";
 import { WorkspaceShell } from "@/components/workspace-shell";
 import { CaseLine, computeCaseTiming } from "@/components/case-line";
+import { AnimatedCounter, CopyButton } from "@/components/motion/primitives";
 import { formatDateLocale, statusLabel, translateApiMessage } from "@/lib/i18n";
 
 function sampleDueAt() {
@@ -187,7 +188,7 @@ function TrackContent() {
               <button
                 type="submit"
                 disabled={loading}
-                className="min-h-[44px] px-gutter-md md:px-gutter-xl bg-electric-cobalt text-on-electric-cobalt font-label text-label-lg rounded-sm shrink-0 hover:opacity-90 disabled:opacity-60"
+                className="motion-btn motion-btn-primary min-h-[44px] px-gutter-md md:px-gutter-xl bg-electric-cobalt text-on-electric-cobalt font-label text-label-lg rounded-sm shrink-0 hover:opacity-90 disabled:opacity-60"
               >
                 <span className="md:hidden">{loading ? "..." : isHi ? "जाँचें" : "Check"}</span>
                 <span className="hidden md:inline">{loading ? (isHi ? "खोज रहे हैं..." : "Looking up...") : (isHi ? "आवेदन खोजें" : "Look up case")}</span>
@@ -202,7 +203,7 @@ function TrackContent() {
         <TrackResultSkeleton />
       ) : (
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-start">
-        <article className="lg:col-span-8 bg-light-surface-container-low dark:bg-dark-surface-container-low border-2 border-light-outline dark:border-dark-outline rounded-sm p-gutter-lg md:p-gutter-xl flex flex-col gap-gutter-lg">
+        <article className="motion-card lg:col-span-8 bg-light-surface-container-low dark:bg-dark-surface-container-low border-2 border-light-outline dark:border-dark-outline rounded-sm p-gutter-lg md:p-gutter-xl flex flex-col gap-gutter-lg">
           <div className="flex items-start justify-between gap-gutter-sm">
             <div className="flex flex-col gap-gutter-xs">
               <div className="flex flex-wrap items-center gap-gutter-sm">
@@ -215,6 +216,11 @@ function TrackContent() {
                 <p className="font-mono text-mono-md tabular-nums text-electric-cobalt dark:text-dark-primary">
                   {record.reference}
                 </p>
+                <CopyButton
+                  value={record.reference}
+                  label={isHi ? "कॉपी करें" : "Copy"}
+                  copiedLabel={isHi ? "कॉपी हुआ" : "Copied"}
+                />
               </div>
               <h2 className="font-headline text-headline-lg-mobile md:text-headline-lg text-light-on-surface dark:text-dark-on-surface text-balance">
                 {lang === "hi" && record.isSample
@@ -224,7 +230,7 @@ function TrackContent() {
             </div>
             <div className="text-right shrink-0">
               <span className="font-display text-display-md-mobile md:text-display-md tabular-nums text-light-on-surface dark:text-dark-on-surface leading-none">
-                {timing.remainingDays}
+                <AnimatedCounter value={timing.remainingDays} />
               </span>
               <p className="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
                 {isHi ? "दिन शेष" : "days left"}
